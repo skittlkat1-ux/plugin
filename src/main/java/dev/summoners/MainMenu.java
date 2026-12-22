@@ -1,0 +1,57 @@
+package dev.summoners;
+
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.List;
+
+/** Lists every summoner type, 45 per page. */
+final class MainMenu extends Menu {
+
+    private static final int PER_PAGE = 45;
+
+    private final List<SummonerType> types;
+    private final int page;
+    private final int pages;
+
+    MainMenu(SummonersPlugin plugin, int requestedPage) {
+        super(plugin);
+        this.types = plugin.store().types();
+        this.pages = pageCount(types.size(), PER_PAGE);
+        this.page = Math.clamp(requestedPage, 0, pages - 1);
+        createInventory(54, "Summoners (" + (page + 1) + "/" + pages + ")");
+
+        for (int slot = 0; slot < PER_PAGE && page * PER_PAGE + slot < types.size(); slot++) {
+            SummonerType type = types.get(page * PER_PAGE + slot);
+            String item = type.item == null ? "no item yet" : type.item.getType().name();
+            inventory.setItem(slot, icon(type.block, type.name,
+                    "Spawns: " + item, "Every " + type.interval + "s", "Click to edit"));
+        }
+        if (types.isEmpty()) {
+            inventory.setItem(22, icon(Material.PAPER, "No summoners yet", "Use /summoner create <name>"));
+        }
+        if (page > 0) {
+            inventory.setItem(45, icon(Material.ARROW, "Previous page"));
+        }
+        if (page < pages - 1) {
+            inventory.setItem(53, icon(Material.ARROW, "Next page"));
+        }
+    }
+
+    @Override
+    void click(Player player, int slot, ItemStack cursor) {
+        if (slot == 45 && page > 0) {
+            openNextTick(player, new MainMenu(plugin, page - 1));
+        } else if (slot == 53 && page < pages - 1) {
+            openNextTick(player, new MainMenu(plugin, page + 1));
+        } else if (slot < PER_PAGE && page * PER_PAGE + slot < types.size()) {
+            SummonerType type = types.get(page * PER_PAGE + slot);
+            if (plugin.store().byId(type.id) != null) {
+                openNextTick(player, new EditorMenu(plugin, type));
+            } else {
+                openNextTick(player, new MainMenu(plugin, page));
+            }
+        }
+    }
+}

@@ -1,0 +1,153 @@
+package dev.summoners;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Item;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.ItemMergeEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Runs the summoners every tick and removes their items after 10 seconds. */
+public final class SummonerEngine implements Listener, Runnable {
+
+    private static final long ITEM_LIFETIME_TICKS = 200;
+
+    private final SummonersPlugin plugin;
+    private final Store store;
+    /** Marks a dropped item as ours. The value is the world game time when it spawned. */
+    private final NamespacedKey spawnedAt;
+    private final Set<Item> items = new HashSet<>();
+
+    SummonerEngine(SummonersPlugin plugin, Store store) {
+        this.plugin = plugin;
+        this.store = store;
+        this.spawnedAt = new NamespacedKey(plugin, "spawned_at");
+    }
+
+    @Override
+    public void run() {
+        removeExpiredItems();
+
+        boolean changed = false;
+        for (Map.Entry<BlockKey, PlacedSummoner> entry : new ArrayList<>(store.placed.entrySet())) {
+            BlockKey key = entry.getKey();
+            PlacedSummoner placed = entry.getValue();
+            World world = Bukkit.getWorld(key.world());
+            if (world == null || !world.isChunkLoaded(key.x() >> 4, key.z() >> 4)) {
+                continue;
+            }
+            SummonerType type = store.byId(placed.typeId);
+            Block block = world.getBlockAt(key.x(), key.y(), key.z());
+            if (type == null || block.getType() != placed.material) {
+                // Removed by something that fires no event we handle, such as /setblock.
+                store.placed.remove(key);
+                changed = true;
+                continue;
+            }
+            if (placed.material != type.block) {
+                block.setType(type.block, false);
+                placed.material = type.block;
+                changed = true;
+            }
+            if (++placed.elapsed >= type.interval * 20) {
+                placed.elapsed = 0;
+                spawn(block, type);
+            }
+        }
+        if (changed) {
+            store.save();
+        }
+    }
+
+    private void spawn(Block block, SummonerType type) {
+        if (type.item == null) {
+            return;
+        }
+        World world = block.getWorld();
+        Location target = block.getLocation().add(type.offsetX + 0.5, type.offsetY + 0.25, type.offsetZ + 0.5);
+        if (target.getY() < world.getMinHeight() || target.getY() >= world.getMaxHeight()
+                || !world.isChunkLoaded(target.getBlockX() >> 4, target.getBlockZ() >> 4)) {
+            return;
+        }
+        ItemStack template = type.createStack();
+        for (int left = type.amount; left > 0; ) {
+            ItemStack stack = template.clone();
+            stack.setAmount(Math.min(left, stack.getMaxStackSize()));
+            left -= stack.getAmount();
+            Item dropped = world.dropItem(target, stack, item -> {
+                item.setVelocity(new Vector(0, 0, 0));
+                item.getPersistentDataContainer().set(spawnedAt, PersistentDataType.LONG, world.getGameTime());
+                if (type.isStyled()) {
+                    item.customName(type.displayName());
+                    item.setCustomNameVisible(true);
+                }
+            });
+            items.add(dropped);
+        }
+    }
+
+    private void removeExpiredItems() {
+        items.removeIf(item -> {
+            if (!item.isValid()) {
+                // Picked up, destroyed or unloaded. Unloaded items come back through EntitiesLoadEvent.
+                return true;
+            }
+            Long born = item.getPersistentDataContainer().get(spawnedAt, PersistentDataType.LONG);
+            if (born != null && item.getWorld().getGameTime() - born >= ITEM_LIFETIME_TICKS) {
+                item.remove();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private boolean isSummonerItem(Item item) {
+        return item.getPersistentDataContainer().has(spawnedAt, PersistentDataType.LONG);
+    }
+
+    private void track(Iterable<? extends org.bukkit.entity.Entity> entities) {
+        for (org.bukkit.entity.Entity entity : entities) {
+            if (entity instanceof Item item && isSummonerItem(item)) {
+                items.add(item);
+            }
+        }
+    }
+
+    /** Picks up items that are already loaded, for example after a reload. */
+    void trackLoaded() {
+        for (World world : Bukkit.getWorlds()) {
+            track(world.getEntitiesByClass(Item.class));
+        }
+    }
+
+    void shutdown() {
+        List.copyOf(items).forEach(Item::remove);
+        items.clear();
+    }
+
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        track(event.getEntities());
+    }
+
+    /** Merging would mix our timer with ordinary drops, so summoner items never merge. */
+    @EventHandler(ignoreCancelled = true)
+    public void onMerge(ItemMergeEvent event) {
+        if (isSummonerItem(event.getEntity()) || isSummonerItem(event.getTarget())) {
+            event.setCancelled(true);
+        }
+    }
+}

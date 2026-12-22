@@ -1,0 +1,16 @@
+name: Summoners
+version: '${project.version}'
+main: dev.summoners.SummonersPlugin
+api-version: '${paper.api.version}'
+description: Placeable blocks that drop a chosen item at regular intervals.
+
+commands:
+  summoner:
+    description: Manage summoners.
+    usage: "/summoner <create|give|delete|gui>"
+    permission: summoners.admin
+
+permissions:
+  summoners.admin:
+    description: Allows all Summoners commands and the editor.
+    default: op

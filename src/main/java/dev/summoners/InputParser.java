@@ -1,0 +1,73 @@
+package dev.summoners;
+
+import java.util.regex.Pattern;
+
+/** Validation for typed values. Every failure carries a message that can be shown to the player. */
+public final class InputParser {
+
+    public static final int MAX_AMOUNT = 256;
+    public static final int MAX_INTERVAL = 86_400;
+    public static final int MAX_OFFSET = 16;
+    public static final int MAX_ITEM_NAME = 64;
+
+    private static final Pattern TYPE_NAME = Pattern.compile("[A-Za-z0-9_-]{1,32}");
+    private static final Pattern HEX = Pattern.compile("#[0-9A-Fa-f]{6}");
+
+    private InputParser() {
+    }
+
+    public static boolean isValidTypeName(String name) {
+        return TYPE_NAME.matcher(name).matches();
+    }
+
+    public static int parseAmount(String text) {
+        return parseInt(text, 1, MAX_AMOUNT, "Amount");
+    }
+
+    public static int parseInterval(String text) {
+        return parseInt(text, 1, MAX_INTERVAL, "Interval");
+    }
+
+    /** Parses "x y z" (spaces or commas). */
+    public static int[] parseOffset(String text) {
+        String[] parts = text.trim().split("[\\s,]+");
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Type three whole numbers as X Y Z, for example: 0 1 0");
+        }
+        return new int[] {
+                parseInt(parts[0], -MAX_OFFSET, MAX_OFFSET, "X"),
+                parseInt(parts[1], -MAX_OFFSET, MAX_OFFSET, "Y"),
+                parseInt(parts[2], -MAX_OFFSET, MAX_OFFSET, "Z")
+        };
+    }
+
+    public static String parseHex(String text) {
+        String value = text.trim();
+        if (!HEX.matcher(value).matches()) {
+            throw new IllegalArgumentException("Colour must be # followed by 6 hex digits, for example #FF8800");
+        }
+        return value.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public static String parseItemName(String text) {
+        String value = text.trim();
+        if (value.isEmpty() || value.length() > MAX_ITEM_NAME) {
+            throw new IllegalArgumentException("Name must be 1 to " + MAX_ITEM_NAME + " characters.");
+        }
+        return value;
+    }
+
+    private static int parseInt(String text, int min, int max, String label) {
+        String message = label + " must be a whole number from " + min + " to " + max + ".";
+        int value;
+        try {
+            value = Integer.parseInt(text.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(message);
+        }
+        if (value < min || value > max) {
+            throw new IllegalArgumentException(message);
+        }
+        return value;
+    }
+}

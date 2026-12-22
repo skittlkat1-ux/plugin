@@ -1,0 +1,193 @@
+package dev.summoners;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.block.Block;
+import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.CrafterCraftEvent;
+import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.inventory.FurnaceBurnEvent;
+import org.bukkit.event.inventory.FurnaceSmeltEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Placing, breaking and protecting summoner blocks. */
+public final class BlockListener implements Listener {
+
+    private final Store store;
+    private final SummonerBlocks blocks;
+
+    BlockListener(Store store, SummonerBlocks blocks) {
+        this.store = store;
+        this.blocks = blocks;
+    }
+
+    private boolean isSummoner(Block block) {
+        return store.placed.containsKey(BlockKey.of(block));
+    }
+
+    private void protect(Cancellable event, Block block) {
+        if (isSummoner(block)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlaceCheck(BlockPlaceEvent event) {
+        UUID id = blocks.typeId(event.getItemInHand());
+        if (id != null && store.byId(id) == null) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(Component.text("That summoner type has been deleted.", NamedTextColor.RED));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        UUID id = blocks.typeId(event.getItemInHand());
+        if (id != null) {
+            Block block = event.getBlockPlaced();
+            store.placed.put(BlockKey.of(block), new PlacedSummoner(id, block.getType()));
+            store.save();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        PlacedSummoner placed = store.placed.get(BlockKey.of(block));
+        if (placed == null) {
+            return;
+        }
+        SummonerType type = store.byId(placed.typeId);
+        store.placed.remove(BlockKey.of(block));
+        store.save();
+        if (type != null) {
+            event.setDropItems(false);
+            event.setExpToDrop(0);
+            block.getWorld().dropItemNaturally(block.getLocation(), blocks.create(type));
+        }
+    }
+
+    /** Stops spawn eggs, chests-style menus and other right-click actions on summoners. */
+    @EventHandler
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null
+                && isSummoner(event.getClickedBlock())) {
+            event.setUseInteractedBlock(Event.Result.DENY);
+            ItemStack held = event.getItem();
+            if (held != null && held.getType().name().endsWith("_SPAWN_EGG")) {
+                event.setUseItemInHand(Event.Result.DENY);
+            }
+        }
+    }
+
+    private void keepSummoners(List<Block> exploded) {
+        exploded.removeIf(this::isSummoner);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent event) {
+        keepSummoners(event.blockList());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent event) {
+        keepSummoners(event.blockList());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        if (event.getBlocks().stream().anyMatch(this::isSummoner)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        if (event.getBlocks().stream().anyMatch(this::isSummoner)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBurn(BlockBurnEvent event) {
+        protect(event, event.getBlock());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFade(BlockFadeEvent event) {
+        protect(event, event.getBlock());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onForm(BlockFormEvent event) {
+        protect(event, event.getBlock());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDecay(LeavesDecayEvent event) {
+        protect(event, event.getBlock());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityChange(EntityChangeBlockEvent event) {
+        protect(event, event.getBlock());
+    }
+
+    // A summoner made of planks, iron and so on must not be used up as an ingredient or fuel.
+
+    @EventHandler
+    public void onCraft(PrepareItemCraftEvent event) {
+        for (ItemStack stack : event.getInventory().getMatrix()) {
+            if (blocks.typeId(stack) != null) {
+                event.getInventory().setResult(null);
+                return;
+            }
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onCrafter(CrafterCraftEvent event) {
+        if (event.getBlock().getState() instanceof org.bukkit.block.Crafter crafter) {
+            for (ItemStack stack : crafter.getInventory().getContents()) {
+                if (blocks.typeId(stack) != null) {
+                    event.setCancelled(true);
+                    return;
+                }
+            }
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFuel(FurnaceBurnEvent event) {
+        if (blocks.typeId(event.getFuel()) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSmelt(FurnaceSmeltEvent event) {
+        if (blocks.typeId(event.getSource()) != null) {
+            event.setCancelled(true);
+        }
+    }
+}
