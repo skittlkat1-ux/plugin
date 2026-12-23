@@ -10,6 +10,14 @@ commands:
     usage: "/summoner <create|give|delete|gui>"
     permission: summoners.admin
 
+  level:
+    description: Set a player's combat level.
+    usage: "/level <player> <level>"
+    permission: summoners.admin
+  levelxp:
+    description: Give a player combat XP.
+    usage: "/levelxp <player> <amount>"
+    permission: summoners.admin
   gear:
     description: Create custom items.
     usage: "/gear [saved]"

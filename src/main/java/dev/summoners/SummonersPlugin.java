@@ -101,6 +101,12 @@ public final class SummonersPlugin extends JavaPlugin {
             return true;
         });
 
+        LevelCommand levels = new LevelCommand(economy);
+        for (String name : new String[] {"level", "levelxp"}) {
+            getCommand(name).setExecutor(levels);
+            getCommand(name).setTabCompleter(levels);
+        }
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
         mobs.trackLoaded();

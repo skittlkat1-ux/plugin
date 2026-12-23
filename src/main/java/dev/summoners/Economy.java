@@ -117,6 +117,17 @@ public final class Economy implements Listener {
         return yaml.getLong("combatxp." + player, 0);
     }
 
+    /** Sets total combat experience, for the admin commands. */
+    void setCombatXp(UUID player, long xp) {
+        yaml.set("combatxp." + player, Math.max(0, xp));
+        unsaved = true;
+        save();
+        Player online = Bukkit.getPlayer(player);
+        if (online != null) {
+            update(online);
+        }
+    }
+
     private long blocksMined(UUID player) {
         return yaml.getLong("blocks." + player, 0);
     }

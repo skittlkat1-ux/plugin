@@ -4,6 +4,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
 import org.bukkit.block.Block;
+import org.bukkit.block.TileState;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -120,12 +122,32 @@ public final class BlockListener implements Listener {
         if (type.orbXp >= 0 && !creative) {
             event.setExpToDrop(type.orbXp);
         }
-        if (type.minedDrop == null) {
+        if (creative) {
+            if (type.minedDrop != null) {
+                event.setDropItems(false);
+            }
             return;
         }
+        List<ItemStack> drops;
+        if (type.minedDrop != null) {
+            drops = List.of(type.createMinedDrop());
+        } else if (block.getState() instanceof TileState) {
+            // Blocks holding data, such as shulker boxes, keep their normal drops so nothing is lost.
+            return;
+        } else {
+            // Normal drops for the tool in hand, so the right tool, fortune and silk touch still count.
+            drops = List.copyOf(block.getDrops(event.getPlayer().getInventory().getItemInMainHand(),
+                    event.getPlayer()));
+        }
         event.setDropItems(false);
-        if (!creative) {
-            block.getWorld().dropItemNaturally(block.getLocation(), type.createMinedDrop());
+        giveOrDrop(event.getPlayer(), block, drops);
+    }
+
+    /** Puts items straight into the inventory. Only what does not fit is dropped. */
+    private static void giveOrDrop(Player player, Block block, List<ItemStack> drops) {
+        for (ItemStack drop : drops) {
+            player.getInventory().addItem(drop.clone()).values()
+                    .forEach(left -> block.getWorld().dropItemNaturally(block.getLocation(), left));
         }
     }
 

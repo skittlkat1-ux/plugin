@@ -105,6 +105,15 @@ In a spawner's editor, **XP dropped** sets the green orbs when a player kills th
 
 In a summoner's editor (top row), set **XP when mined** (block mode) or **XP per spawn** (item mode). Type `none` for the default. In item mode the orbs vanish after 10 seconds.
 
+## Level commands
+
+- `/level <player> <level>` (admins) sets a combat level (0-1000).
+- `/levelxp <player> <amount>` (admins) adds combat XP.
+
+## Mining placed blocks
+
+Mining a block placed by a summoner puts the drop straight into your inventory; it only falls on the ground if there is no room. Without a custom drop, you get the block's normal drops for your tool.
+
 ## Tab list
 
 Holding Tab shows a header with the player count, each player's ping in ms (green, yellow or red) and your own ping below.
@@ -193,3 +202,7 @@ Run these as an operator in survival unless noted.
 - [ ] Armour with a level requirement jumps back out of its slot.
 - [ ] A block summoner with XP 10 gives XP when its placed block is mined in survival.
 - [ ] A taken item appears in `/gear saved` and is still there after a restart.
+
+**Levels and mining**
+- [ ] `/level <name> 5` shows level 5 on the panel; `/levelxp <name> 100` adds XP.
+- [ ] Mining a summoner's block puts it in your inventory; with a full inventory it drops.
