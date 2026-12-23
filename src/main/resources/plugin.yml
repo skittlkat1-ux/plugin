@@ -10,6 +10,10 @@ commands:
     usage: "/summoner <create|give|delete|gui>"
     permission: summoners.admin
 
+  coins:
+    description: Give or set a player's coins.
+    usage: "/coins <give|set> <player> <amount>"
+    permission: summoners.admin
   sell:
     description: Sell summoned items for coins.
     usage: "/sell"

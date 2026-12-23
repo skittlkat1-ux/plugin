@@ -89,7 +89,7 @@ final class SellMenu extends Menu {
                 inventory.setItem(slot, null);
             }
         }
-        economy.add(player, total);
+        economy.add(player.getUniqueId(), total);
         player.sendMessage(Component.text("Sold for " + total + " coins.", NamedTextColor.GREEN));
         updateButton();
     }

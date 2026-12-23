@@ -50,6 +50,12 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - Coins are saved in `plugins/Summoners/balances.yml` and shown on the right of the screen.
 - The coin panel uses the sidebar, so it may clash with other scoreboard plugins.
 
+## Side panel and coin commands
+
+- The panel shows your name, coins, playtime and items picked up.
+- Playtime is the server's total for you. Pickups are counted from this update onwards, excluding items thrown by players.
+- `/coins give <player> <amount>` and `/coins set <player> <amount>` need `summoners.admin`.
+
 ## Test checklist
 
 Run these as an operator in survival unless noted.
@@ -97,3 +103,9 @@ Run these as an operator in survival unless noted.
 - [ ] Ordinary and unpriced items jump back to your inventory.
 - [ ] Closing `/sell` without selling returns everything.
 - [ ] Coins survive a restart.
+
+**Panel and coin commands**
+- [ ] The panel shows icons, your name, coins, playtime and pickups.
+- [ ] Picking up a summoned stack raises the count; throwing it and picking it up again does not.
+- [ ] `/coins give <name> 100` adds 100; `/coins set <name> 5` sets 5.
+- [ ] A non-op cannot use `/coins`.

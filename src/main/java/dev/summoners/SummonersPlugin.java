@@ -56,7 +56,12 @@ public final class SummonersPlugin extends JavaPlugin {
             }
             return true;
         });
-        Bukkit.getOnlinePlayers().forEach(economy::show);
+        CoinsCommand coins = new CoinsCommand(economy);
+        getCommand("coins").setExecutor(coins);
+        getCommand("coins").setTabCompleter(coins);
+        // Refresh the panels every second and save pickup counts every minute.
+        Bukkit.getScheduler().runTaskTimer(this, economy::updateAll, 1L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, economy::save, 1200L, 1200L);
 
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, engine, 1L, 1L);
@@ -80,6 +85,7 @@ public final class SummonersPlugin extends JavaPlugin {
             }
         });
         engine.shutdown();
+        economy.save();
         store.save();
     }
 
