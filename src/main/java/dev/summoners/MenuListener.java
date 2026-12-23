@@ -31,7 +31,7 @@ public final class MenuListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (!player.hasPermission(SummonersPlugin.PERMISSION)) {
+        if (menu.adminOnly() && !player.hasPermission(SummonersPlugin.PERMISSION)) {
             return;
         }
         if (own) {
@@ -57,7 +57,7 @@ public final class MenuListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (event.getRawSlots().size() == 1 && player.hasPermission(SummonersPlugin.PERMISSION)) {
+        if (event.getRawSlots().size() == 1 && (!menu.adminOnly() || player.hasPermission(SummonersPlugin.PERMISSION))) {
             menu.click(player, event.getRawSlots().iterator().next(), event.getOldCursor().clone());
         }
     }

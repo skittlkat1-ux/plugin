@@ -56,6 +56,12 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - Playtime is the server's total for you. Pickups are counted from this update onwards, excluding items thrown by players.
 - `/coins give <player> <amount>` and `/coins set <player> <amount>` need `summoners.admin`.
 
+## Leaderboards
+
+- `/leaderboard` (all players): top 10 heads for coins, playtime or pickups. Hover a head for all three stats.
+- `/lead place <coins|playtime|pickups>` (admins): a floating top 10 where you stand, refreshed every 5 seconds.
+- `/lead remove` (admins): removes the nearest one within 5 blocks.
+
 ## Test checklist
 
 Run these as an operator in survival unless noted.
@@ -109,3 +115,9 @@ Run these as an operator in survival unless noted.
 - [ ] Picking up a summoned stack raises the count; throwing it and picking it up again does not.
 - [ ] `/coins give <name> 100` adds 100; `/coins set <name> 5` sets 5.
 - [ ] A non-op cannot use `/coins`.
+
+**Leaderboards**
+- [ ] `/leaderboard` shows heads; the three buttons switch category; heads cannot be taken.
+- [ ] A non-op can use `/leaderboard` but not `/lead`.
+- [ ] `/lead place coins` shows a floating list that updates after `/coins set`.
+- [ ] It survives a restart, and `/lead remove` deletes it.

@@ -10,6 +10,14 @@ commands:
     usage: "/summoner <create|give|delete|gui>"
     permission: summoners.admin
 
+  leaderboard:
+    description: Show the top 10 players.
+    usage: "/leaderboard"
+    permission: summoners.leaderboard
+  lead:
+    description: Place or remove floating leaderboards.
+    usage: "/lead <place <coins|playtime|pickups>|remove>"
+    permission: summoners.admin
   coins:
     description: Give or set a player's coins.
     usage: "/coins <give|set> <player> <amount>"
@@ -20,6 +28,9 @@ commands:
     permission: summoners.sell
 
 permissions:
+  summoners.leaderboard:
+    description: Allows viewing the leaderboard.
+    default: true
   summoners.sell:
     description: Allows selling items.
     default: true

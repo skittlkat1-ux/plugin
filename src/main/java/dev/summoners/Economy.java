@@ -6,7 +6,9 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -15,6 +17,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
@@ -23,6 +26,8 @@ import org.bukkit.scoreboard.Scoreboard;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -44,6 +49,45 @@ public final class Economy implements Listener {
     Economy(File folder, Logger logger) {
         this.file = new File(folder, "balances.yml");
         this.logger = logger;
+    }
+
+    /** Everything shown about one player. Playtime is in ticks. */
+    record Stats(UUID id, String name, long coins, long playtime, long pickups) {
+    }
+
+    /** Remembers a player's name and playtime so they can be ranked while offline. */
+    private void record(OfflinePlayer player) {
+        String name = player.getName();
+        if (name != null) {
+            yaml.set("names." + player.getUniqueId(), name);
+            yaml.set("playtime." + player.getUniqueId(), (long) player.getStatistic(Statistic.PLAY_ONE_MINUTE));
+            unsaved = true;
+        }
+    }
+
+    /** Adds players who joined before this was installed. */
+    void recordMissing() {
+        for (OfflinePlayer player : Bukkit.getOfflinePlayers()) {
+            if (!yaml.contains("names." + player.getUniqueId())) {
+                record(player);
+            }
+        }
+    }
+
+    /** The ten highest players in a category. */
+    List<Stats> top(Category category) {
+        ConfigurationSection names = yaml.getConfigurationSection("names");
+        if (names == null) {
+            return List.of();
+        }
+        return names.getKeys(false).stream()
+                .map(UUID::fromString)
+                .map(id -> new Stats(id, yaml.getString("names." + id), balance(id),
+                        yaml.getLong("playtime." + id), pickups(id)))
+                .sorted(Comparator.comparingLong(category.value).reversed()
+                        .thenComparing(Stats::name))
+                .limit(10)
+                .toList();
     }
 
     void load() throws IOException, InvalidConfigurationException {
@@ -88,6 +132,7 @@ public final class Economy implements Listener {
 
     /** Creates the player's panel if needed and refreshes every line. */
     void update(Player player) {
+        record(player);
         Scoreboard board = player.getScoreboard();
         Objective objective = board.getObjective(OBJECTIVE);
         if (objective == null) {
@@ -105,7 +150,7 @@ public final class Economy implements Listener {
         line(objective, 6, entry("☻", NamedTextColor.AQUA, "", player.getName()));
         line(objective, 5, Component.empty());
         line(objective, 4, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
-        line(objective, 3, entry("⌚", NamedTextColor.GREEN, "Playtime: ", playtime(player)));
+        line(objective, 3, entry("⌚", NamedTextColor.GREEN, "Playtime: ", formatTime(player.getStatistic(Statistic.PLAY_ONE_MINUTE))));
         line(objective, 2, entry("⬇", NamedTextColor.LIGHT_PURPLE, "Picked up: ",
                 number(pickups(player.getUniqueId()))));
         line(objective, 1, divider);
@@ -123,13 +168,13 @@ public final class Economy implements Listener {
         score.customName(text);
     }
 
-    private static String number(long value) {
+    static String number(long value) {
         return String.format(Locale.UK, "%,d", value);
     }
 
-    private static String playtime(Player player) {
-        // Despite its name, this statistic counts ticks.
-        long minutes = player.getStatistic(Statistic.PLAY_ONE_MINUTE) / (20 * 60);
+    /** Formats the playtime statistic, which counts ticks despite its name. */
+    static String formatTime(long ticks) {
+        long minutes = ticks / (20 * 60);
         long days = minutes / 1440;
         long hours = minutes / 60 % 24;
         if (days > 0) {
@@ -149,6 +194,11 @@ public final class Economy implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         update(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        record(event.getPlayer());
     }
 
     /** Items thrown by a player are not counted, so dropping and re-collecting does nothing. */

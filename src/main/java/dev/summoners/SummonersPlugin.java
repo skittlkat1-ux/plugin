@@ -63,6 +63,15 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, economy::updateAll, 1L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, economy::save, 1200L, 1200L);
 
+        economy.recordMissing();
+        Holograms holograms = new Holograms(this, economy);
+        LeaderboardCommand leaderboards = new LeaderboardCommand(this, economy, holograms);
+        for (String name : new String[] {"leaderboard", "lead"}) {
+            getCommand(name).setExecutor(leaderboards);
+            getCommand(name).setTabCompleter(leaderboards);
+        }
+        Bukkit.getScheduler().runTaskTimer(this, holograms::updateAll, 20L, 100L);
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, engine, 1L, 1L);
     }

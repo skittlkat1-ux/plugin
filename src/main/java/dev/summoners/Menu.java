@@ -33,6 +33,11 @@ abstract class Menu implements InventoryHolder {
         inventory = Bukkit.createInventory(this, size, Component.text(title));
     }
 
+    /** Whether clicking in this menu needs the admin permission. */
+    boolean adminOnly() {
+        return true;
+    }
+
     /** A click on a slot of this menu. The cursor is a copy and may be empty. */
     abstract void click(Player player, int slot, ItemStack cursor);
 
