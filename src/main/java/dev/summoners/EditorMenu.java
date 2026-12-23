@@ -9,7 +9,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 /** Edits one summoner type. */
 final class EditorMenu extends Menu {
 
-    private static final int MODE = 4;
+    private static final int PRICE = 4;
     private static final int ITEM = 10;
     private static final int AMOUNT = 11;
     private static final int INTERVAL = 12;
@@ -30,8 +30,8 @@ final class EditorMenu extends Menu {
     }
 
     private void render() {
-        inventory.setItem(MODE, icon(type.placeBlock ? Material.BRICKS : Material.CHEST,
-                "Mode: " + (type.placeBlock ? "place blocks" : "drop items"), "Click to switch"));
+        inventory.setItem(PRICE, icon(Material.GOLD_INGOT,
+                "Sell price: " + (type.price == 0 ? "not sellable" : type.price + " coins each"), "Click to change"));
         if (type.item == null) {
             inventory.setItem(ITEM, icon(Material.BARRIER, "Item: not set",
                     "Click to choose from a list,", "or click here holding an item."));
@@ -92,14 +92,7 @@ final class EditorMenu extends Menu {
             case OFFSET -> plugin.input().ask(player, type, ChatInput.Field.OFFSET);
             case NAME -> plugin.input().ask(player, type, ChatInput.Field.NAME);
             case COLOUR -> plugin.input().ask(player, type, ChatInput.Field.COLOUR);
-            case MODE -> {
-                type.placeBlock = !type.placeBlock;
-                plugin.store().save();
-                render();
-                if (type.placeBlock && type.item != null && !SummonerType.canBePlaced(type.item.getType())) {
-                    player.sendMessage(line("Now choose a block to place.", NamedTextColor.YELLOW));
-                }
-            }
+            case PRICE -> plugin.input().ask(player, type, ChatInput.Field.PRICE);
             case BOLD -> {
                 type.bold = !type.bold;
                 plugin.store().save();
@@ -121,10 +114,6 @@ final class EditorMenu extends Menu {
     private void setItem(Player player, ItemStack stack) {
         if (plugin.blocks().typeId(stack) != null) {
             player.sendMessage(line("A summoner cannot spawn summoner blocks.", NamedTextColor.RED));
-            return;
-        }
-        if (type.placeBlock && !SummonerType.canBePlaced(stack.getType())) {
-            player.sendMessage(line("In block mode, choose a single block.", NamedTextColor.RED));
             return;
         }
         type.item = stack.asOne();

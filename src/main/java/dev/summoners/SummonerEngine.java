@@ -2,11 +2,9 @@ package dev.summoners;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -78,10 +76,6 @@ public final class SummonerEngine implements Listener, Runnable {
         if (type.item == null) {
             return;
         }
-        if (type.placeBlock) {
-            place(block, type);
-            return;
-        }
         World world = block.getWorld();
         Location target = block.getLocation().add(type.offsetX + 0.5, type.offsetY + 0.25, type.offsetZ + 0.5);
         if (target.getY() < world.getMinHeight() || target.getY() >= world.getMaxHeight()
@@ -102,25 +96,6 @@ public final class SummonerEngine implements Listener, Runnable {
                 }
             });
             items.add(dropped);
-        }
-    }
-
-    /** Places one block, only into air, so nothing that is already there gets overwritten. */
-    private void place(Block source, SummonerType type) {
-        Material material = type.item.getType();
-        World world = source.getWorld();
-        int x = source.getX() + type.offsetX;
-        int y = source.getY() + type.offsetY;
-        int z = source.getZ() + type.offsetZ;
-        if (!SummonerType.canBePlaced(material) || y < world.getMinHeight() || y >= world.getMaxHeight()
-                || !world.isChunkLoaded(x >> 4, z >> 4)) {
-            return;
-        }
-        Block target = world.getBlockAt(x, y, z);
-        BlockData data = material.createBlockData();
-        // canPlace stops torches, flowers and the like popping off as items where they have no support.
-        if (target.getType().isAir() && target.canPlace(data)) {
-            target.setBlockData(data);
         }
     }
 

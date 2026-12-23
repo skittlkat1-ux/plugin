@@ -22,7 +22,7 @@ public final class MenuListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder(false) instanceof Menu menu)
+        if (!(event.getView().getTopInventory().getHolder(false) instanceof Menu menu) || menu instanceof SellMenu
                 || !(event.getWhoClicked() instanceof Player player)) {
             return;
         }
@@ -48,7 +48,7 @@ public final class MenuListener implements Listener {
     /** A click while the mouse moves slightly arrives as a drag. */
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
-        if (!(event.getView().getTopInventory().getHolder(false) instanceof Menu menu)
+        if (!(event.getView().getTopInventory().getHolder(false) instanceof Menu menu) || menu instanceof SellMenu
                 || !(event.getWhoClicked() instanceof Player player)) {
             return;
         }

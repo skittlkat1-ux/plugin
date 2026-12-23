@@ -40,6 +40,16 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - Usable blocks exclude ones that fall, explode, take two spaces or store things (spawner excepted).
 - Name, colour and bold also show as a label above the dropped item.
 
+## Coins and selling
+
+- Set **Sell price** (gold ingot, top row of the editor). Type `none` to make items unsellable.
+- Items show only their name and, if priced, "Sells for N coins".
+- `/sell` (all players): put items in, then click the emerald to sell. Closing the menu returns unsold items.
+- Only items produced by a priced summoner can be sold, at the price written on them.
+- A price change applies to newly summoned items; older ones keep their printed price.
+- Coins are saved in `plugins/Summoners/balances.yml` and shown on the right of the screen.
+- The coin panel uses the sidebar, so it may clash with other scoreboard plugins.
+
 ## Test checklist
 
 Run these as an operator in survival unless noted.
@@ -79,3 +89,11 @@ Run these as an operator in survival unless noted.
 **Delete**
 - [ ] `/summoner delete test` stops every placed copy.
 - [ ] Placing a leftover `test` block is refused.
+
+**Coins and selling**
+- [ ] The coin panel appears on joining.
+- [ ] A priced summoned item shows only its price line; an unpriced one shows none.
+- [ ] `/sell` pays price x amount and updates the panel.
+- [ ] Ordinary and unpriced items jump back to your inventory.
+- [ ] Closing `/sell` without selling returns everything.
+- [ ] Coins survive a restart.

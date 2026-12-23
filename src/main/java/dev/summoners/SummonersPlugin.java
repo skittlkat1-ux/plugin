@@ -2,6 +2,7 @@ package dev.summoners;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.logging.Level;
@@ -14,15 +15,18 @@ public final class SummonersPlugin extends JavaPlugin {
     private SummonerBlocks blocks;
     private SummonerEngine engine;
     private ChatInput input;
+    private Economy economy;
 
     @Override
     public void onEnable() {
         Store loaded = new Store(getDataFolder(), getLogger());
         try {
             loaded.load();
+            economy = new Economy(getDataFolder(), getLogger());
+            economy.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml. It has been left untouched; "
-                    + "fix or restore it and restart.", e);
+            getLogger().log(Level.SEVERE, "Could not read data.yml or balances.yml. They have been left untouched; "
+                    + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
         }
@@ -41,6 +45,19 @@ public final class SummonersPlugin extends JavaPlugin {
         command.setExecutor(handler);
         command.setTabCompleter(handler);
 
+        SellMenu.Events sellEvents = new SellMenu.Events();
+        Bukkit.getPluginManager().registerEvents(sellEvents, this);
+        Bukkit.getPluginManager().registerEvents(economy, this);
+        getCommand("sell").setExecutor((sender, cmd, label, args) -> {
+            if (sender instanceof Player player) {
+                player.openInventory(new SellMenu(this, economy).getInventory());
+            } else {
+                sender.sendMessage("Only players can sell items.");
+            }
+            return true;
+        });
+        Bukkit.getOnlinePlayers().forEach(economy::show);
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, engine, 1L, 1L);
     }
@@ -52,6 +69,12 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         // Without this, open menus would stay clickable with no listener protecting them.
         Bukkit.getOnlinePlayers().forEach(player -> {
+            // Listeners no longer run while disabling, so hand back items in an open sell menu here.
+            if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof SellMenu sell) {
+                sell.returnItems(player, false);
+                player.closeInventory();
+            }
+            economy.hide(player);
             if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                 player.closeInventory();
             }

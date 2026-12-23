@@ -9,6 +9,7 @@ public final class InputParser {
     public static final int MAX_INTERVAL = 86_400;
     public static final int MAX_OFFSET = 16;
     public static final int MAX_ITEM_NAME = 64;
+    public static final int MAX_PRICE = 1_000_000;
 
     private static final Pattern TYPE_NAME = Pattern.compile("[A-Za-z0-9_-]{1,32}");
     private static final Pattern HEX = Pattern.compile("#[0-9A-Fa-f]{6}");
@@ -26,6 +27,10 @@ public final class InputParser {
 
     public static int parseInterval(String text) {
         return parseInt(text, 1, MAX_INTERVAL, "Interval");
+    }
+
+    public static int parsePrice(String text) {
+        return parseInt(text, 1, MAX_PRICE, "Price");
     }
 
     /** Parses "x y z" (spaces or commas). */

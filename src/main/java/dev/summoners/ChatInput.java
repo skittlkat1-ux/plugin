@@ -23,6 +23,7 @@ public final class ChatInput implements Listener {
         AMOUNT("the amount per spawn (1-" + InputParser.MAX_AMOUNT + ")"),
         INTERVAL("the interval in seconds (1 or more)"),
         OFFSET("the offset as X Y Z, for example 0 1 0"),
+        PRICE("the coins paid per item, or 'none' to make it unsellable"),
         NAME("the item name, or 'none' for the default"),
         COLOUR("a hex colour such as #FF8800, or 'none' for the default");
 
@@ -101,6 +102,7 @@ public final class ChatInput implements Listener {
                 type.offsetY = offset[1];
                 type.offsetZ = offset[2];
             }
+            case PRICE -> type.price = none ? 0 : InputParser.parsePrice(text);
             case NAME -> type.customName = none ? null : InputParser.parseItemName(text);
             case COLOUR -> type.colour = none ? null : InputParser.parseHex(text);
         }
