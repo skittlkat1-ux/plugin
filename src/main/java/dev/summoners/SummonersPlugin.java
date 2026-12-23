@@ -5,6 +5,9 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 
 public final class SummonersPlugin extends JavaPlugin {
@@ -16,6 +19,8 @@ public final class SummonersPlugin extends JavaPlugin {
     private SummonerEngine engine;
     private ChatInput input;
     private Economy economy;
+    /** What each admin is currently building in /gear. */
+    private final Map<UUID, GearDraft> drafts = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -79,6 +84,19 @@ public final class SummonersPlugin extends JavaPlugin {
 
         Bukkit.getScheduler().runTaskTimer(this, new TabList(), 1L, 20L);
 
+        GearListener gear = new GearListener(economy);
+        Bukkit.getPluginManager().registerEvents(gear, this);
+        Bukkit.getScheduler().runTaskTimer(this, gear, 10L, 10L);
+        getCommand("gear").setExecutor((sender, cmd, label, args) -> {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Only players can use this command.");
+            } else if (player.hasPermission(PERMISSION)) {
+                GearDraft draft = drafts.computeIfAbsent(player.getUniqueId(), id -> new GearDraft());
+                player.openInventory(new GearMenu(this, draft).getInventory());
+            }
+            return true;
+        });
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
         mobs.trackLoaded();
@@ -106,6 +124,13 @@ public final class SummonersPlugin extends JavaPlugin {
         engine.shutdown();
         economy.save();
         store.save();
+    }
+
+    /** Throws away a player's draft and returns a menu for a fresh one. */
+    GearMenu newGearMenu(Player player) {
+        GearDraft draft = new GearDraft();
+        drafts.put(player.getUniqueId(), draft);
+        return new GearMenu(this, draft);
     }
 
     Store store() {

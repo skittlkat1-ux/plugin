@@ -113,11 +113,18 @@ public final class BlockListener implements Listener {
         }
         store.markUnsaved();
         SummonerType type = store.byId(record.typeId);
-        if (type == null || type.minedDrop == null || record.material != block.getType()) {
+        if (type == null || record.material != block.getType()) {
+            return;
+        }
+        boolean creative = event.getPlayer().getGameMode() == GameMode.CREATIVE;
+        if (type.orbXp >= 0 && !creative) {
+            event.setExpToDrop(type.orbXp);
+        }
+        if (type.minedDrop == null) {
             return;
         }
         event.setDropItems(false);
-        if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {
+        if (!creative) {
             block.getWorld().dropItemNaturally(block.getLocation(), type.createMinedDrop());
         }
     }

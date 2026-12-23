@@ -7,6 +7,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -31,7 +33,8 @@ public final class SummonerEngine implements Listener, Runnable {
     private final Store store;
     /** Marks a dropped item as ours. The value is the world game time when it spawned. */
     private final NamespacedKey spawnedAt;
-    private final Set<Item> items = new HashSet<>();
+    /** Dropped items and XP orbs waiting to expire. */
+    private final Set<Entity> items = new HashSet<>();
     private final MobSpawning mobs;
 
     SummonerEngine(SummonersPlugin plugin, Store store, MobSpawning mobs) {
@@ -94,6 +97,12 @@ public final class SummonerEngine implements Listener, Runnable {
             place(block, type);
             return;
         }
+        if (type.orbXp > 0) {
+            items.add(world.spawn(target, ExperienceOrb.class, orb -> {
+                orb.setExperience(type.orbXp);
+                orb.getPersistentDataContainer().set(spawnedAt, PersistentDataType.LONG, world.getGameTime());
+            }));
+        }
         ItemStack template = type.createStack();
         for (int left = type.amount; left > 0; ) {
             ItemStack stack = template.clone();
@@ -151,10 +160,11 @@ public final class SummonerEngine implements Listener, Runnable {
         return item.getPersistentDataContainer().has(spawnedAt, PersistentDataType.LONG);
     }
 
-    private void track(Iterable<? extends org.bukkit.entity.Entity> entities) {
-        for (org.bukkit.entity.Entity entity : entities) {
-            if (entity instanceof Item item && isSummonerItem(item)) {
-                items.add(item);
+    private void track(Iterable<? extends Entity> entities) {
+        for (Entity entity : entities) {
+            if ((entity instanceof Item || entity instanceof ExperienceOrb)
+                    && entity.getPersistentDataContainer().has(spawnedAt, PersistentDataType.LONG)) {
+                items.add(entity);
             }
         }
     }
@@ -163,11 +173,12 @@ public final class SummonerEngine implements Listener, Runnable {
     void trackLoaded() {
         for (World world : Bukkit.getWorlds()) {
             track(world.getEntitiesByClass(Item.class));
+            track(world.getEntitiesByClass(ExperienceOrb.class));
         }
     }
 
     void shutdown() {
-        List.copyOf(items).forEach(Item::remove);
+        List.copyOf(items).forEach(Entity::remove);
         items.clear();
     }
 

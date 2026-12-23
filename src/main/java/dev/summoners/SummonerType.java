@@ -40,6 +40,13 @@ public final class SummonerType {
     int maxMobs = 10;
     /** True to tell everyone in chat when this spawner spawns. */
     boolean announce;
+    /**
+     * XP given, or -1 for normal. Spawners: when a player kills the mob. Block mode: when the placed
+     * block is mined. Item mode: with every spawn.
+     */
+    int orbXp = -1;
+    /** Combat experience for killing the mob, or -1 to go by its maximum health. */
+    int combatXp = -1;
     /** What the mob can drop. */
     final List<Loot> loot = new ArrayList<>();
 
@@ -141,9 +148,15 @@ public final class SummonerType {
         }
         // The only description is the sell price: hide enchantments, attributes and the rest.
         meta.addItemFlags(ItemFlag.values());
-        meta.lore(price == 0 ? null : List.of(
-                Component.text("Sells for " + price + (price == 1 ? " coin" : " coins"), NamedTextColor.GOLD)
-                        .decoration(TextDecoration.ITALIC, false)));
+        List<Component> lore = new ArrayList<>();
+        if (meta.getPersistentDataContainer().has(GearDraft.GEAR_KEY, PersistentDataType.BYTE) && meta.hasLore()) {
+            lore.addAll(meta.lore());
+        }
+        if (price > 0) {
+            lore.add(Component.text("Sells for " + price + (price == 1 ? " coin" : " coins"), NamedTextColor.GOLD)
+                    .decoration(TextDecoration.ITALIC, false));
+        }
+        meta.lore(lore);
         if (price == 0) {
             meta.getPersistentDataContainer().remove(PRICE_KEY);
         } else {

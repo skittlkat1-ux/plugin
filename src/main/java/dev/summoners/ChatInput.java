@@ -15,6 +15,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Reads typed values from chat. */
 public final class ChatInput implements Listener {
@@ -25,6 +27,8 @@ public final class ChatInput implements Listener {
         OFFSET("the offset as X Y Z, for example 0 1 0"),
         PRICE("the coins paid per item, or 'none' to make it unsellable"),
         MAX_MOBS("the most mobs one spawner block can have alive (1-100)"),
+        ORB_XP("the XP dropped (0-100000), or 'none' for normal"),
+        COMBAT_XP("the combat XP (0-100000), or 'none' to use the mob's health"),
         HEALTH("the health from 1 to 1024 (20 is 10 hearts), or 'none' for normal"),
         CHANCE("the drop chance as a percentage, 0.01 to 100"),
         NAME("the name, or 'none' for the default"),
@@ -37,7 +41,7 @@ public final class ChatInput implements Listener {
         }
     }
 
-    private record Request(UUID typeId, Field field, Loot loot) {
+    private record Request(UUID typeId, Field field, Loot loot, Consumer<String> apply, Supplier<Menu> back) {
     }
 
     private final SummonersPlugin plugin;
@@ -58,11 +62,39 @@ public final class ChatInput implements Listener {
     private void ask(Player player, SummonerType type, Field field, Loot loot) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             player.closeInventory();
-            waiting.put(player.getUniqueId(), new Request(type.id, field, loot));
+            waiting.put(player.getUniqueId(), new Request(type.id, field, loot, null, null));
             player.sendMessage(Component.text("Type " + (field == Field.AMOUNT && type.spawner
                     ? "the mobs per spawn (1-10)" : field.prompt) + " in chat, or 'cancel' to go back.",
                     NamedTextColor.AQUA));
         });
+    }
+
+    /** A question not tied to a summoner. apply throws IllegalArgumentException to reject the answer. */
+    void prompt(Player player, String prompt, Consumer<String> apply, Supplier<Menu> back) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            player.closeInventory();
+            waiting.put(player.getUniqueId(), new Request(null, null, null, apply, back));
+            player.sendMessage(Component.text("Type " + prompt + " in chat, or 'cancel' to go back.",
+                    NamedTextColor.AQUA));
+        });
+    }
+
+    private void handlePrompt(Player player, Request request, String text) {
+        if (!player.hasPermission(SummonersPlugin.PERMISSION)) {
+            waiting.remove(player.getUniqueId());
+            return;
+        }
+        if (!text.equalsIgnoreCase("cancel")) {
+            try {
+                request.apply().accept(text);
+            } catch (IllegalArgumentException e) {
+                player.sendMessage(Component.text(e.getMessage() + " Try again, or type 'cancel'.",
+                        NamedTextColor.RED));
+                return;
+            }
+        }
+        waiting.remove(player.getUniqueId());
+        player.openInventory(request.back().get().getInventory());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -80,6 +112,10 @@ public final class ChatInput implements Listener {
 
     private void handle(Player player, Request request, String text) {
         if (!player.isOnline() || waiting.get(player.getUniqueId()) != request) {
+            return;
+        }
+        if (request.apply() != null) {
+            handlePrompt(player, request, text);
             return;
         }
         SummonerType type = plugin.store().byId(request.typeId());
@@ -128,6 +164,8 @@ public final class ChatInput implements Listener {
             case NAME -> type.customName = none ? null : InputParser.parseItemName(text);
             case COLOUR -> type.colour = none ? null : InputParser.parseHex(text);
             case MAX_MOBS -> type.maxMobs = InputParser.parseMaxMobs(text);
+            case ORB_XP -> type.orbXp = none ? -1 : InputParser.parseXp(text);
+            case COMBAT_XP -> type.combatXp = none ? -1 : InputParser.parseXp(text);
             case HEALTH -> type.health = none ? 0 : InputParser.parseHealth(text);
             case CHANCE -> throw new IllegalStateException("Chances are handled by the caller");
         }

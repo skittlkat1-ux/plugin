@@ -10,6 +10,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 final class EditorMenu extends Menu {
 
     private static final int PRICE = 4;
+    private static final int ORB_XP = 1;
+    private static final int COMBAT_XP = 7;
     private static final int MODE = 3;
     private static final int DROP = 5;
     private static final int ITEM = 10;
@@ -53,6 +55,12 @@ final class EditorMenu extends Menu {
     }
 
     private void renderMob() {
+        inventory.setItem(ORB_XP, icon(Material.EXPERIENCE_BOTTLE,
+                "XP dropped: " + (type.orbXp < 0 ? "normal" : type.orbXp),
+                "Green experience orbs", "Click to change"));
+        inventory.setItem(COMBAT_XP, icon(Material.DIAMOND_SWORD,
+                "Combat XP: " + (type.combatXp < 0 ? "mob's health" : type.combatXp),
+                "Counts towards combat level", "Click to change"));
         inventory.setItem(DROP, icon(type.announce ? Material.BELL : Material.GRAY_DYE,
                 "Boss announcement: " + (type.announce ? "on" : "off"),
                 "Says BOSS SPAWNED in chat", "Click to toggle"));
@@ -65,6 +73,10 @@ final class EditorMenu extends Menu {
     }
 
     private void renderItem() {
+        inventory.setItem(ORB_XP, icon(Material.EXPERIENCE_BOTTLE,
+                (type.placeBlock ? "XP when mined: " : "XP per spawn: ")
+                        + (type.orbXp >= 0 ? type.orbXp : type.placeBlock ? "normal" : "none"),
+                "Green experience orbs", "Click to change"));
         inventory.setItem(MODE, icon(type.placeBlock ? Material.BRICKS : Material.CHEST,
                 "Mode: " + (type.placeBlock ? "place blocks" : "drop items"), "Click to switch"));
         if (!type.placeBlock) {
@@ -136,6 +148,12 @@ final class EditorMenu extends Menu {
                     openNextTick(player, new EquipmentMenu(plugin, type));
                 } else {
                     plugin.input().ask(player, type, ChatInput.Field.PRICE);
+                }
+            }
+            case ORB_XP, COMBAT_XP -> {
+                if (type.spawner || slot == ORB_XP) {
+                    plugin.input().ask(player, type,
+                            slot == ORB_XP ? ChatInput.Field.ORB_XP : ChatInput.Field.COMBAT_XP);
                 }
             }
             case MODE -> {

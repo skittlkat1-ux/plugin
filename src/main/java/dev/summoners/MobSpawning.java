@@ -124,6 +124,14 @@ public final class MobSpawning implements Listener {
         if (type == null) {
             return;
         }
+        if (type.orbXp >= 0 && event.getEntity().getKiller() != null) {
+            event.setDroppedExp(type.orbXp);
+        }
+        if (type.combatXp >= 0) {
+            // Read by Economy, which handles this event after us.
+            event.getEntity().getPersistentDataContainer()
+                    .set(Economy.COMBAT_XP_KEY, PersistentDataType.INTEGER, type.combatXp);
+        }
         for (Loot loot : type.loot) {
             if (ThreadLocalRandom.current().nextDouble(100) < loot.chance) {
                 ItemStack drop = loot.item.clone();

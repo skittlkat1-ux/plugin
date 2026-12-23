@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.attribute.Attribute;
@@ -23,6 +24,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
@@ -42,6 +44,9 @@ import java.util.logging.Logger;
 public final class Economy implements Listener {
 
     static final long MAX_COINS = 1_000_000_000_000L;
+
+    /** Set on a mob to override the combat experience it is worth. */
+    static final NamespacedKey COMBAT_XP_KEY = new NamespacedKey("summoners", "combat_xp");
 
     private static final String OBJECTIVE = "summoners_panel";
 
@@ -244,6 +249,10 @@ public final class Economy implements Listener {
         }
         AttributeInstance health = mob.getAttribute(Attribute.MAX_HEALTH);
         long gained = health == null ? 1 : Math.clamp(Math.round(health.getValue()), 1, 500);
+        Integer custom = mob.getPersistentDataContainer().get(COMBAT_XP_KEY, PersistentDataType.INTEGER);
+        if (custom != null) {
+            gained = custom;
+        }
         long before = combatXp(killer.getUniqueId());
         yaml.set("combatxp." + killer.getUniqueId(), before + gained);
         unsaved = true;

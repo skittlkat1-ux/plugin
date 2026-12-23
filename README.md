@@ -89,6 +89,20 @@ In a spawner's editor, turn on **Boss announcement** (top row). Each spawn sends
 - Killing a mob gives combat XP equal to its maximum health (up to 500). Level 1 needs 100 XP, level 2 300, level 3 600, and so on.
 - Blocks mined excludes creative mode and instantly broken blocks. Blocks you placed yourself do count.
 
+## Spawner XP
+
+In a spawner's editor, **XP dropped** sets the green orbs when a player kills the mob, and **Combat XP** sets what it adds to their combat level. Type `none` for the default.
+
+## Gear creator
+
+- `/gear` (admins): choose an item, name, hex colour, bold, enchantments (levels 1-255) and a required combat level, then **Take item**.
+- Players below the level cannot attack, mine, use or shoot with it, and armour or off-hand items are moved back to their inventory. Creative mode is exempt.
+- Add a taken item to a spawner's drops or equipment from your inventory. Your draft is kept until restart.
+
+## Summoner XP
+
+In a summoner's editor (top row), set **XP when mined** (block mode) or **XP per spawn** (item mode). Type `none` for the default. In item mode the orbs vanish after 10 seconds.
+
 ## Tab list
 
 Holding Tab shows a header with the player count, each player's ping in ms (green, yellow or red) and your own ping below.
@@ -170,3 +184,9 @@ Run these as an operator in survival unless noted.
 - [ ] Holding Tab shows the header and each player's ping.
 - [ ] Set Max mobs to 3: no more than 3 are alive from one spawner block.
 - [ ] With Boss announcement on, one message appears per spawn; with it off, none.
+
+**XP and gear**
+- [ ] Set XP dropped to 50 and Combat XP to 100 on a spawner, then kill its mob.
+- [ ] Make a sword with Sharpness 50 and required level 5; in survival below level 5 it cannot damage anything.
+- [ ] Armour with a level requirement jumps back out of its slot.
+- [ ] A block summoner with XP 10 gives XP when its placed block is mined in survival.

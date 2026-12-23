@@ -41,6 +41,18 @@ public final class InputParser {
         return parseInt(text, 1, 100, "Max mobs");
     }
 
+    public static int parseXp(String text) {
+        return parseInt(text, 0, 100_000, "XP");
+    }
+
+    public static int parseEnchantLevel(String text) {
+        return parseInt(text, 0, 255, "Enchantment level");
+    }
+
+    public static int parseRequiredLevel(String text) {
+        return parseInt(text, 0, 1000, "Required level");
+    }
+
     public static int parseHealth(String text) {
         return parseInt(text, 1, 1024, "Health");
     }

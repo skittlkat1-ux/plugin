@@ -131,6 +131,8 @@ public final class Store {
                 type.health = s.getInt("health", 0);
                 type.maxMobs = s.getInt("max-mobs", 10);
                 type.announce = s.getBoolean("announce");
+                type.orbXp = s.getInt("orb-xp", -1);
+                type.combatXp = s.getInt("combat-xp", -1);
                 ConfigurationSection equipment = s.getConfigurationSection("equipment");
                 if (equipment != null) {
                     for (String slot : equipment.getKeys(false)) {
@@ -208,6 +210,8 @@ public final class Store {
             s.set("health", type.health);
             s.set("max-mobs", type.maxMobs);
             s.set("announce", type.announce);
+            s.set("orb-xp", type.orbXp);
+            s.set("combat-xp", type.combatXp);
             type.equipment.forEach((slot, item) -> s.set("equipment." + slot.name(),
                     Base64.getEncoder().encodeToString(item.serializeAsBytes())));
             s.set("place-block", type.placeBlock);
