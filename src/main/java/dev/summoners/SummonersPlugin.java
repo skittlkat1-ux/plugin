@@ -77,6 +77,8 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         Bukkit.getScheduler().runTaskTimer(this, holograms::updateAll, 20L, 100L);
 
+        Bukkit.getScheduler().runTaskTimer(this, new TabList(), 1L, 20L);
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
         mobs.trackLoaded();
@@ -96,6 +98,7 @@ public final class SummonersPlugin extends JavaPlugin {
                 player.closeInventory();
             }
             economy.hide(player);
+            TabList.reset(player);
             if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                 player.closeInventory();
             }

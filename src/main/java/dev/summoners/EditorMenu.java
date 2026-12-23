@@ -53,6 +53,8 @@ final class EditorMenu extends Menu {
     }
 
     private void renderMob() {
+        inventory.setItem(MODE, icon(Material.ZOMBIE_HEAD, "Max mobs: " + type.maxMobs,
+                "Most alive per spawner block", "Click to change"));
         inventory.setItem(PRICE, icon(Material.CHEST, "Equipment, health and drops",
                 "Click to edit"));
         inventory.setItem(ITEM, icon(type.mob == null ? Material.BARRIER : MobMenu.iconFor(type.mob),
@@ -134,7 +136,9 @@ final class EditorMenu extends Menu {
                 }
             }
             case MODE -> {
-                if (!type.spawner) {
+                if (type.spawner) {
+                    plugin.input().ask(player, type, ChatInput.Field.MAX_MOBS);
+                } else {
                     type.placeBlock = !type.placeBlock;
                     plugin.store().save();
                     render();

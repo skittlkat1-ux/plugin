@@ -36,6 +36,8 @@ public final class SummonerType {
     final Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
     /** The mob's health in half hearts, or 0 for its normal health. */
     int health;
+    /** The most mobs one placed spawner can have alive at once. */
+    int maxMobs = 10;
     /** What the mob can drop. */
     final List<Loot> loot = new ArrayList<>();
 

@@ -71,7 +71,7 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - **Drops** (up to 18 items): click items in your inventory to add copies. Left-click sets the chance, right-click removes. Each drops its whole stack.
 - Equipment only drops if you also add it to Drops. Normal mob drops are removed; XP is unchanged.
 - Equipment and health changes apply to newly spawned mobs.
-- Each placed spawner keeps at most 10 of its mobs alive. Hostile mobs will not stay in Peaceful difficulty.
+- **Max mobs** (zombie head, top row) sets how many each placed spawner keeps alive (1-100, default 10). Hostile mobs will not stay in Peaceful difficulty.
 
 ## Block mode
 
@@ -79,6 +79,10 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - **Mined drop** (top row) picks what those blocks give when mined. Right-click it to restore normal drops.
 - Name, colour, bold and sell price apply to the custom drop. Amount applies only to item mode.
 - The custom drop appears with any tool, and not in creative mode. Explosions, pistons and water leave placed blocks alone.
+
+## Tab list
+
+Holding Tab shows a header with the player count, each player's ping in ms (green, yellow or red) and your own ping below.
 
 ## Test checklist
 
@@ -151,3 +155,7 @@ Run these as an operator in survival unless noted.
 - [ ] With Mined drop set to a diamond, mining it gives a diamond and no cobblestone.
 - [ ] Cobblestone you placed yourself still drops cobblestone.
 - [ ] Restart the server, then mine a placed block: it still gives the custom drop.
+
+**Tab list and max mobs**
+- [ ] Holding Tab shows the header and each player's ping.
+- [ ] Set Max mobs to 3: no more than 3 are alive from one spawner block.

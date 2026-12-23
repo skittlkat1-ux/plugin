@@ -37,6 +37,10 @@ public final class InputParser {
         return parseInt(text, 1, 10, "Amount");
     }
 
+    public static int parseMaxMobs(String text) {
+        return parseInt(text, 1, 100, "Max mobs");
+    }
+
     public static int parseHealth(String text) {
         return parseInt(text, 1, 1024, "Health");
     }

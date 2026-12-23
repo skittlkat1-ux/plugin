@@ -30,9 +30,6 @@ import java.util.concurrent.ThreadLocalRandom;
 /** Spawns mobs for spawner blocks and controls what they hold and drop. */
 public final class MobSpawning implements Listener {
 
-    /** The most mobs one placed spawner can have alive at once. */
-    static final int CAP = 10;
-
     private final Store store;
     private final NamespacedKey typeKey;
     /** Which placed spawner a mob came from. */
@@ -52,7 +49,7 @@ public final class MobSpawning implements Listener {
                 .filter(mob -> source.equals(mob.getPersistentDataContainer().get(sourceKey, PersistentDataType.STRING)))
                 .count();
         Class<? extends Mob> mobClass = type.mob.getEntityClass().asSubclass(Mob.class);
-        for (long i = 0; i < Math.min(type.amount, CAP - existing); i++) {
+        for (long i = 0; i < Math.min(type.amount, type.maxMobs - existing); i++) {
             // No random extras, which would add riders and random equipment.
             Mob spawned = block.getWorld().spawn(target, mobClass, false, mob -> {
                 PersistentDataContainer data = mob.getPersistentDataContainer();
