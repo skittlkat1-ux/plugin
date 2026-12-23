@@ -55,6 +55,9 @@ final class Holograms {
                 Category category = id == null ? null : Category.parse(id);
                 if (category != null) {
                     display.text(text(category));
+                } else if (id != null) {
+                    // A category that no longer exists, such as the old pickups board.
+                    display.remove();
                 }
             }
         }

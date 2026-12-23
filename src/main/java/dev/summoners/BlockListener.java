@@ -2,6 +2,7 @@ package dev.summoners;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.block.Block;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
@@ -14,6 +15,7 @@ import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -45,8 +47,19 @@ public final class BlockListener implements Listener {
         return store.placed.containsKey(BlockKey.of(block));
     }
 
+    /** A block a summoner placed that is still there. */
+    private boolean isGenerated(Block block) {
+        PlacedSummoner record = store.generated.get(BlockKey.of(block));
+        return record != null && record.material == block.getType();
+    }
+
+    /** Summoners and their placed blocks must not be moved, blown up or changed. */
+    private boolean isProtected(Block block) {
+        return isSummoner(block) || isGenerated(block);
+    }
+
     private void protect(Cancellable event, Block block) {
-        if (isSummoner(block)) {
+        if (isProtected(block)) {
             event.setCancelled(true);
         }
     }
@@ -62,6 +75,10 @@ public final class BlockListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
+        // Anything a player places replaces whatever a summoner once put there.
+        if (store.generated.remove(BlockKey.of(event.getBlockPlaced())) != null) {
+            store.markUnsaved();
+        }
         UUID id = blocks.typeId(event.getItemInHand());
         if (id != null) {
             Block block = event.getBlockPlaced();
@@ -75,6 +92,7 @@ public final class BlockListener implements Listener {
         Block block = event.getBlock();
         PlacedSummoner placed = store.placed.get(BlockKey.of(block));
         if (placed == null) {
+            mineGenerated(event);
             return;
         }
         SummonerType type = store.byId(placed.typeId);
@@ -85,6 +103,28 @@ public final class BlockListener implements Listener {
             event.setExpToDrop(0);
             block.getWorld().dropItemNaturally(block.getLocation(), blocks.create(type));
         }
+    }
+
+    private void mineGenerated(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        PlacedSummoner record = store.generated.remove(BlockKey.of(block));
+        if (record == null) {
+            return;
+        }
+        store.markUnsaved();
+        SummonerType type = store.byId(record.typeId);
+        if (type == null || type.minedDrop == null || record.material != block.getType()) {
+            return;
+        }
+        event.setDropItems(false);
+        if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {
+            block.getWorld().dropItemNaturally(block.getLocation(), type.createMinedDrop());
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onLiquidFlow(BlockFromToEvent event) {
+        protect(event, event.getToBlock());
     }
 
     /** Stops spawn eggs, chests-style menus and other right-click actions on summoners. */
@@ -101,7 +141,7 @@ public final class BlockListener implements Listener {
     }
 
     private void keepSummoners(List<Block> exploded) {
-        exploded.removeIf(this::isSummoner);
+        exploded.removeIf(this::isProtected);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -116,14 +156,14 @@ public final class BlockListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
-        if (event.getBlocks().stream().anyMatch(this::isSummoner)) {
+        if (event.getBlocks().stream().anyMatch(this::isProtected)) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
-        if (event.getBlocks().stream().anyMatch(this::isSummoner)) {
+        if (event.getBlocks().stream().anyMatch(this::isProtected)) {
             event.setCancelled(true);
         }
     }

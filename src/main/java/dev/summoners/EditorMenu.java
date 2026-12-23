@@ -10,6 +10,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 final class EditorMenu extends Menu {
 
     private static final int PRICE = 4;
+    private static final int MODE = 3;
+    private static final int DROP = 5;
     private static final int ITEM = 10;
     private static final int AMOUNT = 11;
     private static final int INTERVAL = 12;
@@ -30,6 +32,49 @@ final class EditorMenu extends Menu {
     }
 
     private void render() {
+        if (type.spawner) {
+            renderMob();
+        } else {
+            renderItem();
+        }
+        inventory.setItem(AMOUNT, icon(Material.HOPPER, "Amount: " + type.amount, "Click to change"));
+        inventory.setItem(INTERVAL, icon(Material.CLOCK, "Interval: " + type.interval + "s", "Click to change"));
+        inventory.setItem(OFFSET, icon(Material.COMPASS,
+                "Offset: " + type.offsetX + " " + type.offsetY + " " + type.offsetZ, "Click to change"));
+        inventory.setItem(BLOCK, icon(type.block, "Block: " + type.block.name(),
+                "Click to choose from a list,", "or click here holding a block."));
+        inventory.setItem(NAME, icon(Material.NAME_TAG,
+                (type.spawner ? "Mob name: " : "Item name: ") + (type.customName == null ? "default" : type.customName), "Click to change"));
+        inventory.setItem(COLOUR, icon(Material.ORANGE_DYE,
+                "Name colour: " + (type.colour == null ? "default" : type.colour), "Click to change"));
+        inventory.setItem(BOLD, icon(type.bold ? Material.LIME_DYE : Material.GRAY_DYE,
+                "Bold: " + (type.bold ? "on" : "off"), "Click to toggle"));
+        inventory.setItem(BACK, icon(Material.ARROW, "Back to list"));
+    }
+
+    private void renderMob() {
+        inventory.setItem(PRICE, icon(Material.CHEST, "Held items and drops",
+                type.loot.size() + " item(s)", "Click to edit"));
+        inventory.setItem(ITEM, icon(type.mob == null ? Material.BARRIER : MobMenu.iconFor(type.mob),
+                "Mob: " + (type.mob == null ? "not set" : type.mob.name()), "Click to choose"));
+    }
+
+    private void renderItem() {
+        inventory.setItem(MODE, icon(type.placeBlock ? Material.BRICKS : Material.CHEST,
+                "Mode: " + (type.placeBlock ? "place blocks" : "drop items"), "Click to switch"));
+        if (!type.placeBlock) {
+            inventory.setItem(DROP, null);
+        } else if (type.minedDrop == null) {
+            inventory.setItem(DROP, icon(Material.IRON_PICKAXE, "Mined drop: normal",
+                    "Click to choose from a list,", "or click here holding an item."));
+        } else {
+            ItemStack preview = type.createMinedDrop();
+            ItemMeta meta = preview.getItemMeta();
+            meta.lore(lines("Dropped when the placed block is mined", "Click to change",
+                    "Right-click to restore normal drops"));
+            preview.setItemMeta(meta);
+            inventory.setItem(DROP, preview);
+        }
         inventory.setItem(PRICE, icon(Material.GOLD_INGOT,
                 "Sell price: " + (type.price == 0 ? "not sellable" : type.price + " coins each"), "Click to change"));
         if (type.item == null) {
@@ -42,27 +87,14 @@ final class EditorMenu extends Menu {
             preview.setItemMeta(meta);
             inventory.setItem(ITEM, preview);
         }
-        inventory.setItem(AMOUNT, icon(Material.HOPPER, "Amount: " + type.amount, "Click to change"));
-        inventory.setItem(INTERVAL, icon(Material.CLOCK, "Interval: " + type.interval + "s", "Click to change"));
-        inventory.setItem(OFFSET, icon(Material.COMPASS,
-                "Offset: " + type.offsetX + " " + type.offsetY + " " + type.offsetZ, "Click to change"));
-        inventory.setItem(BLOCK, icon(type.block, "Block: " + type.block.name(),
-                "Click to choose from a list,", "or click here holding a block."));
-        inventory.setItem(NAME, icon(Material.NAME_TAG,
-                "Item name: " + (type.customName == null ? "default" : type.customName), "Click to change"));
-        inventory.setItem(COLOUR, icon(Material.ORANGE_DYE,
-                "Name colour: " + (type.colour == null ? "default" : type.colour), "Click to change"));
-        inventory.setItem(BOLD, icon(type.bold ? Material.LIME_DYE : Material.GRAY_DYE,
-                "Bold: " + (type.bold ? "on" : "off"), "Click to toggle"));
-        inventory.setItem(BACK, icon(Material.ARROW, "Back to list"));
     }
 
     private boolean stillExists(Player player) {
         if (plugin.store().byId(type.id) != null) {
             return true;
         }
-        player.sendMessage(line("That summoner has been deleted.", NamedTextColor.RED));
-        openNextTick(player, new MainMenu(plugin, 0));
+        player.sendMessage(line("That " + type.noun() + " has been deleted.", NamedTextColor.RED));
+        openNextTick(player, new MainMenu(plugin, type.spawner, 0));
         return false;
     }
 
@@ -74,17 +106,19 @@ final class EditorMenu extends Menu {
         boolean holding = !cursor.isEmpty();
         switch (slot) {
             case ITEM -> {
-                if (holding) {
+                if (type.spawner) {
+                    openNextTick(player, new MobMenu(plugin, type, 0));
+                } else if (holding) {
                     setItem(player, cursor);
                 } else {
-                    openNextTick(player, new PickerMenu(plugin, type, false, 0));
+                    openNextTick(player, new PickerMenu(plugin, type, false, false, 0));
                 }
             }
             case BLOCK -> {
                 if (holding) {
                     setBlock(player, cursor.getType());
                 } else {
-                    openNextTick(player, new PickerMenu(plugin, type, true, 0));
+                    openNextTick(player, new PickerMenu(plugin, type, true, false, 0));
                 }
             }
             case AMOUNT -> plugin.input().ask(player, type, ChatInput.Field.AMOUNT);
@@ -92,21 +126,62 @@ final class EditorMenu extends Menu {
             case OFFSET -> plugin.input().ask(player, type, ChatInput.Field.OFFSET);
             case NAME -> plugin.input().ask(player, type, ChatInput.Field.NAME);
             case COLOUR -> plugin.input().ask(player, type, ChatInput.Field.COLOUR);
-            case PRICE -> plugin.input().ask(player, type, ChatInput.Field.PRICE);
+            case PRICE -> {
+                if (type.spawner) {
+                    openNextTick(player, new LootMenu(plugin, type));
+                } else {
+                    plugin.input().ask(player, type, ChatInput.Field.PRICE);
+                }
+            }
+            case MODE -> {
+                if (!type.spawner) {
+                    type.placeBlock = !type.placeBlock;
+                    plugin.store().save();
+                    render();
+                    if (type.placeBlock && type.item != null && !SummonerType.canBePlaced(type.item.getType())) {
+                        player.sendMessage(line("Now choose a block to place.", NamedTextColor.YELLOW));
+                    }
+                }
+            }
+            case DROP -> {
+                if (type.spawner || !type.placeBlock) {
+                    return;
+                }
+                if (!holding) {
+                    openNextTick(player, new PickerMenu(plugin, type, false, true, 0));
+                } else if (plugin.blocks().typeId(cursor) != null) {
+                    player.sendMessage(line("Summoner and spawner blocks cannot be a drop.", NamedTextColor.RED));
+                } else {
+                    type.minedDrop = cursor.clone();
+                    plugin.store().save();
+                    render();
+                }
+            }
             case BOLD -> {
                 type.bold = !type.bold;
                 plugin.store().save();
                 render();
             }
-            case BACK -> openNextTick(player, new MainMenu(plugin, 0));
+            case BACK -> openNextTick(player, new MainMenu(plugin, type.spawner, 0));
             default -> {
             }
         }
     }
 
     @Override
+    void rightClick(Player player, int slot, ItemStack cursor) {
+        if (slot == DROP && cursor.isEmpty() && type.placeBlock && stillExists(player)) {
+            type.minedDrop = null;
+            plugin.store().save();
+            render();
+        } else {
+            click(player, slot, cursor);
+        }
+    }
+
+    @Override
     void shiftClick(Player player, ItemStack stack) {
-        if (stillExists(player)) {
+        if (stillExists(player) && !type.spawner) {
             setItem(player, stack);
         }
     }
@@ -114,6 +189,10 @@ final class EditorMenu extends Menu {
     private void setItem(Player player, ItemStack stack) {
         if (plugin.blocks().typeId(stack) != null) {
             player.sendMessage(line("A summoner cannot spawn summoner blocks.", NamedTextColor.RED));
+            return;
+        }
+        if (type.placeBlock && !SummonerType.canBePlaced(stack.getType())) {
+            player.sendMessage(line("In block mode, choose a single block.", NamedTextColor.RED));
             return;
         }
         type.item = stack.asOne();

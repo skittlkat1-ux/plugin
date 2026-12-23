@@ -27,7 +27,7 @@ public final class MenuListener implements Listener {
             return;
         }
         boolean own = event.getClickedInventory() == event.getView().getBottomInventory();
-        if (own && !event.isShiftClick() && OWN_INVENTORY.contains(event.getAction())) {
+        if (own && !menu.takesInventoryClicks() && !event.isShiftClick() && OWN_INVENTORY.contains(event.getAction())) {
             return;
         }
         event.setCancelled(true);
@@ -36,12 +36,17 @@ public final class MenuListener implements Listener {
         }
         if (own) {
             ItemStack current = event.getCurrentItem();
-            if (event.isShiftClick() && current != null && !current.isEmpty()) {
+            if ((event.isShiftClick() || menu.takesInventoryClicks() && (event.isLeftClick() || event.isRightClick()))
+                    && current != null && !current.isEmpty()) {
                 menu.shiftClick(player, current.clone());
             }
         } else if (event.getRawSlot() >= 0 && event.getRawSlot() < menu.getInventory().getSize()
                 && (event.isLeftClick() || event.isRightClick())) {
-            menu.click(player, event.getRawSlot(), event.getCursor().clone());
+            if (event.isRightClick()) {
+                menu.rightClick(player, event.getRawSlot(), event.getCursor().clone());
+            } else {
+                menu.click(player, event.getRawSlot(), event.getCursor().clone());
+            }
         }
     }
 

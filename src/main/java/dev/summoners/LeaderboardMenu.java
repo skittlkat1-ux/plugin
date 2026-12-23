@@ -33,7 +33,8 @@ final class LeaderboardMenu extends Menu {
             meta.lore(lines(
                     "⛃ Coins: " + Economy.number(stats.coins()),
                     "⌚ Playtime: " + Economy.formatTime(stats.playtime()),
-                    "⬇ Picked up: " + Economy.number(stats.pickups())));
+                    "⬇ Picked up: " + Economy.number(stats.pickups()),
+                    "⚔ Mob kills: " + Economy.number(stats.kills())));
             head.setItemMeta(meta);
             inventory.setItem(RANK_SLOTS[rank], head);
         }

@@ -47,7 +47,7 @@ final class LeaderboardCommand implements TabExecutor {
                 error(player, "No leaderboard within 5 blocks.");
             }
         } else {
-            error(player, "Usage: /lead place <coins|playtime|pickups> | /lead remove");
+            error(player, "Usage: /lead place <coins|playtime|kills> | /lead remove");
         }
         return true;
     }

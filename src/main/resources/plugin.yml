@@ -10,13 +10,17 @@ commands:
     usage: "/summoner <create|give|delete|gui>"
     permission: summoners.admin
 
+  spawners:
+    description: Manage mob spawners.
+    usage: "/spawners <create|give|delete|gui>"
+    permission: summoners.admin
   leaderboard:
     description: Show the top 10 players.
     usage: "/leaderboard"
     permission: summoners.leaderboard
   lead:
     description: Place or remove floating leaderboards.
-    usage: "/lead <place <coins|playtime|pickups>|remove>"
+    usage: "/lead <place <coins|playtime|kills>|remove>"
     permission: summoners.admin
   coins:
     description: Give or set a player's coins.

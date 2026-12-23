@@ -4,6 +4,7 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
@@ -28,14 +29,33 @@ public final class Store {
     private final Logger logger;
     private final Map<String, SummonerType> types = new LinkedHashMap<>();
     final Map<BlockKey, PlacedSummoner> placed = new HashMap<>();
+    /** Blocks that summoners have placed and nobody has mined yet. */
+    final Map<BlockKey, PlacedSummoner> generated = new HashMap<>();
+    private boolean unsaved;
+
+    /** Generated blocks change often, so they are written periodically rather than every time. */
+    void markUnsaved() {
+        unsaved = true;
+    }
+
+    void saveIfUnsaved() {
+        if (unsaved) {
+            save();
+        }
+    }
 
     Store(File folder, Logger logger) {
         this.file = new File(folder, "data.yml");
         this.logger = logger;
     }
 
-    SummonerType byName(String name) {
-        return types.get(name.toLowerCase(Locale.ROOT));
+    /** Summoners and spawners have separate names, so both can have a "zombie". */
+    private static String key(boolean spawner, String name) {
+        return (spawner ? "mob:" : "item:") + name.toLowerCase(Locale.ROOT);
+    }
+
+    SummonerType byName(boolean spawner, String name) {
+        return types.get(key(spawner, name));
     }
 
     SummonerType byId(UUID id) {
@@ -47,20 +67,21 @@ public final class Store {
         return null;
     }
 
-    List<SummonerType> types() {
-        return new ArrayList<>(types.values());
+    List<SummonerType> types(boolean spawner) {
+        return types.values().stream().filter(type -> type.spawner == spawner).toList();
     }
 
-    SummonerType create(String name) {
-        SummonerType type = new SummonerType(UUID.randomUUID(), name);
-        types.put(name.toLowerCase(Locale.ROOT), type);
+    SummonerType create(boolean spawner, String name) {
+        SummonerType type = new SummonerType(UUID.randomUUID(), name, spawner);
+        types.put(key(spawner, name), type);
         save();
         return type;
     }
 
     void delete(SummonerType type) {
-        types.remove(type.name.toLowerCase(Locale.ROOT));
+        types.remove(key(type.spawner, type.name));
         placed.values().removeIf(p -> p.typeId.equals(type.id));
+        generated.values().removeIf(p -> p.typeId.equals(type.id));
         save();
     }
 
@@ -76,7 +97,17 @@ public final class Store {
         if (typeSection != null) {
             for (String id : typeSection.getKeys(false)) {
                 ConfigurationSection s = typeSection.getConfigurationSection(id);
-                SummonerType type = new SummonerType(UUID.fromString(id), s.getString("name"));
+                SummonerType type = new SummonerType(UUID.fromString(id), s.getString("name"),
+                        s.getBoolean("spawner"));
+                String mob = s.getString("mob");
+                if (mob != null) {
+                    type.mob = EntityType.valueOf(mob);
+                }
+                for (Map<?, ?> m : s.getMapList("loot")) {
+                    type.loot.add(new Loot(
+                            ItemStack.deserializeBytes(Base64.getDecoder().decode((String) m.get("item"))),
+                            ((Number) m.get("chance")).doubleValue()));
+                }
                 String item = s.getString("item");
                 if (item != null) {
                     type.item = ItemStack.deserializeBytes(Base64.getDecoder().decode(item));
@@ -91,16 +122,41 @@ public final class Store {
                 type.colour = s.getString("colour");
                 type.bold = s.getBoolean("bold");
                 type.price = s.getInt("price", 0);
-                types.put(type.name.toLowerCase(Locale.ROOT), type);
+                type.placeBlock = s.getBoolean("place-block");
+                String drop = s.getString("mined-drop");
+                if (drop != null) {
+                    type.minedDrop = ItemStack.deserializeBytes(Base64.getDecoder().decode(drop));
+                }
+                types.put(key(type.spawner, type.name), type);
             }
         }
 
-        for (Map<?, ?> m : yaml.getMapList("placed")) {
+        readBlocks(yaml.getMapList("placed"), placed);
+        readBlocks(yaml.getMapList("generated"), generated);
+    }
+
+    private static void readBlocks(List<Map<?, ?>> list, Map<BlockKey, PlacedSummoner> into) {
+        for (Map<?, ?> m : list) {
             BlockKey key = new BlockKey(UUID.fromString((String) m.get("world")),
                     (Integer) m.get("x"), (Integer) m.get("y"), (Integer) m.get("z"));
-            placed.put(key, new PlacedSummoner(UUID.fromString((String) m.get("type")),
+            into.put(key, new PlacedSummoner(UUID.fromString((String) m.get("type")),
                     Material.valueOf((String) m.get("block"))));
         }
+    }
+
+    private static List<Map<String, Object>> writeBlocks(Map<BlockKey, PlacedSummoner> blocks) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        blocks.forEach((key, p) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("world", key.world().toString());
+            m.put("x", key.x());
+            m.put("y", key.y());
+            m.put("z", key.z());
+            m.put("type", p.typeId.toString());
+            m.put("block", p.material.name());
+            list.add(m);
+        });
+        return list;
     }
 
     void save() {
@@ -121,20 +177,21 @@ public final class Store {
             s.set("colour", type.colour);
             s.set("bold", type.bold);
             s.set("price", type.price);
+            s.set("spawner", type.spawner);
+            s.set("place-block", type.placeBlock);
+            if (type.minedDrop != null) {
+                s.set("mined-drop", Base64.getEncoder().encodeToString(type.minedDrop.serializeAsBytes()));
+            }
+            if (type.mob != null) {
+                s.set("mob", type.mob.name());
+            }
+            s.set("loot", type.loot.stream().map(loot -> Map.<String, Object>of(
+                    "item", Base64.getEncoder().encodeToString(loot.item.serializeAsBytes()),
+                    "chance", loot.chance)).toList());
         }
 
-        List<Map<String, Object>> list = new ArrayList<>();
-        placed.forEach((key, p) -> {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("world", key.world().toString());
-            m.put("x", key.x());
-            m.put("y", key.y());
-            m.put("z", key.z());
-            m.put("type", p.typeId.toString());
-            m.put("block", p.material.name());
-            list.add(m);
-        });
-        yaml.set("placed", list);
+        yaml.set("placed", writeBlocks(placed));
+        yaml.set("generated", writeBlocks(generated));
 
         try {
             // Write to a temporary file first so a crash cannot leave a half-written data.yml.
@@ -142,6 +199,7 @@ public final class Store {
             File temp = new File(file.getParentFile(), "data.yml.tmp");
             yaml.save(temp);
             Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            unsaved = false;
         } catch (IOException e) {
             logger.log(Level.SEVERE, "Could not save data.yml", e);
         }

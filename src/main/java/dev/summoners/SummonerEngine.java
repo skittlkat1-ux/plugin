@@ -2,9 +2,11 @@ package dev.summoners;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Item;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -30,8 +32,10 @@ public final class SummonerEngine implements Listener, Runnable {
     /** Marks a dropped item as ours. The value is the world game time when it spawned. */
     private final NamespacedKey spawnedAt;
     private final Set<Item> items = new HashSet<>();
+    private final MobSpawning mobs;
 
-    SummonerEngine(SummonersPlugin plugin, Store store) {
+    SummonerEngine(SummonersPlugin plugin, Store store, MobSpawning mobs) {
+        this.mobs = mobs;
         this.plugin = plugin;
         this.store = store;
         this.spawnedAt = new NamespacedKey(plugin, "spawned_at");
@@ -73,13 +77,21 @@ public final class SummonerEngine implements Listener, Runnable {
     }
 
     private void spawn(Block block, SummonerType type) {
-        if (type.item == null) {
+        if (type.spawner ? type.mob == null : type.item == null) {
             return;
         }
         World world = block.getWorld();
         Location target = block.getLocation().add(type.offsetX + 0.5, type.offsetY + 0.25, type.offsetZ + 0.5);
         if (target.getY() < world.getMinHeight() || target.getY() >= world.getMaxHeight()
                 || !world.isChunkLoaded(target.getBlockX() >> 4, target.getBlockZ() >> 4)) {
+            return;
+        }
+        if (type.spawner) {
+            mobs.spawn(block, target, type);
+            return;
+        }
+        if (type.placeBlock) {
+            place(block, type);
             return;
         }
         ItemStack template = type.createStack();
@@ -96,6 +108,27 @@ public final class SummonerEngine implements Listener, Runnable {
                 }
             });
             items.add(dropped);
+        }
+    }
+
+    /** Places one block, only into air, so nothing that is already there gets overwritten. */
+    private void place(Block source, SummonerType type) {
+        Material material = type.item.getType();
+        World world = source.getWorld();
+        int x = source.getX() + type.offsetX;
+        int y = source.getY() + type.offsetY;
+        int z = source.getZ() + type.offsetZ;
+        if (!SummonerType.canBePlaced(material) || y < world.getMinHeight() || y >= world.getMaxHeight()
+                || !world.isChunkLoaded(x >> 4, z >> 4)) {
+            return;
+        }
+        Block target = world.getBlockAt(x, y, z);
+        BlockData data = material.createBlockData();
+        // canPlace stops torches, flowers and the like popping off as items where they have no support.
+        if (target.getType().isAir() && target.canPlace(data)) {
+            target.setBlockData(data);
+            store.generated.put(BlockKey.of(target), new PlacedSummoner(type.id, material));
+            store.markUnsaved();
         }
     }
 

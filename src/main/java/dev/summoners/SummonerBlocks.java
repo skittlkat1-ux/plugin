@@ -28,9 +28,9 @@ public final class SummonerBlocks {
     ItemStack create(SummonerType type) {
         ItemStack stack = new ItemStack(type.block);
         ItemMeta meta = stack.getItemMeta();
-        meta.customName(Component.text("Summoner: " + type.name, NamedTextColor.GOLD)
+        meta.customName(Component.text((type.spawner ? "Spawner: " : "Summoner: ") + type.name, NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
-        meta.lore(List.of(Component.text("Place to start summoning.", NamedTextColor.GRAY)));
+        meta.lore(List.of(Component.text("Place to start " + (type.spawner ? "spawning." : "summoning."), NamedTextColor.GRAY)));
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(typeKey, PersistentDataType.STRING, type.id.toString());
         stack.setItemMeta(meta);

@@ -41,6 +41,15 @@ abstract class Menu implements InventoryHolder {
     /** A click on a slot of this menu. The cursor is a copy and may be empty. */
     abstract void click(Player player, int slot, ItemStack cursor);
 
+    void rightClick(Player player, int slot, ItemStack cursor) {
+        click(player, slot, cursor);
+    }
+
+    /** True if any click on an item in the player's inventory should reach shiftClick. */
+    boolean takesInventoryClicks() {
+        return false;
+    }
+
     /** An item from the player's inventory was shift-clicked. */
     void shiftClick(Player player, ItemStack stack) {
     }

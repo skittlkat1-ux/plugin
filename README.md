@@ -58,9 +58,24 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 
 ## Leaderboards
 
-- `/leaderboard` (all players): top 10 heads for coins, playtime or pickups. Hover a head for all three stats.
-- `/lead place <coins|playtime|pickups>` (admins): a floating top 10 where you stand, refreshed every 5 seconds.
+- `/leaderboard` (all players): top 10 heads for coins, playtime or mob kills. Hover a head for all three stats.
+- `/lead place <coins|playtime|kills>` (admins): a floating top 10 where you stand, refreshed every 5 seconds.
 - `/lead remove` (admins): removes the nearest one within 5 blocks.
+
+## Mob spawners
+
+- `/spawners create|give|delete|gui` (admins) works like `/summoner`, but spawns mobs.
+- In the editor, choose the mob, then open **Held items and drops**. Click items in your inventory to add copies (up to 18).
+- Left-click an entry to set its drop chance (starts at 100%); right-click removes it. Each drops its whole stack.
+- Mobs wear matching armour and hold up to two other items. Their normal drops are removed; XP is unchanged.
+- Each placed spawner keeps at most 10 of its mobs alive. Hostile mobs will not stay in Peaceful difficulty.
+
+## Block mode
+
+- In a summoner's editor, switch **Mode** (top row) to *place blocks* and choose a block. One is placed each interval, only into air.
+- **Mined drop** (top row) picks what those blocks give when mined. Right-click it to restore normal drops.
+- Name, colour, bold and sell price apply to the custom drop. Amount applies only to item mode.
+- The custom drop appears with any tool, and not in creative mode. Explosions, pistons and water leave placed blocks alone.
 
 ## Test checklist
 
@@ -121,3 +136,15 @@ Run these as an operator in survival unless noted.
 - [ ] A non-op can use `/leaderboard` but not `/lead`.
 - [ ] `/lead place coins` shows a floating list that updates after `/coins set`.
 - [ ] It survives a restart, and `/lead remove` deletes it.
+
+**Mob spawners**
+- [ ] `/spawners create test`, choose Zombie, add a sword and a helmet: zombies appear wearing them.
+- [ ] Set the sword to 50%: about half the kills drop it, and no rotten flesh ever drops.
+- [ ] No more than 10 are alive from one spawner.
+- [ ] Killing a mob raises the mob kill count on the panel.
+
+**Block mode**
+- [ ] A cobblestone summoner places one block, then another after you mine it.
+- [ ] With Mined drop set to a diamond, mining it gives a diamond and no cobblestone.
+- [ ] Cobblestone you placed yourself still drops cobblestone.
+- [ ] Restart the server, then mine a placed block: it still gives the custom drop.

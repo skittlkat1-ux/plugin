@@ -9,7 +9,7 @@ import java.util.function.ToLongFunction;
 enum Category {
     COINS("Coins", Material.GOLD_INGOT, Economy.Stats::coins),
     PLAYTIME("Playtime", Material.CLOCK, Economy.Stats::playtime),
-    PICKUPS("Items Picked Up", Material.HOPPER, Economy.Stats::pickups);
+    KILLS("Mob Kills", Material.IRON_SWORD, Economy.Stats::kills);
 
     final String title;
     final Material icon;

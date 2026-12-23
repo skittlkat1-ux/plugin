@@ -6,11 +6,13 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +24,13 @@ public final class SummonerType {
 
     final UUID id;
     final String name;
+    /** True for /spawners types, which spawn mobs; false for /summoner types, which drop items. */
+    final boolean spawner;
+
+    /** The mob a spawner spawns, or null until one is chosen. */
+    EntityType mob;
+    /** What that mob holds and can drop. */
+    final List<Loot> loot = new ArrayList<>();
 
     /** Template for the spawned item (amount 1), or null until one is chosen. */
     ItemStack item;
@@ -34,12 +43,49 @@ public final class SummonerType {
     String customName;
     String colour;
     boolean bold;
+    /** True to place real blocks in the world, false to drop items. */
+    boolean placeBlock;
+    /** What a placed block gives when mined, or null for its normal drops. */
+    ItemStack minedDrop;
     /** Coins paid for each spawned item, or 0 if it cannot be sold. */
     int price;
 
-    SummonerType(UUID id, String name) {
+    SummonerType(UUID id, String name, boolean spawner) {
+        this.spawner = spawner;
         this.id = id;
         this.name = name;
+    }
+
+    /** "summoner" or "spawner", for messages. */
+    String noun() {
+        return spawner ? "spawner" : "summoner";
+    }
+
+    /** The styled name of the spawned mob, or null if it keeps its normal name. */
+    Component mobName() {
+        if (mob == null || !isStyled()) {
+            return null;
+        }
+        Component base = customName != null ? Component.text(customName)
+                : Component.translatable(mob.translationKey());
+        base = base.decoration(TextDecoration.BOLD, bold);
+        if (colour != null) {
+            base = base.color(TextColor.fromHexString(colour));
+        }
+        return base;
+    }
+
+    /** Blocks that can be placed on their own: nothing two blocks big, such as doors, beds and tall plants. */
+    static boolean canBePlaced(Material material) {
+        if (material.isLegacy() || !material.isBlock() || !material.isItem() || material.isAir()) {
+            return false;
+        }
+        String name = material.name();
+        if (name.endsWith("_BED")) {
+            return false;
+        }
+        return name.endsWith("_STAIRS") || name.endsWith("TRAPDOOR")
+                || !(material.createBlockData() instanceof org.bukkit.block.data.Bisected);
     }
 
     boolean isStyled() {
@@ -48,10 +94,14 @@ public final class SummonerType {
 
     /** The styled name of the spawned item, or null if it keeps its normal name. */
     Component displayName() {
-        if (item == null || !isStyled()) {
+        return item == null ? null : styledName(item);
+    }
+
+    private Component styledName(ItemStack of) {
+        if (!isStyled()) {
             return null;
         }
-        Component base = customName != null ? Component.text(customName) : item.effectiveName();
+        Component base = customName != null ? Component.text(customName) : of.effectiveName();
         base = base.decoration(TextDecoration.ITALIC, false).decoration(TextDecoration.BOLD, bold);
         if (colour != null) {
             base = base.color(TextColor.fromHexString(colour));
@@ -61,9 +111,20 @@ public final class SummonerType {
 
     /** A fresh copy of the spawned item with name settings applied. */
     ItemStack createStack() {
-        ItemStack stack = item.clone();
+        return finish(item);
+    }
+
+    /** The custom mined drop, with the same name and price settings. */
+    ItemStack createMinedDrop() {
+        ItemStack stack = finish(minedDrop);
+        stack.setAmount(minedDrop.getAmount());
+        return stack;
+    }
+
+    private ItemStack finish(ItemStack template) {
+        ItemStack stack = template.clone();
         ItemMeta meta = stack.getItemMeta();
-        Component display = displayName();
+        Component display = styledName(template);
         if (display != null) {
             meta.customName(display);
         }

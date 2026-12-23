@@ -33,6 +33,25 @@ public final class InputParser {
         return parseInt(text, 1, MAX_PRICE, "Price");
     }
 
+    public static int parseMobAmount(String text) {
+        return parseInt(text, 1, 10, "Amount");
+    }
+
+    public static double parseChance(String text) {
+        String value = text.trim();
+        if (value.endsWith("%")) {
+            value = value.substring(0, value.length() - 1).trim();
+        }
+        // Plain digits only, which rules out "NaN", "Infinity" and exponents.
+        if (value.matches("\\d{1,3}(\\.\\d{1,2})?")) {
+            double chance = Double.parseDouble(value);
+            if (chance >= 0.01 && chance <= 100) {
+                return chance;
+            }
+        }
+        throw new IllegalArgumentException("Chance must be a number from 0.01 to 100, for example 25");
+    }
+
     /** Parses "x y z" (spaces or commas). */
     public static int[] parseOffset(String text) {
         String[] parts = text.trim().split("[\\s,]+");

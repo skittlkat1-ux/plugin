@@ -24,7 +24,8 @@ public final class ChatInput implements Listener {
         INTERVAL("the interval in seconds (1 or more)"),
         OFFSET("the offset as X Y Z, for example 0 1 0"),
         PRICE("the coins paid per item, or 'none' to make it unsellable"),
-        NAME("the item name, or 'none' for the default"),
+        CHANCE("the drop chance as a percentage, 0.01 to 100"),
+        NAME("the name, or 'none' for the default"),
         COLOUR("a hex colour such as #FF8800, or 'none' for the default");
 
         final String prompt;
@@ -34,7 +35,7 @@ public final class ChatInput implements Listener {
         }
     }
 
-    private record Request(UUID typeId, Field field) {
+    private record Request(UUID typeId, Field field, Loot loot) {
     }
 
     private final SummonersPlugin plugin;
@@ -45,10 +46,19 @@ public final class ChatInput implements Listener {
     }
 
     void ask(Player player, SummonerType type, Field field) {
+        ask(player, type, field, null);
+    }
+
+    void askChance(Player player, SummonerType type, Loot loot) {
+        ask(player, type, Field.CHANCE, loot);
+    }
+
+    private void ask(Player player, SummonerType type, Field field, Loot loot) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             player.closeInventory();
-            waiting.put(player.getUniqueId(), new Request(type.id, field));
-            player.sendMessage(Component.text("Type " + field.prompt + " in chat, or 'cancel' to go back.",
+            waiting.put(player.getUniqueId(), new Request(type.id, field, loot));
+            player.sendMessage(Component.text("Type " + (field == Field.AMOUNT && type.spawner
+                    ? "the mobs per spawn (1-" + MobSpawning.CAP + ")" : field.prompt) + " in chat, or 'cancel' to go back.",
                     NamedTextColor.AQUA));
         });
     }
@@ -73,12 +83,16 @@ public final class ChatInput implements Listener {
         SummonerType type = plugin.store().byId(request.typeId());
         if (type == null || !player.hasPermission(SummonersPlugin.PERMISSION)) {
             waiting.remove(player.getUniqueId());
-            player.sendMessage(Component.text("That summoner can no longer be edited.", NamedTextColor.RED));
+            player.sendMessage(Component.text("That can no longer be edited.", NamedTextColor.RED));
             return;
         }
         if (!text.equalsIgnoreCase("cancel")) {
             try {
-                apply(type, request.field(), text);
+                if (request.field() == Field.CHANCE) {
+                    request.loot().chance = InputParser.parseChance(text);
+                } else {
+                    apply(type, request.field(), text);
+                }
             } catch (IllegalArgumentException e) {
                 player.sendMessage(Component.text(e.getMessage() + " Try again, or type 'cancel'.",
                         NamedTextColor.RED));
@@ -88,13 +102,15 @@ public final class ChatInput implements Listener {
             player.sendMessage(Component.text("Saved.", NamedTextColor.GREEN));
         }
         waiting.remove(player.getUniqueId());
-        player.openInventory(new EditorMenu(plugin, type).getInventory());
+        Menu next = request.field() == Field.CHANCE ? new LootMenu(plugin, type) : new EditorMenu(plugin, type);
+        player.openInventory(next.getInventory());
     }
 
     private void apply(SummonerType type, Field field, String text) {
         boolean none = text.equalsIgnoreCase("none");
         switch (field) {
-            case AMOUNT -> type.amount = InputParser.parseAmount(text);
+            case AMOUNT -> type.amount = type.spawner
+                    ? InputParser.parseMobAmount(text) : InputParser.parseAmount(text);
             case INTERVAL -> type.interval = InputParser.parseInterval(text);
             case OFFSET -> {
                 int[] offset = InputParser.parseOffset(text);
@@ -105,6 +121,7 @@ public final class ChatInput implements Listener {
             case PRICE -> type.price = none ? 0 : InputParser.parsePrice(text);
             case NAME -> type.customName = none ? null : InputParser.parseItemName(text);
             case COLOUR -> type.colour = none ? null : InputParser.parseHex(text);
+            case CHANCE -> throw new IllegalStateException("Chances are handled by the caller");
         }
     }
 

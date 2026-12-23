@@ -15,21 +15,24 @@ final class PickerMenu extends Menu {
 
     private final SummonerType type;
     private final boolean blockMode;
+    private final boolean forDrop;
     private final List<Material> choices;
     private final int page;
     private final int pages;
 
-    PickerMenu(SummonersPlugin plugin, SummonerType type, boolean blockMode, int requestedPage) {
+    PickerMenu(SummonersPlugin plugin, SummonerType type, boolean blockMode, boolean forDrop, int requestedPage) {
         super(plugin);
         this.type = type;
         this.blockMode = blockMode;
+        this.forDrop = forDrop;
         this.choices = Arrays.stream(Material.values())
                 .filter(m -> !m.isLegacy() && m.isItem() && !m.isAir())
                 .filter(m -> !blockMode || SummonerBlocks.isAllowedBlock(m))
+                .filter(m -> blockMode || forDrop || !type.placeBlock || SummonerType.canBePlaced(m))
                 .toList();
         this.pages = pageCount(choices.size(), PER_PAGE);
         this.page = Math.clamp(requestedPage, 0, pages - 1);
-        createInventory(54, (blockMode ? "Choose block (" : "Choose item (") + (page + 1) + "/" + pages + ")");
+        createInventory(54, (blockMode ? "Choose block (" : forDrop ? "Choose drop (" : "Choose item (") + (page + 1) + "/" + pages + ")");
 
         for (int slot = 0; slot < PER_PAGE && page * PER_PAGE + slot < choices.size(); slot++) {
             ItemStack stack = new ItemStack(choices.get(page * PER_PAGE + slot));
@@ -52,17 +55,19 @@ final class PickerMenu extends Menu {
     @Override
     void click(Player player, int slot, ItemStack cursor) {
         if (plugin.store().byId(type.id) == null) {
-            openNextTick(player, new MainMenu(plugin, 0));
+            openNextTick(player, new MainMenu(plugin, type.spawner, 0));
         } else if (slot == 45 && page > 0) {
-            openNextTick(player, new PickerMenu(plugin, type, blockMode, page - 1));
+            openNextTick(player, new PickerMenu(plugin, type, blockMode, forDrop, page - 1));
         } else if (slot == 53 && page < pages - 1) {
-            openNextTick(player, new PickerMenu(plugin, type, blockMode, page + 1));
+            openNextTick(player, new PickerMenu(plugin, type, blockMode, forDrop, page + 1));
         } else if (slot == 49) {
             openNextTick(player, new EditorMenu(plugin, type));
         } else if (slot < PER_PAGE && page * PER_PAGE + slot < choices.size()) {
             Material chosen = choices.get(page * PER_PAGE + slot);
             if (blockMode) {
                 type.block = chosen;
+            } else if (forDrop) {
+                type.minedDrop = new ItemStack(chosen);
             } else {
                 type.item = new ItemStack(chosen);
             }

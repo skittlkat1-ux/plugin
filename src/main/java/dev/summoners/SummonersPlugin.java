@@ -32,7 +32,9 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         store = loaded;
         blocks = new SummonerBlocks(this);
-        engine = new SummonerEngine(this, store);
+        MobSpawning mobs = new MobSpawning(this, store);
+        engine = new SummonerEngine(this, store, mobs);
+        Bukkit.getPluginManager().registerEvents(mobs, this);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -41,7 +43,10 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(input, this);
 
         PluginCommand command = getCommand("summoner");
-        SummonerCommand handler = new SummonerCommand(this);
+        SummonerCommand handler = new SummonerCommand(this, false);
+        SummonerCommand spawnerHandler = new SummonerCommand(this, true);
+        getCommand("spawners").setExecutor(spawnerHandler);
+        getCommand("spawners").setTabCompleter(spawnerHandler);
         command.setExecutor(handler);
         command.setTabCompleter(handler);
 
@@ -73,6 +78,8 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, holograms::updateAll, 20L, 100L);
 
         engine.trackLoaded();
+        Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
+        mobs.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, engine, 1L, 1L);
     }
 

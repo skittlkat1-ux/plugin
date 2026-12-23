@@ -52,7 +52,7 @@ public final class Economy implements Listener {
     }
 
     /** Everything shown about one player. Playtime is in ticks. */
-    record Stats(UUID id, String name, long coins, long playtime, long pickups) {
+    record Stats(UUID id, String name, long coins, long playtime, long pickups, long kills) {
     }
 
     /** Remembers a player's name and playtime so they can be ranked while offline. */
@@ -61,6 +61,7 @@ public final class Economy implements Listener {
         if (name != null) {
             yaml.set("names." + player.getUniqueId(), name);
             yaml.set("playtime." + player.getUniqueId(), (long) player.getStatistic(Statistic.PLAY_ONE_MINUTE));
+            yaml.set("kills." + player.getUniqueId(), (long) player.getStatistic(Statistic.MOB_KILLS));
             unsaved = true;
         }
     }
@@ -68,7 +69,7 @@ public final class Economy implements Listener {
     /** Adds players who joined before this was installed. */
     void recordMissing() {
         for (OfflinePlayer player : Bukkit.getOfflinePlayers()) {
-            if (!yaml.contains("names." + player.getUniqueId())) {
+            if (!yaml.contains("kills." + player.getUniqueId())) {
                 record(player);
             }
         }
@@ -83,7 +84,8 @@ public final class Economy implements Listener {
         return names.getKeys(false).stream()
                 .map(UUID::fromString)
                 .map(id -> new Stats(id, yaml.getString("names." + id), balance(id),
-                        yaml.getLong("playtime." + id), pickups(id)))
+                        yaml.getLong("playtime." + id), pickups(id),
+                        yaml.getLong("kills." + id)))
                 .sorted(Comparator.comparingLong(category.value).reversed()
                         .thenComparing(Stats::name))
                 .limit(10)
@@ -146,13 +148,15 @@ public final class Economy implements Listener {
 
         Component divider = Component.text("                    ", NamedTextColor.DARK_GRAY)
                 .decorate(TextDecoration.STRIKETHROUGH);
-        line(objective, 7, divider);
-        line(objective, 6, entry("☻", NamedTextColor.AQUA, "", player.getName()));
-        line(objective, 5, Component.empty());
-        line(objective, 4, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
-        line(objective, 3, entry("⌚", NamedTextColor.GREEN, "Playtime: ", formatTime(player.getStatistic(Statistic.PLAY_ONE_MINUTE))));
-        line(objective, 2, entry("⬇", NamedTextColor.LIGHT_PURPLE, "Picked up: ",
+        line(objective, 8, divider);
+        line(objective, 7, entry("☻", NamedTextColor.AQUA, "", player.getName()));
+        line(objective, 6, Component.empty());
+        line(objective, 5, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
+        line(objective, 4, entry("⌚", NamedTextColor.GREEN, "Playtime: ", formatTime(player.getStatistic(Statistic.PLAY_ONE_MINUTE))));
+        line(objective, 3, entry("⬇", NamedTextColor.LIGHT_PURPLE, "Picked up: ",
                 number(pickups(player.getUniqueId()))));
+        line(objective, 2, entry("⚔", NamedTextColor.RED, "Mob kills: ",
+                number(player.getStatistic(Statistic.MOB_KILLS))));
         line(objective, 1, divider);
     }
 

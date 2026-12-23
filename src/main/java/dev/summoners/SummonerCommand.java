@@ -18,8 +18,15 @@ final class SummonerCommand implements TabExecutor {
 
     private final SummonersPlugin plugin;
 
-    SummonerCommand(SummonersPlugin plugin) {
+    private final boolean spawners;
+    private final String noun;
+    private final String root;
+
+    SummonerCommand(SummonersPlugin plugin, boolean spawners) {
         this.plugin = plugin;
+        this.spawners = spawners;
+        this.noun = spawners ? "spawner" : "summoner";
+        this.root = spawners ? "/spawners" : "/summoner";
     }
 
     @Override
@@ -35,40 +42,40 @@ final class SummonerCommand implements TabExecutor {
             case "delete" -> delete(sender, args);
             case "gui" -> {
                 if (sender instanceof Player player) {
-                    player.openInventory(new MainMenu(plugin, 0).getInventory());
+                    player.openInventory(new MainMenu(plugin, spawners, 0).getInventory());
                 } else {
                     error(sender, "Only players can open the editor.");
                 }
             }
-            default -> error(sender, "Usage: /summoner create <name> | give <name> [player] | delete <name> | gui");
+            default -> error(sender, "Usage: " + root + " create <name> | give <name> [player] | delete <name> | gui");
         }
         return true;
     }
 
     private void create(CommandSender sender, String[] args) {
         if (args.length != 2) {
-            error(sender, "Usage: /summoner create <name>");
+            error(sender, "Usage: " + root + " create <name>");
         } else if (!InputParser.isValidTypeName(args[1])) {
             error(sender, "Names are 1-32 letters, numbers, _ or -.");
-        } else if (plugin.store().byName(args[1]) != null) {
-            error(sender, "A summoner with that name already exists.");
+        } else if (plugin.store().byName(spawners, args[1]) != null) {
+            error(sender, "A " + noun + " with that name already exists.");
         } else {
-            SummonerType type = plugin.store().create(args[1]);
+            SummonerType type = plugin.store().create(spawners, args[1]);
             if (sender instanceof Player player) {
                 plugin.blocks().give(player, type);
             }
-            success(sender, "Created " + type.name + ". Choose its item with /summoner gui.");
+            success(sender, "Created " + type.name + ". Choose its " + (spawners ? "mob" : "item") + " with " + root + " gui.");
         }
     }
 
     private void give(CommandSender sender, String[] args) {
         if (args.length < 2 || args.length > 3) {
-            error(sender, "Usage: /summoner give <name> [player]");
+            error(sender, "Usage: " + root + " give <name> [player]");
             return;
         }
-        SummonerType type = plugin.store().byName(args[1]);
+        SummonerType type = plugin.store().byName(spawners, args[1]);
         if (type == null) {
-            error(sender, "No summoner called " + args[1] + ".");
+            error(sender, "No " + noun + " called " + args[1] + ".");
             return;
         }
         Player target = args.length == 3 ? Bukkit.getPlayerExact(args[2])
@@ -83,12 +90,12 @@ final class SummonerCommand implements TabExecutor {
 
     private void delete(CommandSender sender, String[] args) {
         if (args.length != 2) {
-            error(sender, "Usage: /summoner delete <name>");
+            error(sender, "Usage: " + root + " delete <name>");
             return;
         }
-        SummonerType type = plugin.store().byName(args[1]);
+        SummonerType type = plugin.store().byName(spawners, args[1]);
         if (type == null) {
-            error(sender, "No summoner called " + args[1] + ".");
+            error(sender, "No " + noun + " called " + args[1] + ".");
             return;
         }
         plugin.store().delete(type);
@@ -111,7 +118,7 @@ final class SummonerCommand implements TabExecutor {
         if (args.length == 1) {
             options = Stream.of("create", "give", "delete", "gui");
         } else if (args.length == 2 && (sub.equals("give") || sub.equals("delete"))) {
-            options = plugin.store().types().stream().map(type -> type.name);
+            options = plugin.store().types(spawners).stream().map(type -> type.name);
         } else if (args.length == 3 && sub.equals("give")) {
             options = Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName);
         }
