@@ -20,6 +20,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private ChatInput input;
     private Economy economy;
     private GearStore gearStore;
+    private RankStore rankStore;
     /** What each admin is currently building in /gear. */
     private final Map<UUID, GearDraft> drafts = new HashMap<>();
 
@@ -32,8 +33,10 @@ public final class SummonersPlugin extends JavaPlugin {
             economy.load();
             gearStore = new GearStore(getDataFolder(), getLogger());
             gearStore.load();
+            rankStore = new RankStore(getDataFolder(), getLogger());
+            rankStore.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml or gear.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml or ranks.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -85,7 +88,15 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         Bukkit.getScheduler().runTaskTimer(this, holograms::updateAll, 20L, 100L);
 
-        Bukkit.getScheduler().runTaskTimer(this, new TabList(), 1L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, new TabList(rankStore), 1L, 20L);
+        RankDisplay rankDisplay = new RankDisplay(rankStore);
+        Bukkit.getPluginManager().registerEvents(rankDisplay, this);
+        Bukkit.getScheduler().runTaskTimer(this, rankDisplay, 5L, 20L);
+        RankCommand rankCommand = new RankCommand(this);
+        for (String name : new String[] {"rank", "ranks"}) {
+            getCommand(name).setExecutor(rankCommand);
+            getCommand(name).setTabCompleter(rankCommand);
+        }
 
         GearListener gear = new GearListener(economy);
         Bukkit.getPluginManager().registerEvents(gear, this);
@@ -106,6 +117,17 @@ public final class SummonersPlugin extends JavaPlugin {
             getCommand(name).setExecutor(levels);
             getCommand(name).setTabCompleter(levels);
         }
+
+        Catalogue.build();
+        ToolListener tools = new ToolListener(this);
+        Bukkit.getPluginManager().registerEvents(tools, this);
+        Bukkit.getScheduler().runTaskTimer(this, tools, 10L, 10L);
+        getCommand("allgear").setExecutor((sender, cmd, label, args) -> {
+            if (sender instanceof Player player && player.hasPermission(PERMISSION)) {
+                player.openInventory(new AllGearMenu(this).getInventory());
+            }
+            return true;
+        });
 
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
@@ -139,6 +161,10 @@ public final class SummonersPlugin extends JavaPlugin {
     /** The creator showing what this player was last working on. */
     GearMenu gearMenu(Player player) {
         return new GearMenu(this, drafts.computeIfAbsent(player.getUniqueId(), id -> new GearDraft()));
+    }
+
+    RankStore rankStore() {
+        return rankStore;
     }
 
     GearStore gearStore() {

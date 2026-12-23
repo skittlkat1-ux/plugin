@@ -9,6 +9,12 @@ import org.bukkit.entity.Player;
 /** The player list shown when holding Tab: a header, a footer and everyone's ping. */
 final class TabList implements Runnable {
 
+    private final RankStore ranks;
+
+    TabList(RankStore ranks) {
+        this.ranks = ranks;
+    }
+
     @Override
     public void run() {
         int online = Bukkit.getOnlinePlayers().size();
@@ -31,7 +37,11 @@ final class TabList implements Runnable {
                     .append(divider)
                     .build();
             player.sendPlayerListHeaderAndFooter(header, footer);
+            Rank rank = ranks.of(player.getUniqueId());
+            // Higher numbers are listed first, so the top rank gets the biggest; no rank gets 0.
+            player.setPlayerListOrder(rank == null ? 0 : ranks.ranks().size() - ranks.ranks().indexOf(rank));
             player.playerListName(Component.text("☻ ", NamedTextColor.AQUA)
+                    .append(rank == null ? Component.empty() : rank.prefix())
                     .append(Component.text(player.getName() + "  ", NamedTextColor.WHITE))
                     .append(ping(player.getPing())));
         }
@@ -46,6 +56,7 @@ final class TabList implements Runnable {
 
     static void reset(Player player) {
         player.playerListName(null);
+        player.setPlayerListOrder(0);
         player.sendPlayerListHeaderAndFooter(Component.empty(), Component.empty());
     }
 }

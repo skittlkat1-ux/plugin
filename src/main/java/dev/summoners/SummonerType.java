@@ -47,6 +47,11 @@ public final class SummonerType {
     int orbXp = -1;
     /** Combat experience for killing the mob, or -1 to go by its maximum health. */
     int combatXp = -1;
+    /** Melee damage, or 0 for normal. */
+    double damage;
+    /** Size and speed as multiples of normal, or 0 for normal. */
+    double size;
+    double speed;
     /** What the mob can drop. */
     final List<Loot> loot = new ArrayList<>();
 

@@ -29,6 +29,9 @@ public final class ChatInput implements Listener {
         MAX_MOBS("the most mobs one spawner block can have alive (1-100)"),
         ORB_XP("the XP dropped (0-100000), or 'none' for normal"),
         COMBAT_XP("the combat XP (0-100000), or 'none' to use the mob's health"),
+        DAMAGE("the attack damage, 0.5 to 2048 (2 is one heart), or 'none' for normal"),
+        SIZE("the size from 0.1 to 16 (1 is normal), or 'none' for normal"),
+        SPEED("the speed from 0.1 to 5 (1 is normal), or 'none' for normal"),
         HEALTH("the health from 1 to 1024 (20 is 10 hearts), or 'none' for normal"),
         CHANCE("the drop chance as a percentage, 0.01 to 100"),
         NAME("the name, or 'none' for the default"),
@@ -143,6 +146,7 @@ public final class ChatInput implements Listener {
         Menu next = switch (request.field()) {
             case CHANCE -> new LootMenu(plugin, type);
             case HEALTH -> new EquipmentMenu(plugin, type);
+            case DAMAGE, SIZE, SPEED -> new AttributeMenu(plugin, type);
             default -> new EditorMenu(plugin, type);
         };
         player.openInventory(next.getInventory());
@@ -166,6 +170,9 @@ public final class ChatInput implements Listener {
             case MAX_MOBS -> type.maxMobs = InputParser.parseMaxMobs(text);
             case ORB_XP -> type.orbXp = none ? -1 : InputParser.parseXp(text);
             case COMBAT_XP -> type.combatXp = none ? -1 : InputParser.parseXp(text);
+            case DAMAGE -> type.damage = none ? 0 : InputParser.parseDecimal(text, 0.5, 2048, "Damage");
+            case SIZE -> type.size = none ? 0 : InputParser.parseDecimal(text, 0.1, 16, "Size");
+            case SPEED -> type.speed = none ? 0 : InputParser.parseDecimal(text, 0.1, 5, "Speed");
             case HEALTH -> type.health = none ? 0 : InputParser.parseHealth(text);
             case CHANCE -> throw new IllegalStateException("Chances are handled by the caller");
         }

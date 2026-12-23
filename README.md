@@ -114,6 +114,26 @@ In a summoner's editor (top row), set **XP when mined** (block mode) or **XP per
 
 Mining a block placed by a summoner puts the drop straight into your inventory; it only falls on the ground if there is no room. Without a custom drop, you get the block's normal drops for your tool.
 
+## Ranks
+
+- `/ranks` (admins): add ranks, then click one to set its name, hex colour, gradient and end colour, and bold. Move it up or down; the first is top of the tab list.
+- `/rank <player> <rank|none>` (admins): give or remove a rank.
+- The `[Rank]` tag shows in the tab list, chat and above heads. Player names stay white. Ranks are cosmetic and grant no permissions.
+- Ranks are saved in `plugins/Summoners/ranks.yml`. Other chat, tab or nametag plugins may clash.
+
+## Equipment catalogue
+
+`/allgear` (admins) holds 320 items. In the armour categories, left-click gives a full set and right-click shows the pieces.
+
+- Mining armour: +5% mining speed per tier, per piece. Combat armour: toughness and health by tier.
+- Hammers are maces, gauntlets are netherite hoes, battlestaffs are netherite shovels, daggers are netherite swords. They are melee weapons with no special powers.
+- Drills mine 3x3 (5x5 from Legendary); sneak to mine one block.
+- Each item has a custom model data string (its id, such as `weapon_sword_ironfang`) for a resource pack to select textures with.
+
+## Mob attributes
+
+In a spawner's editor, click **Attributes** to set attack damage (2 is one heart), size and speed (1 is normal). Damage affects melee only, not arrows or explosions. Changes apply to newly spawned mobs.
+
 ## Tab list
 
 Holding Tab shows a header with the player count, each player's ping in ms (green, yellow or red) and your own ping below.
@@ -206,3 +226,8 @@ Run these as an operator in survival unless noted.
 **Levels and mining**
 - [ ] `/level <name> 5` shows level 5 on the panel; `/levelxp <name> 100` adds XP.
 - [ ] Mining a summoner's block puts it in your inventory; with a full inventory it drops.
+
+**Ranks**
+- [ ] Create two ranks and give one to each of two players: the tab list follows the menu order.
+- [ ] The tag shows in chat and above the other player's head.
+- [ ] A gradient fades between the two colours; ranks survive a restart.

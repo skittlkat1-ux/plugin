@@ -57,6 +57,18 @@ public final class InputParser {
         return parseInt(text, 1, 1024, "Health");
     }
 
+    public static double parseDecimal(String text, double min, double max, String label) {
+        String value = text.trim();
+        // Plain digits only, which rules out "NaN", "Infinity" and exponents.
+        if (value.matches("\\d{1,4}(\\.\\d{1,2})?")) {
+            double number = Double.parseDouble(value);
+            if (number >= min && number <= max) {
+                return number;
+            }
+        }
+        throw new IllegalArgumentException(label + " must be a number from " + min + " to " + max + ".");
+    }
+
     public static double parseChance(String text) {
         String value = text.trim();
         if (value.endsWith("%")) {

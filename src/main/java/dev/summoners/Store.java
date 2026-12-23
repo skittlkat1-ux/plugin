@@ -133,6 +133,9 @@ public final class Store {
                 type.announce = s.getBoolean("announce");
                 type.orbXp = s.getInt("orb-xp", -1);
                 type.combatXp = s.getInt("combat-xp", -1);
+                type.damage = s.getDouble("damage", 0);
+                type.size = s.getDouble("size", 0);
+                type.speed = s.getDouble("speed", 0);
                 ConfigurationSection equipment = s.getConfigurationSection("equipment");
                 if (equipment != null) {
                     for (String slot : equipment.getKeys(false)) {
@@ -212,6 +215,9 @@ public final class Store {
             s.set("announce", type.announce);
             s.set("orb-xp", type.orbXp);
             s.set("combat-xp", type.combatXp);
+            s.set("damage", type.damage);
+            s.set("size", type.size);
+            s.set("speed", type.speed);
             type.equipment.forEach((slot, item) -> s.set("equipment." + slot.name(),
                     Base64.getEncoder().encodeToString(item.serializeAsBytes())));
             s.set("place-block", type.placeBlock);

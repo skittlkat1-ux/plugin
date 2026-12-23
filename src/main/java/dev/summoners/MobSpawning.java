@@ -62,6 +62,7 @@ public final class MobSpawning implements Listener {
                 mob.setCanPickupItems(false);
                 equip(mob, type);
                 setHealth(mob, type.health);
+                setAttributes(mob, type);
                 if (type.isStyled()) {
                     mob.customName(type.mobName());
                     mob.setCustomNameVisible(true);
@@ -75,6 +76,22 @@ public final class MobSpawning implements Listener {
                     announced = true;
                 }
             }
+        }
+    }
+
+    /** Mobs without an attribute, such as a cow with attack damage, are left as they are. */
+    private static void setAttributes(Mob mob, SummonerType type) {
+        AttributeInstance damage = mob.getAttribute(Attribute.ATTACK_DAMAGE);
+        if (type.damage > 0 && damage != null) {
+            damage.setBaseValue(type.damage);
+        }
+        AttributeInstance size = mob.getAttribute(Attribute.SCALE);
+        if (type.size > 0 && size != null) {
+            size.setBaseValue(type.size);
+        }
+        AttributeInstance speed = mob.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (type.speed > 0 && speed != null) {
+            speed.setBaseValue(speed.getBaseValue() * type.speed);
         }
     }
 

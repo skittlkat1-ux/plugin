@@ -10,6 +10,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 final class EditorMenu extends Menu {
 
     private static final int PRICE = 4;
+    private static final int ATTRIBUTES = 20;
     private static final int ORB_XP = 1;
     private static final int COMBAT_XP = 7;
     private static final int MODE = 3;
@@ -55,6 +56,8 @@ final class EditorMenu extends Menu {
     }
 
     private void renderMob() {
+        inventory.setItem(ATTRIBUTES, icon(Material.BLAZE_POWDER, "Attributes",
+                "Damage, size and speed", "Click to edit"));
         inventory.setItem(ORB_XP, icon(Material.EXPERIENCE_BOTTLE,
                 "XP dropped: " + (type.orbXp < 0 ? "normal" : type.orbXp),
                 "Green experience orbs", "Click to change"));
@@ -154,6 +157,11 @@ final class EditorMenu extends Menu {
                 if (type.spawner || slot == ORB_XP) {
                     plugin.input().ask(player, type,
                             slot == ORB_XP ? ChatInput.Field.ORB_XP : ChatInput.Field.COMBAT_XP);
+                }
+            }
+            case ATTRIBUTES -> {
+                if (type.spawner) {
+                    openNextTick(player, new AttributeMenu(plugin, type));
                 }
             }
             case MODE -> {

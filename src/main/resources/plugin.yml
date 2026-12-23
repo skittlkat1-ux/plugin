@@ -10,6 +10,18 @@ commands:
     usage: "/summoner <create|give|delete|gui>"
     permission: summoners.admin
 
+  allgear:
+    description: Browse the equipment catalogue.
+    usage: "/allgear"
+    permission: summoners.admin
+  ranks:
+    description: Create and order ranks.
+    usage: "/ranks"
+    permission: summoners.admin
+  rank:
+    description: Give a player a rank.
+    usage: "/rank <player> <rank|none>"
+    permission: summoners.admin
   level:
     description: Set a player's combat level.
     usage: "/level <player> <level>"
