@@ -26,10 +26,25 @@ public final class SummonerType {
     String customName;
     String colour;
     boolean bold;
+    /** True to place real blocks in the world, false to drop items. */
+    boolean placeBlock;
 
     SummonerType(UUID id, String name) {
         this.id = id;
         this.name = name;
+    }
+
+    /** Blocks that can be placed on their own: nothing two blocks big, such as doors, beds and tall plants. */
+    static boolean canBePlaced(Material material) {
+        if (material.isLegacy() || !material.isBlock() || !material.isItem() || material.isAir()) {
+            return false;
+        }
+        String name = material.name();
+        if (name.endsWith("_BED")) {
+            return false;
+        }
+        return name.endsWith("_STAIRS") || name.endsWith("TRAPDOOR")
+                || !(material.createBlockData() instanceof org.bukkit.block.data.Bisected);
     }
 
     boolean isStyled() {

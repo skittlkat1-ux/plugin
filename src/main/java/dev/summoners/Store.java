@@ -90,6 +90,7 @@ public final class Store {
                 type.customName = s.getString("custom-name");
                 type.colour = s.getString("colour");
                 type.bold = s.getBoolean("bold");
+                type.placeBlock = s.getBoolean("place-block");
                 types.put(type.name.toLowerCase(Locale.ROOT), type);
             }
         }
@@ -119,6 +120,7 @@ public final class Store {
             s.set("custom-name", type.customName);
             s.set("colour", type.colour);
             s.set("bold", type.bold);
+            s.set("place-block", type.placeBlock);
         }
 
         List<Map<String, Object>> list = new ArrayList<>();

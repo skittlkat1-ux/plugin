@@ -26,6 +26,7 @@ final class PickerMenu extends Menu {
         this.choices = Arrays.stream(Material.values())
                 .filter(m -> !m.isLegacy() && m.isItem() && !m.isAir())
                 .filter(m -> !blockMode || SummonerBlocks.isAllowedBlock(m))
+                .filter(m -> blockMode || !type.placeBlock || SummonerType.canBePlaced(m))
                 .toList();
         this.pages = pageCount(choices.size(), PER_PAGE);
         this.page = Math.clamp(requestedPage, 0, pages - 1);
