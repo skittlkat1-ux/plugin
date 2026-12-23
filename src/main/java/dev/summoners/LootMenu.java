@@ -10,7 +10,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The items a spawner's mob holds. Adding copies the item, so nothing leaves the player's inventory. */
+/** The items a spawner's mob can drop. Adding copies the item, so nothing leaves the player's inventory. */
 final class LootMenu extends Menu {
 
     private static final int MAX = 18;
@@ -50,7 +50,7 @@ final class LootMenu extends Menu {
             return;
         }
         if (plugin.blocks().typeId(stack) != null) {
-            player.sendMessage(line("Mobs cannot hold summoner or spawner blocks.", NamedTextColor.RED));
+            player.sendMessage(line("Mobs cannot drop summoner or spawner blocks.", NamedTextColor.RED));
         } else if (type.loot.size() >= MAX) {
             player.sendMessage(line("A mob can have at most " + MAX + " items.", NamedTextColor.RED));
         } else {
@@ -67,7 +67,7 @@ final class LootMenu extends Menu {
         } else if (!cursor.isEmpty()) {
             addItem(player, cursor);
         } else if (slot == BACK) {
-            openNextTick(player, new EditorMenu(plugin, type));
+            openNextTick(player, new EquipmentMenu(plugin, type));
         } else if (slot < type.loot.size()) {
             plugin.input().askChance(player, type, type.loot.get(slot));
         }

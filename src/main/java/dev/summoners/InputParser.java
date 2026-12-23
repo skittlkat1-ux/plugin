@@ -37,6 +37,10 @@ public final class InputParser {
         return parseInt(text, 1, 10, "Amount");
     }
 
+    public static int parseHealth(String text) {
+        return parseInt(text, 1, 1024, "Health");
+    }
+
     public static double parseChance(String text) {
         String value = text.trim();
         if (value.endsWith("%")) {

@@ -7,12 +7,15 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,7 +32,11 @@ public final class SummonerType {
 
     /** The mob a spawner spawns, or null until one is chosen. */
     EntityType mob;
-    /** What that mob holds and can drop. */
+    /** What the mob wears and holds. */
+    final Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
+    /** The mob's health in half hearts, or 0 for its normal health. */
+    int health;
+    /** What the mob can drop. */
     final List<Loot> loot = new ArrayList<>();
 
     /** Template for the spawned item (amount 1), or null until one is chosen. */

@@ -65,9 +65,12 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 ## Mob spawners
 
 - `/spawners create|give|delete|gui` (admins) works like `/summoner`, but spawns mobs.
-- In the editor, choose the mob, then open **Held items and drops**. Click items in your inventory to add copies (up to 18).
-- Left-click an entry to set its drop chance (starts at 100%); right-click removes it. Each drops its whole stack.
-- Mobs wear matching armour and hold up to two other items. Their normal drops are removed; XP is unchanged.
+- In the editor, choose the mob, then click the chest to open **Equipment**.
+- Set helmet, chestplate, leggings, boots and both hands: pick up an item and click a slot, or shift-click it. Right-click removes.
+- **Health** is in half hearts (20 = 10 hearts), up to 1024. Type `none` for normal.
+- **Drops** (up to 18 items): click items in your inventory to add copies. Left-click sets the chance, right-click removes. Each drops its whole stack.
+- Equipment only drops if you also add it to Drops. Normal mob drops are removed; XP is unchanged.
+- Equipment and health changes apply to newly spawned mobs.
 - Each placed spawner keeps at most 10 of its mobs alive. Hostile mobs will not stay in Peaceful difficulty.
 
 ## Block mode
@@ -138,8 +141,8 @@ Run these as an operator in survival unless noted.
 - [ ] It survives a restart, and `/lead remove` deletes it.
 
 **Mob spawners**
-- [ ] `/spawners create test`, choose Zombie, add a sword and a helmet: zombies appear wearing them.
-- [ ] Set the sword to 50%: about half the kills drop it, and no rotten flesh ever drops.
+- [ ] `/spawners create test`, choose Zombie, equip a sword and a helmet and set health 60: zombies appear wearing them with 30 hearts.
+- [ ] Add the sword to Drops at 50%: about half the kills drop it, and no rotten flesh ever drops.
 - [ ] No more than 10 are alive from one spawner.
 - [ ] Killing a mob raises the mob kill count on the panel.
 

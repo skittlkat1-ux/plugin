@@ -53,8 +53,8 @@ final class EditorMenu extends Menu {
     }
 
     private void renderMob() {
-        inventory.setItem(PRICE, icon(Material.CHEST, "Held items and drops",
-                type.loot.size() + " item(s)", "Click to edit"));
+        inventory.setItem(PRICE, icon(Material.CHEST, "Equipment, health and drops",
+                "Click to edit"));
         inventory.setItem(ITEM, icon(type.mob == null ? Material.BARRIER : MobMenu.iconFor(type.mob),
                 "Mob: " + (type.mob == null ? "not set" : type.mob.name()), "Click to choose"));
     }
@@ -128,7 +128,7 @@ final class EditorMenu extends Menu {
             case COLOUR -> plugin.input().ask(player, type, ChatInput.Field.COLOUR);
             case PRICE -> {
                 if (type.spawner) {
-                    openNextTick(player, new LootMenu(plugin, type));
+                    openNextTick(player, new EquipmentMenu(plugin, type));
                 } else {
                     plugin.input().ask(player, type, ChatInput.Field.PRICE);
                 }

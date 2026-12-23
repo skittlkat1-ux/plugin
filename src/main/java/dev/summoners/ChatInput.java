@@ -24,6 +24,7 @@ public final class ChatInput implements Listener {
         INTERVAL("the interval in seconds (1 or more)"),
         OFFSET("the offset as X Y Z, for example 0 1 0"),
         PRICE("the coins paid per item, or 'none' to make it unsellable"),
+        HEALTH("the health from 1 to 1024 (20 is 10 hearts), or 'none' for normal"),
         CHANCE("the drop chance as a percentage, 0.01 to 100"),
         NAME("the name, or 'none' for the default"),
         COLOUR("a hex colour such as #FF8800, or 'none' for the default");
@@ -102,7 +103,11 @@ public final class ChatInput implements Listener {
             player.sendMessage(Component.text("Saved.", NamedTextColor.GREEN));
         }
         waiting.remove(player.getUniqueId());
-        Menu next = request.field() == Field.CHANCE ? new LootMenu(plugin, type) : new EditorMenu(plugin, type);
+        Menu next = switch (request.field()) {
+            case CHANCE -> new LootMenu(plugin, type);
+            case HEALTH -> new EquipmentMenu(plugin, type);
+            default -> new EditorMenu(plugin, type);
+        };
         player.openInventory(next.getInventory());
     }
 
@@ -121,6 +126,7 @@ public final class ChatInput implements Listener {
             case PRICE -> type.price = none ? 0 : InputParser.parsePrice(text);
             case NAME -> type.customName = none ? null : InputParser.parseItemName(text);
             case COLOUR -> type.colour = none ? null : InputParser.parseHex(text);
+            case HEALTH -> type.health = none ? 0 : InputParser.parseHealth(text);
             case CHANCE -> throw new IllegalStateException("Chances are handled by the caller");
         }
     }

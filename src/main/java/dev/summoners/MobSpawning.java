@@ -4,6 +4,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
@@ -15,7 +17,6 @@ import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.entity.SlimeSplitEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EntityEquipment;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -59,6 +60,7 @@ public final class MobSpawning implements Listener {
                 data.set(sourceKey, PersistentDataType.STRING, source);
                 mob.setCanPickupItems(false);
                 equip(mob, type);
+                setHealth(mob, type.health);
                 if (type.isStyled()) {
                     mob.customName(type.mobName());
                     mob.setCustomNameVisible(true);
@@ -70,25 +72,20 @@ public final class MobSpawning implements Listener {
         }
     }
 
-    /** Armour goes in its slot; the first two other items go in the hands. */
     private void equip(Mob mob, SummonerType type) {
         EntityEquipment equipment = mob.getEquipment();
         if (equipment == null) {
             return;
         }
         equipment.clear();
-        Set<EquipmentSlot> used = new HashSet<>();
-        for (Loot loot : type.loot) {
-            EquipmentSlot slot = loot.item.getType().getEquipmentSlot();
-            if (slot == EquipmentSlot.HAND && used.contains(EquipmentSlot.HAND)) {
-                slot = EquipmentSlot.OFF_HAND;
-            }
-            boolean wearable = slot == EquipmentSlot.HAND || slot == EquipmentSlot.OFF_HAND
-                    || slot == EquipmentSlot.HEAD || slot == EquipmentSlot.CHEST
-                    || slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET;
-            if (wearable && used.add(slot)) {
-                equipment.setItem(slot, loot.item.clone());
-            }
+        type.equipment.forEach((slot, item) -> equipment.setItem(slot, item.clone()));
+    }
+
+    private static void setHealth(Mob mob, int health) {
+        AttributeInstance max = mob.getAttribute(Attribute.MAX_HEALTH);
+        if (health > 0 && max != null) {
+            max.setBaseValue(health);
+            mob.setHealth(max.getValue());
         }
     }
 

@@ -5,6 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
@@ -127,12 +128,36 @@ public final class Store {
                 if (drop != null) {
                     type.minedDrop = ItemStack.deserializeBytes(Base64.getDecoder().decode(drop));
                 }
+                type.health = s.getInt("health", 0);
+                ConfigurationSection equipment = s.getConfigurationSection("equipment");
+                if (equipment != null) {
+                    for (String slot : equipment.getKeys(false)) {
+                        type.equipment.put(EquipmentSlot.valueOf(slot),
+                                ItemStack.deserializeBytes(Base64.getDecoder().decode(equipment.getString(slot))));
+                    }
+                } else if (!s.contains("health")) {
+                    wearLoot(type);
+                }
                 types.put(key(type.spawner, type.name), type);
             }
         }
 
         readBlocks(yaml.getMapList("placed"), placed);
         readBlocks(yaml.getMapList("generated"), generated);
+    }
+
+    /** Spawners saved before there was an equipment menu wore their drop items. Keep them looking the same. */
+    private static void wearLoot(SummonerType type) {
+        for (Loot loot : type.loot) {
+            EquipmentSlot slot = loot.item.getType().getEquipmentSlot();
+            if (slot == EquipmentSlot.HAND && type.equipment.containsKey(slot)) {
+                slot = EquipmentSlot.OFF_HAND;
+            }
+            if (slot == EquipmentSlot.HAND || slot == EquipmentSlot.OFF_HAND || slot == EquipmentSlot.HEAD
+                    || slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET) {
+                type.equipment.putIfAbsent(slot, loot.item.asOne());
+            }
+        }
     }
 
     private static void readBlocks(List<Map<?, ?>> list, Map<BlockKey, PlacedSummoner> into) {
@@ -178,6 +203,9 @@ public final class Store {
             s.set("bold", type.bold);
             s.set("price", type.price);
             s.set("spawner", type.spawner);
+            s.set("health", type.health);
+            type.equipment.forEach((slot, item) -> s.set("equipment." + slot.name(),
+                    Base64.getEncoder().encodeToString(item.serializeAsBytes())));
             s.set("place-block", type.placeBlock);
             if (type.minedDrop != null) {
                 s.set("mined-drop", Base64.getEncoder().encodeToString(type.minedDrop.serializeAsBytes()));
