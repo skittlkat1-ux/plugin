@@ -96,8 +96,10 @@ In a spawner's editor, **XP dropped** sets the green orbs when a player kills th
 ## Gear creator
 
 - `/gear` (admins): choose an item, name, hex colour, bold, enchantments (levels 1-255) and a required combat level, then **Take item**.
-- Players below the level cannot attack, mine, use or shoot with it, and armour or off-hand items are moved back to their inventory. Creative mode is exempt.
+- Players below the level cannot attack, mine, use or shoot with it, and armour or off-hand items are moved back to their inventory. This applies in every game mode and checks their level at that moment.
 - Add a taken item to a spawner's drops or equipment from your inventory. Your draft is kept until restart.
+- **Take item** also saves it. `/gear saved` lists every saved item: left-click takes a copy, right-click twice deletes, and shift-clicking a `/gear` item in your inventory adds it.
+- Saved gear is in `plugins/Summoners/gear.yml` (previous version in `gear.yml.bak`).
 
 ## Summoner XP
 
@@ -187,6 +189,7 @@ Run these as an operator in survival unless noted.
 
 **XP and gear**
 - [ ] Set XP dropped to 50 and Combat XP to 100 on a spawner, then kill its mob.
-- [ ] Make a sword with Sharpness 50 and required level 5; in survival below level 5 it cannot damage anything.
+- [ ] Make a sword with Sharpness 50 and required level 5; below level 5 it cannot damage anything.
 - [ ] Armour with a level requirement jumps back out of its slot.
 - [ ] A block summoner with XP 10 gives XP when its placed block is mined in survival.
+- [ ] A taken item appears in `/gear saved` and is still there after a restart.

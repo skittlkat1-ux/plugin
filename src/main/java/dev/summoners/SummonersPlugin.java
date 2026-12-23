@@ -19,6 +19,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private SummonerEngine engine;
     private ChatInput input;
     private Economy economy;
+    private GearStore gearStore;
     /** What each admin is currently building in /gear. */
     private final Map<UUID, GearDraft> drafts = new HashMap<>();
 
@@ -29,8 +30,10 @@ public final class SummonersPlugin extends JavaPlugin {
             loaded.load();
             economy = new Economy(getDataFolder(), getLogger());
             economy.load();
+            gearStore = new GearStore(getDataFolder(), getLogger());
+            gearStore.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml or balances.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml or gear.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -91,8 +94,9 @@ public final class SummonersPlugin extends JavaPlugin {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("Only players can use this command.");
             } else if (player.hasPermission(PERMISSION)) {
-                GearDraft draft = drafts.computeIfAbsent(player.getUniqueId(), id -> new GearDraft());
-                player.openInventory(new GearMenu(this, draft).getInventory());
+                Menu menu = args.length == 1 && args[0].equalsIgnoreCase("saved")
+                        ? new GearLibraryMenu(this, 0) : gearMenu(player);
+                player.openInventory(menu.getInventory());
             }
             return true;
         });
@@ -124,6 +128,15 @@ public final class SummonersPlugin extends JavaPlugin {
         engine.shutdown();
         economy.save();
         store.save();
+    }
+
+    /** The creator showing what this player was last working on. */
+    GearMenu gearMenu(Player player) {
+        return new GearMenu(this, drafts.computeIfAbsent(player.getUniqueId(), id -> new GearDraft()));
+    }
+
+    GearStore gearStore() {
+        return gearStore;
     }
 
     /** Throws away a player's draft and returns a menu for a fresh one. */

@@ -3,7 +3,6 @@ package dev.summoners;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -18,7 +17,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
-/** Stops players using /gear items above their combat level. Creative mode is exempt. */
+/** Stops players using /gear items above their combat level. This applies in every game mode. */
 final class GearListener implements Listener, Runnable {
 
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
@@ -30,17 +29,20 @@ final class GearListener implements Listener, Runnable {
         this.economy = economy;
     }
 
+    /** Checks the player's combat level right now, and tells them if it is too low for the item. */
     private boolean tooLow(Player player, ItemStack stack) {
-        if (player.getGameMode() == GameMode.CREATIVE || stack == null || stack.isEmpty() || !stack.hasItemMeta()) {
+        if (stack == null || stack.isEmpty() || !stack.hasItemMeta()) {
             return false;
         }
         int needed = stack.getItemMeta().getPersistentDataContainer()
                 .getOrDefault(GearDraft.LEVEL_KEY, PersistentDataType.INTEGER, 0);
-        return needed > Economy.level(economy.combatXp(player.getUniqueId()));
-    }
-
-    private static void warn(Player player) {
-        player.sendActionBar(Component.text("Your combat level is too low for that item.", NamedTextColor.RED));
+        long level = Economy.level(economy.combatXp(player.getUniqueId()));
+        if (needed <= level) {
+            return false;
+        }
+        player.sendActionBar(Component.text("You need combat level " + needed + " for that item (you are level "
+                + level + ").", NamedTextColor.RED));
+        return true;
     }
 
     /** Armour and off-hand items go back to the inventory, however they were equipped. */
@@ -57,7 +59,6 @@ final class GearListener implements Listener, Runnable {
                     player.getInventory().setItem(slot, null);
                     player.getInventory().addItem(removed).values()
                             .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
-                    warn(player);
                 }
             }
         }
@@ -67,7 +68,6 @@ final class GearListener implements Listener, Runnable {
     public void onUse(PlayerInteractEvent event) {
         if (tooLow(event.getPlayer(), event.getItem())) {
             event.setUseItemInHand(Event.Result.DENY);
-            warn(event.getPlayer());
         }
     }
 
@@ -75,7 +75,6 @@ final class GearListener implements Listener, Runnable {
     public void onUseOnEntity(PlayerInteractEntityEvent event) {
         if (tooLow(event.getPlayer(), event.getPlayer().getInventory().getItem(event.getHand()))) {
             event.setCancelled(true);
-            warn(event.getPlayer());
         }
     }
 
@@ -84,7 +83,6 @@ final class GearListener implements Listener, Runnable {
         if (event.getDamager() instanceof Player player
                 && tooLow(player, player.getInventory().getItemInMainHand())) {
             event.setCancelled(true);
-            warn(player);
         }
     }
 
@@ -92,7 +90,6 @@ final class GearListener implements Listener, Runnable {
     public void onBreak(BlockBreakEvent event) {
         if (tooLow(event.getPlayer(), event.getPlayer().getInventory().getItemInMainHand())) {
             event.setCancelled(true);
-            warn(event.getPlayer());
         }
     }
 
@@ -100,7 +97,6 @@ final class GearListener implements Listener, Runnable {
     public void onShoot(EntityShootBowEvent event) {
         if (event.getEntity() instanceof Player player && tooLow(player, event.getBow())) {
             event.setCancelled(true);
-            warn(player);
         }
     }
 }

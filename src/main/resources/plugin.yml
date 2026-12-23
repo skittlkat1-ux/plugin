@@ -12,7 +12,7 @@ commands:
 
   gear:
     description: Create custom items.
-    usage: "/gear"
+    usage: "/gear [saved]"
     permission: summoners.admin
   spawners:
     description: Manage mob spawners.

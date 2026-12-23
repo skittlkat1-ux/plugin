@@ -8,6 +8,7 @@ import org.bukkit.inventory.ItemStack;
 /** The /gear screen. */
 final class GearMenu extends Menu {
 
+    private static final int SAVED = 4;
     private static final int ITEM = 10;
     private static final int NAME = 11;
     private static final int COLOUR = 12;
@@ -27,6 +28,7 @@ final class GearMenu extends Menu {
     }
 
     private void render() {
+        inventory.setItem(SAVED, icon(Material.BOOKSHELF, "Saved gear", "Every item you have taken"));
         inventory.setItem(ITEM, draft.base() == null
                 ? icon(Material.BARRIER, "Item: not set", "Click to choose from a list,",
                         "or click here holding an item.")
@@ -41,7 +43,7 @@ final class GearMenu extends Menu {
                 "Enchantments: " + draft.enchants.size(), "Click to change"));
         inventory.setItem(LEVEL, icon(Material.EXPERIENCE_BOTTLE,
                 "Required combat level: " + (draft.level == 0 ? "none" : draft.level), "Click to change"));
-        inventory.setItem(TAKE, icon(Material.CHEST, "Take item", "Puts a copy in your inventory"));
+        inventory.setItem(TAKE, icon(Material.CHEST, "Take item", "Puts a copy in your inventory", "and saves it to Saved gear"));
         inventory.setItem(RESET, icon(Material.LAVA_BUCKET, "Start again", "Clears every setting"));
     }
 
@@ -61,6 +63,7 @@ final class GearMenu extends Menu {
     @Override
     void click(Player player, int slot, ItemStack cursor) {
         switch (slot) {
+            case SAVED -> openNextTick(player, new GearLibraryMenu(plugin, 0));
             case ITEM -> {
                 if (cursor.isEmpty()) {
                     openNextTick(player, new GearItemMenu(plugin, draft, 0));
@@ -83,7 +86,9 @@ final class GearMenu extends Menu {
                 if (draft.base() == null) {
                     player.sendMessage(line("Choose an item first.", NamedTextColor.RED));
                 } else {
-                    player.getInventory().addItem(draft.build()).values()
+                    ItemStack made = draft.build();
+                    plugin.gearStore().add(made);
+                    player.getInventory().addItem(made).values()
                             .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
                 }
             }
