@@ -38,6 +38,8 @@ public final class SummonerType {
     int health;
     /** The most mobs one placed spawner can have alive at once. */
     int maxMobs = 10;
+    /** True to tell everyone in chat when this spawner spawns. */
+    boolean announce;
     /** What the mob can drop. */
     final List<Loot> loot = new ArrayList<>();
 

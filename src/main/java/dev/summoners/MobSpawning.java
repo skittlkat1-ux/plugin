@@ -1,5 +1,8 @@
 package dev.summoners;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -49,6 +52,7 @@ public final class MobSpawning implements Listener {
                 .filter(mob -> source.equals(mob.getPersistentDataContainer().get(sourceKey, PersistentDataType.STRING)))
                 .count();
         Class<? extends Mob> mobClass = type.mob.getEntityClass().asSubclass(Mob.class);
+        boolean announced = false;
         for (long i = 0; i < Math.min(type.amount, type.maxMobs - existing); i++) {
             // No random extras, which would add riders and random equipment.
             Mob spawned = block.getWorld().spawn(target, mobClass, false, mob -> {
@@ -65,8 +69,22 @@ public final class MobSpawning implements Listener {
             });
             if (spawned.isValid()) {
                 alive.add(spawned);
+                // One message per spawn, even when several mobs appear together.
+                if (type.announce && !announced) {
+                    announce(type);
+                    announced = true;
+                }
             }
         }
+    }
+
+    private static void announce(SummonerType type) {
+        // The custom mob name if there is one, in ordinary chat styling.
+        Component name = type.customName != null ? Component.text(type.customName)
+                : Component.translatable(type.mob.translationKey());
+        Component prefix = Component.text("BOSS SPAWNED ", NamedTextColor.GOLD).decorate(TextDecoration.BOLD);
+        // Appending to an empty parent stops the gold and bold carrying on to the name.
+        Bukkit.broadcast(Component.text().append(prefix).append(name).build());
     }
 
     private void equip(Mob mob, SummonerType type) {

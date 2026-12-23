@@ -9,7 +9,9 @@ import java.util.function.ToLongFunction;
 enum Category {
     COINS("Coins", Material.GOLD_INGOT, Economy.Stats::coins),
     PLAYTIME("Playtime", Material.CLOCK, Economy.Stats::playtime),
-    KILLS("Mob Kills", Material.IRON_SWORD, Economy.Stats::kills);
+    KILLS("Mob Kills", Material.IRON_SWORD, Economy.Stats::kills),
+    COMBAT("Combat Level", Material.DIAMOND_SWORD, Economy.Stats::combatXp),
+    BLOCKS("Blocks Mined", Material.IRON_PICKAXE, Economy.Stats::blocks);
 
     final String title;
     final Material icon;
@@ -26,6 +28,9 @@ enum Category {
     }
 
     String format(Economy.Stats stats) {
+        if (this == COMBAT) {
+            return "Lv " + Economy.level(stats.combatXp());
+        }
         return this == PLAYTIME ? Economy.formatTime(stats.playtime()) : Economy.number(value.applyAsLong(stats));
     }
 

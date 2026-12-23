@@ -6,16 +6,21 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scoreboard.Criteria;
@@ -33,7 +38,7 @@ import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Coins and pickup counts, saved to balances.yml, and the panel on the right of the screen. */
+/** Coins, combat experience and blocks mined, saved to balances.yml, and the panel on the right of the screen. */
 public final class Economy implements Listener {
 
     static final long MAX_COINS = 1_000_000_000_000L;
@@ -43,7 +48,7 @@ public final class Economy implements Listener {
     private final File file;
     private final Logger logger;
     private final YamlConfiguration yaml = new YamlConfiguration();
-    /** Pickup counts change constantly, so they are saved periodically rather than every time. */
+    /** Stats change constantly, so they are saved periodically rather than every time. */
     private boolean unsaved;
 
     Economy(File folder, Logger logger) {
@@ -52,7 +57,8 @@ public final class Economy implements Listener {
     }
 
     /** Everything shown about one player. Playtime is in ticks. */
-    record Stats(UUID id, String name, long coins, long playtime, long pickups, long kills) {
+    record Stats(UUID id, String name, long coins, long playtime, long kills,
+                 long combatXp, long blocks) {
     }
 
     /** Remembers a player's name and playtime so they can be ranked while offline. */
@@ -84,8 +90,8 @@ public final class Economy implements Listener {
         return names.getKeys(false).stream()
                 .map(UUID::fromString)
                 .map(id -> new Stats(id, yaml.getString("names." + id), balance(id),
-                        yaml.getLong("playtime." + id), pickups(id),
-                        yaml.getLong("kills." + id)))
+                        yaml.getLong("playtime." + id),
+                        yaml.getLong("kills." + id), combatXp(id), blocksMined(id)))
                 .sorted(Comparator.comparingLong(category.value).reversed()
                         .thenComparing(Stats::name))
                 .limit(10)
@@ -102,8 +108,25 @@ public final class Economy implements Listener {
         return yaml.getLong(player.toString(), 0);
     }
 
-    private long pickups(UUID player) {
-        return yaml.getLong("pickups." + player, 0);
+    long combatXp(UUID player) {
+        return yaml.getLong("combatxp." + player, 0);
+    }
+
+    private long blocksMined(UUID player) {
+        return yaml.getLong("blocks." + player, 0);
+    }
+
+    /** Total experience needed to reach a level: 100, 300, 600, 1000 and so on. */
+    static long xpForLevel(long level) {
+        return 50 * level * (level + 1);
+    }
+
+    static long level(long xp) {
+        long level = 0;
+        while (xp >= xpForLevel(level + 1)) {
+            level++;
+        }
+        return level;
     }
 
     void add(UUID player, long coins) {
@@ -148,15 +171,22 @@ public final class Economy implements Listener {
 
         Component divider = Component.text("                    ", NamedTextColor.DARK_GRAY)
                 .decorate(TextDecoration.STRIKETHROUGH);
-        line(objective, 8, divider);
-        line(objective, 7, entry("☻", NamedTextColor.AQUA, "", player.getName()));
-        line(objective, 6, Component.empty());
-        line(objective, 5, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
-        line(objective, 4, entry("⌚", NamedTextColor.GREEN, "Playtime: ", formatTime(player.getStatistic(Statistic.PLAY_ONE_MINUTE))));
-        line(objective, 3, entry("⬇", NamedTextColor.LIGHT_PURPLE, "Picked up: ",
-                number(pickups(player.getUniqueId()))));
-        line(objective, 2, entry("⚔", NamedTextColor.RED, "Mob kills: ",
+        long xp = combatXp(player.getUniqueId());
+        long level = level(xp);
+        line(objective, 10, divider);
+        line(objective, 9, entry("☻", NamedTextColor.AQUA, "", player.getName()));
+        line(objective, 8, Component.empty());
+        line(objective, 7, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
+        line(objective, 6, entry("⌚", NamedTextColor.GREEN, "Playtime: ",
+                formatTime(player.getStatistic(Statistic.PLAY_ONE_MINUTE))));
+        line(objective, 5, entry("✦", NamedTextColor.LIGHT_PURPLE, "Combat: ", "Lv " + level));
+        // Progress through the current level.
+        line(objective, 4, entry("  ", NamedTextColor.GRAY, "XP: ",
+                number(xp - xpForLevel(level)) + " / " + number(xpForLevel(level + 1) - xpForLevel(level))));
+        line(objective, 3, entry("⚔", NamedTextColor.RED, "Mob kills: ",
                 number(player.getStatistic(Statistic.MOB_KILLS))));
+        line(objective, 2, entry("⛏", NamedTextColor.AQUA, "Blocks mined: ",
+                number(blocksMined(player.getUniqueId()))));
         line(objective, 1, divider);
     }
 
@@ -205,12 +235,31 @@ public final class Economy implements Listener {
         record(event.getPlayer());
     }
 
-    /** Items thrown by a player are not counted, so dropping and re-collecting does nothing. */
+    /** Tougher mobs are worth more: experience equals the mob's maximum health, up to 500. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onKill(EntityDeathEvent event) {
+        Player killer = event.getEntity().getKiller();
+        if (killer == null || !(event.getEntity() instanceof Mob mob)) {
+            return;
+        }
+        AttributeInstance health = mob.getAttribute(Attribute.MAX_HEALTH);
+        long gained = health == null ? 1 : Math.clamp(Math.round(health.getValue()), 1, 500);
+        long before = combatXp(killer.getUniqueId());
+        yaml.set("combatxp." + killer.getUniqueId(), before + gained);
+        unsaved = true;
+        long level = level(before + gained);
+        if (level > level(before)) {
+            killer.sendMessage(Component.text("Combat level up! You are now level " + level + ".",
+                    NamedTextColor.LIGHT_PURPLE));
+        }
+    }
+
+    /** Counts blocks mined outside creative. Instantly broken things such as grass do not count. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPickup(EntityPickupItemEvent event) {
-        if (event.getEntity() instanceof Player player && event.getItem().getThrower() == null) {
-            int taken = event.getItem().getItemStack().getAmount() - event.getRemaining();
-            yaml.set("pickups." + player.getUniqueId(), pickups(player.getUniqueId()) + taken);
+    public void onMine(BlockBreakEvent event) {
+        Player player = event.getPlayer();
+        if (player.getGameMode() != GameMode.CREATIVE && event.getBlock().getType().getHardness() > 0) {
+            yaml.set("blocks." + player.getUniqueId(), blocksMined(player.getUniqueId()) + 1);
             unsaved = true;
         }
     }

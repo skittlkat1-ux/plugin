@@ -53,6 +53,9 @@ final class EditorMenu extends Menu {
     }
 
     private void renderMob() {
+        inventory.setItem(DROP, icon(type.announce ? Material.BELL : Material.GRAY_DYE,
+                "Boss announcement: " + (type.announce ? "on" : "off"),
+                "Says BOSS SPAWNED in chat", "Click to toggle"));
         inventory.setItem(MODE, icon(Material.ZOMBIE_HEAD, "Max mobs: " + type.maxMobs,
                 "Most alive per spawner block", "Click to change"));
         inventory.setItem(PRICE, icon(Material.CHEST, "Equipment, health and drops",
@@ -148,7 +151,13 @@ final class EditorMenu extends Menu {
                 }
             }
             case DROP -> {
-                if (type.spawner || !type.placeBlock) {
+                if (type.spawner) {
+                    type.announce = !type.announce;
+                    plugin.store().save();
+                    render();
+                    return;
+                }
+                if (!type.placeBlock) {
                     return;
                 }
                 if (!holding) {

@@ -20,7 +20,7 @@ commands:
     permission: summoners.leaderboard
   lead:
     description: Place or remove floating leaderboards.
-    usage: "/lead <place <coins|playtime|kills>|remove>"
+    usage: "/lead <place <coins|playtime|kills|combat|blocks>|remove>"
     permission: summoners.admin
   coins:
     description: Give or set a player's coins.

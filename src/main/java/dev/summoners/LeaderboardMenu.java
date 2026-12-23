@@ -14,7 +14,7 @@ final class LeaderboardMenu extends Menu {
 
     /** First place sits alone at the top; places 2 to 10 fill the middle row. */
     private static final int[] RANK_SLOTS = {4, 9, 10, 11, 12, 13, 14, 15, 16, 17};
-    private static final int[] TAB_SLOTS = {20, 22, 24};
+    private static final int[] TAB_SLOTS = {20, 21, 22, 23, 24};
 
     private final Economy economy;
 
@@ -33,8 +33,9 @@ final class LeaderboardMenu extends Menu {
             meta.lore(lines(
                     "⛃ Coins: " + Economy.number(stats.coins()),
                     "⌚ Playtime: " + Economy.formatTime(stats.playtime()),
-                    "⬇ Picked up: " + Economy.number(stats.pickups()),
-                    "⚔ Mob kills: " + Economy.number(stats.kills())));
+                    "✦ Combat: Lv " + Economy.level(stats.combatXp()),
+                    "⚔ Mob kills: " + Economy.number(stats.kills()),
+                    "⛏ Blocks mined: " + Economy.number(stats.blocks())));
             head.setItemMeta(meta);
             inventory.setItem(RANK_SLOTS[rank], head);
         }

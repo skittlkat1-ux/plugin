@@ -52,14 +52,14 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 
 ## Side panel and coin commands
 
-- The panel shows your name, coins, playtime and items picked up.
-- Playtime is the server's total for you. Pickups are counted from this update onwards, excluding items thrown by players.
+- The panel shows your name, coins, playtime, combat level, mob kills and blocks mined.
+- Playtime is the server's total for you. Combat experience and blocks mined are counted from this update.
 - `/coins give <player> <amount>` and `/coins set <player> <amount>` need `summoners.admin`.
 
 ## Leaderboards
 
-- `/leaderboard` (all players): top 10 heads for coins, playtime or mob kills. Hover a head for all three stats.
-- `/lead place <coins|playtime|kills>` (admins): a floating top 10 where you stand, refreshed every 5 seconds.
+- `/leaderboard` (all players): top 10 heads for coins, playtime, mob kills, combat level or blocks mined. Hover a head for all three stats.
+- `/lead place <coins|playtime|kills|combat|blocks>` (admins): a floating top 10 where you stand, refreshed every 5 seconds.
 - `/lead remove` (admins): removes the nearest one within 5 blocks.
 
 ## Mob spawners
@@ -79,6 +79,15 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - **Mined drop** (top row) picks what those blocks give when mined. Right-click it to restore normal drops.
 - Name, colour, bold and sell price apply to the custom drop. Amount applies only to item mode.
 - The custom drop appears with any tool, and not in creative mode. Explosions, pistons and water leave placed blocks alone.
+
+## Boss announcements
+
+In a spawner's editor, turn on **Boss announcement** (top row). Each spawn sends everyone `BOSS SPAWNED <name>`, using the custom mob name if set.
+
+## Combat level and blocks mined
+
+- Killing a mob gives combat XP equal to its maximum health (up to 500). Level 1 needs 100 XP, level 2 300, level 3 600, and so on.
+- Blocks mined excludes creative mode and instantly broken blocks. Blocks you placed yourself do count.
 
 ## Tab list
 
@@ -133,8 +142,9 @@ Run these as an operator in survival unless noted.
 - [ ] Coins survive a restart.
 
 **Panel and coin commands**
-- [ ] The panel shows icons, your name, coins, playtime and pickups.
-- [ ] Picking up a summoned stack raises the count; throwing it and picking it up again does not.
+- [ ] The panel shows icons, your name, coins, playtime, combat level, mob kills and blocks mined.
+- [ ] Killing mobs raises combat XP and announces level-ups.
+- [ ] Mining stone raises Blocks mined; breaking grass or mining in creative does not.
 - [ ] `/coins give <name> 100` adds 100; `/coins set <name> 5` sets 5.
 - [ ] A non-op cannot use `/coins`.
 
@@ -159,3 +169,4 @@ Run these as an operator in survival unless noted.
 **Tab list and max mobs**
 - [ ] Holding Tab shows the header and each player's ping.
 - [ ] Set Max mobs to 3: no more than 3 are alive from one spawner block.
+- [ ] With Boss announcement on, one message appears per spawn; with it off, none.
