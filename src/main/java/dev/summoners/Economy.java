@@ -122,6 +122,27 @@ public final class Economy implements Listener {
         return yaml.getLong("combatxp." + player, 0);
     }
 
+    /** The combat experience killing this mob is worth. */
+    static long combatReward(Mob mob) {
+        Integer custom = mob.getPersistentDataContainer().get(COMBAT_XP_KEY, PersistentDataType.INTEGER);
+        if (custom != null) {
+            return custom;
+        }
+        AttributeInstance health = mob.getAttribute(Attribute.MAX_HEALTH);
+        return health == null ? 1 : Math.clamp(Math.round(health.getValue()), 1, 500);
+    }
+
+    /** Extra experience from armour. Saved with the next regular save. */
+    void addCombatXp(UUID player, long xp) {
+        yaml.set("combatxp." + player, combatXp(player) + xp);
+        unsaved = true;
+    }
+
+    void addMiningXp(UUID player, long xp) {
+        yaml.set("miningxp." + player, miningXp(player) + xp);
+        unsaved = true;
+    }
+
     /** Sets total combat experience, for the admin commands. */
     void setCombatXp(UUID player, long xp) {
         yaml.set("combatxp." + player, Math.max(0, xp));
@@ -293,12 +314,7 @@ public final class Economy implements Listener {
         if (killer == null || !(event.getEntity() instanceof Mob mob)) {
             return;
         }
-        AttributeInstance health = mob.getAttribute(Attribute.MAX_HEALTH);
-        long gained = health == null ? 1 : Math.clamp(Math.round(health.getValue()), 1, 500);
-        Integer custom = mob.getPersistentDataContainer().get(COMBAT_XP_KEY, PersistentDataType.INTEGER);
-        if (custom != null) {
-            gained = custom;
-        }
+        long gained = combatReward(mob);
         long before = combatXp(killer.getUniqueId());
         yaml.set("combatxp." + killer.getUniqueId(), before + gained);
         unsaved = true;

@@ -18,6 +18,10 @@ commands:
     description: Set up boss arenas.
     usage: "/arena <pos1|pos2|create|player|bossspawn|level|cooldown|resave|delete|gui>"
     permission: summoners.admin
+  warp:
+    description: Travel to a warp, or edit warps.
+    usage: "/warp [name|gui]"
+    permission: summoners.warp
   etable:
     description: Enchant items with enchant shards.
     usage: "/etable"
@@ -76,6 +80,9 @@ permissions:
     default: true
   summoners.etable:
     description: Allows using the enchant table.
+    default: true
+  summoners.warp:
+    description: Allows using warps.
     default: true
   summoners.boss:
     description: Allows fighting bosses.

@@ -1,5 +1,6 @@
 package dev.summoners;
 
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.event.entity.EntityShootBowEvent;
@@ -17,6 +18,7 @@ import org.bukkit.block.Container;
 import org.bukkit.block.TileState;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -55,7 +57,7 @@ final class ToolListener implements Listener, Runnable {
     private final SummonersPlugin plugin;
     private final Map<UUID, Long> lastUse = new HashMap<>();
     /** Players whose drill is currently breaking extra blocks, so those do not spread further. */
-    private final Set<UUID> drilling = new HashSet<>();
+    final Set<UUID> drilling = new HashSet<>();
 
     ToolListener(SummonersPlugin plugin) {
         this.plugin = plugin;
@@ -347,8 +349,8 @@ final class ToolListener implements Listener, Runnable {
         if (bow == null || !bow.hasItemMeta() || !(event.getProjectile() instanceof AbstractArrow arrow)) {
             return;
         }
-        String pace = Catalogue.BOW_SPEEDS.get(bow.getItemMeta().getPersistentDataContainer()
-                .getOrDefault(Catalogue.ID_KEY, PersistentDataType.STRING, ""));
+        String id = idOf(bow);
+        String pace = Catalogue.BOW_SPEEDS.get(id);
         float force = event.getForce();
         if (pace == null || force <= 0) {
             return;
@@ -356,9 +358,26 @@ final class ToolListener implements Listener, Runnable {
         float boost = pace.equals("fast") ? 3f : pace.equals("mid") ? 1.6f : 1f;
         float power = Math.min(1f, force * boost);
         arrow.setVelocity(arrow.getVelocity().multiply(power / force));
-        if (power >= 1f) {
-            arrow.setCritical(true);
+        // Time to draw and release at this pace.
+        double seconds = pace.equals("fast") ? 0.5 : pace.equals("mid") ? 0.8 : 1.1;
+        // A full arrow flies at 3 and Power is added on the hit, so both are allowed for here.
+        // Extra Power from the enchant table still adds on top.
+        double builtInPower = 0.5 * Catalogue.BOW_TIERS.get(id) + 0.5;
+        arrow.setDamage(Math.max(0.5, Catalogue.arrowDamage(id, seconds) / 3 - builtInPower));
+        // Critical arrows add a random amount, which would blur the numbers.
+        arrow.setCritical(false);
+    }
+
+    /**
+     * Mobs ignore a second hit for half a second, which would waste most of a fast weapon's swings.
+     * A fully charged swing with a catalogue weapon skips that wait.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onSwing(PrePlayerAttackEntityEvent event) {
+        if (event.getAttacked() instanceof LivingEntity target && !(target instanceof Player)
+                && event.getPlayer().getAttackCooldown() >= 0.9f
+                && idOf(event.getPlayer().getInventory().getItemInMainHand()).startsWith("weapon_")) {
+            target.setNoDamageTicks(0);
         }
-        arrow.setDamage(arrow.getDamage() * (pace.equals("fast") ? 0.75 : pace.equals("slow") ? 1.5 : 1));
     }
 }

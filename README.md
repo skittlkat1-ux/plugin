@@ -144,6 +144,7 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 ## Combat armour styles and weapon speeds
 
 - `/allgear` has 40 combat sets: 10 tank, 10 damage, 10 balanced and 10 speed. Combat armour lists all of them; Speed, Damage and Tank sets list one style each.
+- Weapon damage a second by rarity: Common 5, Uncommon 10, Rare 18, Epic 30, Legendary 52, Mythic 65 (bows). Slow weapons deal more per hit. Raise mob health to match.
 - Attack speed: gauntlets 3.0, daggers 2.6, battlestaffs 2.4, swords 1.6, spears and axes 1.0, hammers 0.8.
 - Bows: Stormbow and Venomstring are fast (lower damage), Frostpiercer is medium, Hunter's Longbow and Dragonheart Bow are slow (higher damage). The draw animation looks the same; faster bows reach full power from a shorter pull.
 - Items taken before an update keep their old stats, so take fresh ones.
@@ -159,6 +160,26 @@ Get them from `/allgear` → Magic items, and right-click to use. They stack, ca
 | Health Token (copper golem spawn egg) | all | 30s |
 
 Using one puts its cooldown on all three.
+
+The **Booster** (slimeball) launches you about 4 blocks up and slightly forwards, for mace and spear attacks. It is used up and has its own 3 second cooldown.
+
+The **Travel Staff** (breeze rod) dashes you 10 blocks where you look, with a 2 second cooldown. It is not used up, and walls stop you.
+
+Players never lose hunger.
+
+## Armour set abilities
+
+All four pieces of a set must be worn. Each piece's description says what its set does, and pieces taken earlier work too (their description is just older).
+
+- Movement moves are used by tapping sneak twice.
+- Coin, XP and bonus-item abilities ignore blocks that players or summoners placed (blocks placed before this update are not remembered).
+- Vein mining stops at 40 extra blocks.
+
+## Warps
+
+- `/warp` opens the list, and `/warp <name>` travels straight there (all players).
+- `/warp gui` (admins) edits warps. **New warp here** uses where you are standing; type its name in chat.
+- In a warp's editor, click an item in your inventory to use it as the icon, and set the name, hex colour and bold. You can also move it or delete it.
 
 ## Levels
 

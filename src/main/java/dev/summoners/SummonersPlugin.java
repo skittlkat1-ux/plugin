@@ -30,6 +30,7 @@ public final class SummonersPlugin extends JavaPlugin {
     public void onEnable() {
         Store loaded = new Store(getDataFolder(), getLogger());
         ArenaStore arenaStore = new ArenaStore(getDataFolder(), getLogger());
+        WarpStore warpStore = new WarpStore(getDataFolder(), getLogger());
         try {
             loaded.load();
             economy = new Economy(getDataFolder(), getLogger());
@@ -39,8 +40,9 @@ public final class SummonersPlugin extends JavaPlugin {
             rankStore = new RankStore(getDataFolder(), getLogger());
             rankStore.load();
             arenaStore.load();
+            warpStore.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml or arenas.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml or warps.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -126,6 +128,9 @@ public final class SummonersPlugin extends JavaPlugin {
         ToolListener tools = new ToolListener(this);
         Bukkit.getPluginManager().registerEvents(tools, this);
         Bukkit.getScheduler().runTaskTimer(this, tools, 10L, 10L);
+        Abilities abilities = new Abilities(this, economy, tools.drilling);
+        Bukkit.getPluginManager().registerEvents(abilities, this);
+        Bukkit.getScheduler().runTaskTimer(this, abilities, 10L, 10L);
         getCommand("allgear").setExecutor((sender, cmd, label, args) -> {
             if (sender instanceof Player player && player.hasPermission(PERMISSION)) {
                 player.openInventory(new AllGearMenu(this).getInventory());
@@ -152,7 +157,9 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs::updateAggression, 5L, 5L);
 
         Bukkit.getPluginManager().registerEvents(new Shards(), this);
-        Bukkit.getPluginManager().registerEvents(new Healing(), this);
+        Bukkit.getPluginManager().registerEvents(new Healing(this), this);
+        Bukkit.getPluginManager().registerEvents(new Hunger(), this);
+        Bukkit.getOnlinePlayers().forEach(Hunger::fill);
         Bukkit.getPluginManager().registerEvents(new EtableMenu.Events(), this);
         getCommand("etable").setExecutor((sender, cmd, label, args) -> {
             if (sender instanceof Player player) {
@@ -162,6 +169,10 @@ public final class SummonersPlugin extends JavaPlugin {
             }
             return true;
         });
+
+        WarpCommand warps = new WarpCommand(this, warpStore);
+        getCommand("warp").setExecutor(warps);
+        getCommand("warp").setTabCompleter(warps);
 
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);

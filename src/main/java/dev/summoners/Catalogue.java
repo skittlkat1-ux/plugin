@@ -45,6 +45,10 @@ final class Catalogue {
     static final List<ArmourSet> COMBAT_SETS = new ArrayList<>();
     /** How quickly each bow reaches full power, "fast", "mid" or "slow", by catalogue id. */
     static final java.util.Map<String, String> BOW_SPEEDS = new java.util.HashMap<>();
+    /** Damage a second for each rarity. Change these to rebalance every weapon. */
+    private static final double[] DPS = {5, 10, 18, 30, 52, 65};
+    /** Rarity of each bow, by catalogue id. */
+    static final java.util.Map<String, Integer> BOW_TIERS = new java.util.HashMap<>();
     static final List<ItemStack> WEAPONS = new ArrayList<>();
     static final List<ItemStack> PICKAXES = new ArrayList<>();
     static final List<ItemStack> DRILLS = new ArrayList<>();
@@ -161,6 +165,7 @@ final class Catalogue {
                 }
                 finish(stack, meta, id, parts[0] + " " + pieceNames[p], parts[1], tier,
                         "+" + (int) defence[p] + " armour", bonus);
+                addSetBonus(stack, Abilities.describe((mining ? "mining_" : "combat_") + slug(parts[0])));
                 pieces.add(stack);
             }
             into.add(new ArmourSet(parts[0], style_, pieces));
@@ -255,33 +260,38 @@ final class Catalogue {
                     default -> "slow";
                 };
                 BOW_SPEEDS.put(id, pace);
-                stats = "Power " + tier + (tier >= 5 ? ", Flame" : "") + switch (pace) {
-                    case "fast" -> ", fast draw, lower damage";
+                BOW_TIERS.put(id, tier);
+                stats = "Power " + tier + (tier >= 5 ? ", Flame" : "") + ", " + (int) DPS[tier - 1] + " damage a second" + switch (pace) {
+                    case "fast" -> ", fast draw";
                     case "mid" -> ", medium draw";
-                    default -> ", slow draw, high damage";
+                    default -> ", slow draw, big hits";
                 };
             } else {
-                double damage;
-                double speed;
-                switch (kind) {
-                    case "Spear" -> { damage = 8 + 1.5 * tier; speed = 1.0; }
-                    case "Hammer" -> { damage = 9 + 2 * tier; speed = 0.8; }
-                    case "Gauntlets" -> { damage = 3 + tier; speed = 3.0; }
-                    case "Dagger" -> { damage = 4 + tier; speed = 2.6; }
-                    case "Axe" -> { damage = 8 + 1.5 * tier; speed = 1.0; }
-                    case "Battlestaff" -> { damage = 4 + tier; speed = 2.4; }
-                    default -> { damage = 6 + 1.5 * tier; speed = 1.6; }
-                }
+                double speed = switch (kind) {
+                    case "Spear", "Axe" -> 1.0;
+                    case "Hammer" -> 0.8;
+                    case "Gauntlets" -> 3.0;
+                    case "Dagger" -> 2.6;
+                    case "Battlestaff" -> 2.4;
+                    default -> 1.6;
+                };
+                // Slow weapons hit much harder, so every type of one rarity does the same damage a second.
+                double damage = Math.round(10 * DPS[tier - 1] / speed) / 10.0;
                 // Players already have 1 damage and 4 attack speed without any item.
                 modifier(meta, Attribute.ATTACK_DAMAGE, id + "_damage", damage - 1, EquipmentSlotGroup.MAINHAND);
                 meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
                         new NamespacedKey("summoners", id + "_speed"), speed - 4,
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-                stats = damage + " damage, " + speed + " attack speed";
+                stats = damage + " damage, " + speed + " attack speed, " + (int) DPS[tier - 1] + " a second";
             }
             finish(stack, meta, id, parts[1], parts[2], tier, kind, stats);
             WEAPONS.add(stack);
         }
+    }
+
+    /** Damage one full-power arrow from this bow should deal. */
+    static double arrowDamage(String id, double drawSeconds) {
+        return DPS[BOW_TIERS.get(id) - 1] * drawSeconds;
     }
 
     private static void picks(List<ItemStack> into, boolean drill, String data) {
@@ -319,6 +329,16 @@ final class Catalogue {
             meta.addAttributeModifier(attribute, new AttributeModifier(new NamespacedKey("summoners", key),
                     amount, AttributeModifier.Operation.ADD_NUMBER, slot));
         }
+    }
+
+    /** Puts the full set bonus in red, straight under the rarity. */
+    private static void addSetBonus(ItemStack stack, String ability) {
+        ItemMeta meta = stack.getItemMeta();
+        List<Component> lore = new ArrayList<>(meta.lore());
+        lore.add(1, Component.text("Full set bonus: " + ability, NamedTextColor.RED)
+                .decoration(TextDecoration.ITALIC, false));
+        meta.lore(lore);
+        stack.setItemMeta(meta);
     }
 
     private static void finish(ItemStack stack, ItemMeta meta, String id, String name, String colour, int tier,
