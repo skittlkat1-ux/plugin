@@ -21,12 +21,15 @@ public final class SummonersPlugin extends JavaPlugin {
     private Economy economy;
     private GearStore gearStore;
     private RankStore rankStore;
+    private ArenaManager arenaManager;
+    private MobSpawning mobSpawning;
     /** What each admin is currently building in /gear. */
     private final Map<UUID, GearDraft> drafts = new HashMap<>();
 
     @Override
     public void onEnable() {
         Store loaded = new Store(getDataFolder(), getLogger());
+        ArenaStore arenaStore = new ArenaStore(getDataFolder(), getLogger());
         try {
             loaded.load();
             economy = new Economy(getDataFolder(), getLogger());
@@ -35,8 +38,9 @@ public final class SummonersPlugin extends JavaPlugin {
             gearStore.load();
             rankStore = new RankStore(getDataFolder(), getLogger());
             rankStore.load();
+            arenaStore.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml or ranks.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml or arenas.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -129,6 +133,23 @@ public final class SummonersPlugin extends JavaPlugin {
             return true;
         });
 
+        arenaManager = new ArenaManager(this, arenaStore, economy, mobs);
+        Bukkit.getPluginManager().registerEvents(arenaManager, this);
+        Bukkit.getScheduler().runTaskTimer(this, arenaManager, 10L, 10L);
+        BossCommand boss = new BossCommand(arenaManager);
+        getCommand("boss").setExecutor(boss);
+        getCommand("boss").setTabCompleter(boss);
+        ArenaCommand arena = new ArenaCommand(this, arenaManager);
+        getCommand("arena").setExecutor(arena);
+        getCommand("arena").setTabCompleter(arena);
+        if (!arenaStore.all().isEmpty()) {
+            // Loaded at startup so that anyone who was inside when the server stopped is found there.
+            arenaManager.world();
+        }
+
+        mobSpawning = mobs;
+        Bukkit.getScheduler().runTaskTimer(this, mobs::updateBars, 5L, 5L);
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
         mobs.trackLoaded();
@@ -139,6 +160,9 @@ public final class SummonersPlugin extends JavaPlugin {
     public void onDisable() {
         if (store == null) {
             return;
+        }
+        if (arenaManager != null) {
+            arenaManager.endAll(null);
         }
         // Without this, open menus would stay clickable with no listener protecting them.
         Bukkit.getOnlinePlayers().forEach(player -> {
@@ -154,6 +178,9 @@ public final class SummonersPlugin extends JavaPlugin {
             }
         });
         engine.shutdown();
+        if (mobSpawning != null) {
+            mobSpawning.removeBars();
+        }
         economy.save();
         store.save();
     }

@@ -24,6 +24,7 @@ final class EditorMenu extends Menu {
     private static final int COLOUR = 16;
     private static final int BOLD = 17;
     private static final int BACK = 22;
+    private static final int BOSS_BAR = 24;
 
     private final SummonerType type;
 
@@ -56,6 +57,9 @@ final class EditorMenu extends Menu {
     }
 
     private void renderMob() {
+        inventory.setItem(BOSS_BAR, icon(type.bossBar ? Material.DRAGON_HEAD : Material.GRAY_DYE,
+                "Boss bar: " + (type.bossBar ? "on" : "off"),
+                "Health bar in the name's colour", "Click to toggle"));
         inventory.setItem(ATTRIBUTES, icon(Material.BLAZE_POWDER, "Attributes",
                 "Damage, size and speed", "Click to edit"));
         inventory.setItem(ORB_XP, icon(Material.EXPERIENCE_BOTTLE,
@@ -157,6 +161,13 @@ final class EditorMenu extends Menu {
                 if (type.spawner || slot == ORB_XP) {
                     plugin.input().ask(player, type,
                             slot == ORB_XP ? ChatInput.Field.ORB_XP : ChatInput.Field.COMBAT_XP);
+                }
+            }
+            case BOSS_BAR -> {
+                if (type.spawner) {
+                    type.bossBar = !type.bossBar;
+                    plugin.store().save();
+                    render();
                 }
             }
             case ATTRIBUTES -> {

@@ -52,6 +52,8 @@ public final class SummonerType {
     /** Size and speed as multiples of normal, or 0 for normal. */
     double size;
     double speed;
+    /** True to show a health bar at the top of the screen to nearby players. */
+    boolean bossBar;
     /** What the mob can drop. */
     final List<Loot> loot = new ArrayList<>();
 

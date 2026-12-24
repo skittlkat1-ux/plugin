@@ -1,8 +1,11 @@
 package dev.summoners;
 
+import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.util.HSVLike;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -12,6 +15,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -24,8 +28,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -38,6 +45,9 @@ public final class MobSpawning implements Listener {
     /** Which placed spawner a mob came from. */
     private final NamespacedKey sourceKey;
     private final Set<Mob> alive = new HashSet<>();
+    /** How close a player must be to see a mob's boss bar. */
+    private static final double BAR_RANGE = 64;
+    private final Map<Mob, BossBar> bars = new HashMap<>();
 
     MobSpawning(SummonersPlugin plugin, Store store) {
         this.store = store;
@@ -56,17 +66,8 @@ public final class MobSpawning implements Listener {
         for (long i = 0; i < Math.min(type.amount, type.maxMobs - existing); i++) {
             // No random extras, which would add riders and random equipment.
             Mob spawned = block.getWorld().spawn(target, mobClass, false, mob -> {
-                PersistentDataContainer data = mob.getPersistentDataContainer();
-                data.set(typeKey, PersistentDataType.STRING, type.id.toString());
-                data.set(sourceKey, PersistentDataType.STRING, source);
-                mob.setCanPickupItems(false);
-                equip(mob, type);
-                setHealth(mob, type.health);
-                setAttributes(mob, type);
-                if (type.isStyled()) {
-                    mob.customName(type.mobName());
-                    mob.setCustomNameVisible(true);
-                }
+                mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
+                prepare(mob, type);
             });
             if (spawned.isValid()) {
                 alive.add(spawned);
@@ -76,6 +77,106 @@ public final class MobSpawning implements Listener {
                     announced = true;
                 }
             }
+        }
+    }
+
+    /** One mob of a spawner type for an arena. It never despawns while the player is away from it. */
+    Mob spawnBoss(Location target, SummonerType type) {
+        Class<? extends Mob> mobClass = type.mob.getEntityClass().asSubclass(Mob.class);
+        Mob boss = target.getWorld().spawn(target, mobClass, false, mob -> {
+            prepare(mob, type);
+            mob.setRemoveWhenFarAway(false);
+        });
+        if (boss.isValid()) {
+            alive.add(boss);
+        }
+        return boss;
+    }
+
+    /** Shows, updates and removes boss bars. Run a few times a second. */
+    void updateBars() {
+        for (Mob mob : alive) {
+            SummonerType type = mob.isValid() && !mob.isDead() ? typeOf(mob) : null;
+            if (type != null && type.bossBar) {
+                bars.computeIfAbsent(mob, m -> BossBar.bossBar(Component.empty(), 1,
+                        BossBar.Color.WHITE, BossBar.Overlay.PROGRESS));
+            }
+        }
+        for (Iterator<Map.Entry<Mob, BossBar>> it = bars.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Mob, BossBar> entry = it.next();
+            Mob mob = entry.getKey();
+            BossBar bar = entry.getValue();
+            SummonerType type = mob.isValid() && !mob.isDead() ? typeOf(mob) : null;
+            if (type == null || !type.bossBar) {
+                hide(bar);
+                it.remove();
+                continue;
+            }
+            Component name = type.mobName();
+            bar.name(name != null ? name : Component.translatable(type.mob.translationKey()));
+            bar.color(barColour(type.colour));
+            AttributeInstance max = mob.getAttribute(Attribute.MAX_HEALTH);
+            double full = max == null ? mob.getHealth() : max.getValue();
+            bar.progress((float) Math.clamp(mob.getHealth() / Math.max(1, full), 0, 1));
+            // Showing or hiding a bar twice does nothing, so there is no list of viewers to keep.
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (player.getWorld() == mob.getWorld()
+                        && player.getLocation().distanceSquared(mob.getLocation()) <= BAR_RANGE * BAR_RANGE) {
+                    player.showBossBar(bar);
+                } else {
+                    player.hideBossBar(bar);
+                }
+            }
+        }
+    }
+
+    private static void hide(BossBar bar) {
+        Bukkit.getOnlinePlayers().forEach(player -> player.hideBossBar(bar));
+    }
+
+    void removeBars() {
+        bars.values().forEach(MobSpawning::hide);
+        bars.clear();
+    }
+
+    /** Bars only come in seven colours, so take the closest one by hue. */
+    private static BossBar.Color barColour(String hex) {
+        if (hex == null) {
+            return BossBar.Color.WHITE;
+        }
+        TextColor colour = TextColor.fromHexString(hex);
+        if (colour == null) {
+            return BossBar.Color.WHITE;
+        }
+        HSVLike hsv = colour.asHSV();
+        if (hsv.s() < 0.25f || hsv.v() < 0.2f) {
+            return BossBar.Color.WHITE;
+        }
+        float degrees = hsv.h() * 360;
+        if (degrees < 30 || degrees >= 345) {
+            return BossBar.Color.RED;
+        }
+        if (degrees < 75) {
+            return BossBar.Color.YELLOW;
+        }
+        if (degrees < 165) {
+            return BossBar.Color.GREEN;
+        }
+        if (degrees < 255) {
+            return BossBar.Color.BLUE;
+        }
+        return degrees < 295 ? BossBar.Color.PURPLE : BossBar.Color.PINK;
+    }
+
+    private void prepare(Mob mob, SummonerType type) {
+        mob.getPersistentDataContainer().set(typeKey, PersistentDataType.STRING, type.id.toString());
+        mob.setCanPickupItems(false);
+        equip(mob, type);
+        setHealth(mob, type.health);
+        setAttributes(mob, type);
+        if (type.isStyled()) {
+            mob.customName(type.mobName());
+            mob.setCustomNameVisible(true);
         }
     }
 

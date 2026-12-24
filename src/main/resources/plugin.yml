@@ -10,6 +10,14 @@ commands:
     usage: "/summoner <create|give|delete|gui>"
     permission: summoners.admin
 
+  boss:
+    description: Fight a boss in your own arena.
+    usage: "/boss <name|leave>"
+    permission: summoners.boss
+  arena:
+    description: Set up boss arenas.
+    usage: "/arena <pos1|pos2|create|player|bossspawn|level|cooldown|resave|delete|gui>"
+    permission: summoners.admin
   allgear:
     description: Browse the equipment catalogue.
     usage: "/allgear"
@@ -61,6 +69,9 @@ permissions:
     default: true
   summoners.sell:
     description: Allows selling items.
+    default: true
+  summoners.boss:
+    description: Allows fighting bosses.
     default: true
   summoners.admin:
     description: Allows all Summoners commands and the editor.

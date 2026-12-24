@@ -134,6 +134,21 @@ Mining a block placed by a summoner puts the drop straight into your inventory; 
 
 In a spawner's editor, click **Attributes** to set attack damage (2 is one heart), size and speed (1 is normal). Damage affects melee only, not arrows or explosions. Changes apply to newly spawned mobs.
 
+## Boss bar
+
+In a spawner's editor, click **Boss bar** to toggle it. Players within 64 blocks see the mob's name and health, including in arenas. The name uses your exact colour; the bar itself only comes in pink, blue, red, green, yellow, purple and white, so the closest is used.
+
+## Boss arenas
+
+1. `/spawners create firegolem`, then set the mob, health, attributes, gear and drops in `/spawners gui`. No block needs placing.
+2. Build the arena in your normal world.
+3. Look at the lowest floor corner and run `/arena pos1`. Fly above the opposite corner and run `/arena pos2`.
+4. `/arena create firegolem` (or `/arena create <name> <spawner>` if the names differ).
+5. Stand where the player should appear and run `/arena player firegolem`; stand where the boss should appear and run `/arena bossspawn firegolem`.
+6. Set limits with `/arena level firegolem 5` and `/arena cooldown firegolem 300` (seconds), or use `/arena gui`.
+
+Players use `/boss firegolem`, `/boss leave` and `/boss` (list). Each fight pastes its own copy of the arena in a separate empty world, 1000 blocks from any other. Fighting is solo, inventory is kept on death, drops go straight to the winner, and the cooldown starts when the fight starts. After changing the build, run `/arena resave firegolem`. The largest area is 128 x 64 x 128.
+
 ## Tab list
 
 Holding Tab shows a header with the player count, each player's ping in ms (green, yellow or red) and your own ping below.
