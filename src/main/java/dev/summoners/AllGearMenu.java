@@ -12,11 +12,11 @@ import java.util.List;
 final class AllGearMenu extends Menu {
 
     private static final int PER_PAGE = 45;
-    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 14, 15, 16};
+    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
     private static final String[] TITLES = {"Mining armour", "Combat armour", "Weapons", "Pickaxes", "Drills",
-            "Mining tools"};
+            "Mining tools", "Enchant shards"};
     private static final Material[] ICONS = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE,
-            Material.NETHERITE_SWORD, Material.NETHERITE_PICKAXE, Material.PISTON, Material.LANTERN};
+            Material.NETHERITE_SWORD, Material.NETHERITE_PICKAXE, Material.PISTON, Material.LANTERN, Material.AMETHYST_SHARD};
 
     /** -1 for the category list. */
     private final int category;
@@ -87,6 +87,7 @@ final class AllGearMenu extends Menu {
             case 2 -> Catalogue.WEAPONS;
             case 3 -> Catalogue.PICKAXES;
             case 4 -> Catalogue.DRILLS;
+            case 6 -> java.util.stream.IntStream.rangeClosed(1, Shards.TIERS).mapToObj(Shards::create).toList();
             default -> Catalogue.TOOLS;
         };
     }

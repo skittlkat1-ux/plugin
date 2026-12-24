@@ -34,7 +34,11 @@ public final class MenuListener implements Listener {
         if (menu.adminOnly() && !player.hasPermission(SummonersPlugin.PERMISSION)) {
             return;
         }
-        if (own) {
+        if (own && menu instanceof EtableMenu table) {
+            if (event.isLeftClick() || event.isRightClick()) {
+                table.put(player, event.getSlot());
+            }
+        } else if (own) {
             ItemStack current = event.getCurrentItem();
             if ((event.isShiftClick() || menu.takesInventoryClicks() && (event.isLeftClick() || event.isRightClick()))
                     && current != null && !current.isEmpty()) {

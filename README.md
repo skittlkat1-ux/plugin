@@ -134,6 +134,13 @@ Mining a block placed by a summoner puts the drop straight into your inventory; 
 
 In a spawner's editor, click **Attributes** to set attack damage (2 is one heart), size and speed (1 is normal). Damage affects melee only, not arrows or explosions. Changes apply to newly spawned mobs.
 
+## Enchant table and shards
+
+- `/etable` (all players): click an item in your inventory to put it in, choose a shard tier with the bookshelf, then click an enchantment. It uses one shard.
+- A tier 1 to 5 shard gives level 1 to 5, even above the usual maximum. Single-level enchantments such as Mending stay at 1, and Lure stops at 3.
+- Clashing enchantments, such as Sharpness and Smite, cannot be combined.
+- Get shards from `/allgear` → Enchant shards. They can also be added to a spawner's drops.
+
 ## Levels
 
 - **Combat** XP comes from killing mobs. Gear and boss requirements use this level.

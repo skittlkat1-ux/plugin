@@ -151,6 +151,17 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs::updateBars, 5L, 5L);
         Bukkit.getScheduler().runTaskTimer(this, mobs::updateAggression, 5L, 5L);
 
+        Bukkit.getPluginManager().registerEvents(new Shards(), this);
+        Bukkit.getPluginManager().registerEvents(new EtableMenu.Events(), this);
+        getCommand("etable").setExecutor((sender, cmd, label, args) -> {
+            if (sender instanceof Player player) {
+                player.openInventory(new EtableMenu(this, player).getInventory());
+            } else {
+                sender.sendMessage("Only players can use this command.");
+            }
+            return true;
+        });
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
         mobs.trackLoaded();
@@ -170,6 +181,10 @@ public final class SummonersPlugin extends JavaPlugin {
             // Listeners no longer run while disabling, so hand back items in an open sell menu here.
             if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof SellMenu sell) {
                 sell.returnItems(player, false);
+                player.closeInventory();
+            }
+            if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof EtableMenu table) {
+                table.returnItem(player, false);
                 player.closeInventory();
             }
             economy.hide(player);

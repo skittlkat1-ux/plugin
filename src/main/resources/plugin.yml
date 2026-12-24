@@ -18,6 +18,10 @@ commands:
     description: Set up boss arenas.
     usage: "/arena <pos1|pos2|create|player|bossspawn|level|cooldown|resave|delete|gui>"
     permission: summoners.admin
+  etable:
+    description: Enchant items with enchant shards.
+    usage: "/etable"
+    permission: summoners.etable
   allgear:
     description: Browse the equipment catalogue.
     usage: "/allgear"
@@ -69,6 +73,9 @@ permissions:
     default: true
   summoners.sell:
     description: Allows selling items.
+    default: true
+  summoners.etable:
+    description: Allows using the enchant table.
     default: true
   summoners.boss:
     description: Allows fighting bosses.
