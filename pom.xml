@@ -11,7 +11,7 @@
 
     <properties>
         <!-- To target another server version, change these three lines (see README). -->
-        <paper.dependency>[26.3.build.0-alpha,26.4.build.0-alpha)</paper.dependency>
+        <paper.dependency>26.3.build.273-stable</paper.dependency>
         <paper.api.version>26.3</paper.api.version>
         <maven.compiler.release>25</maven.compiler.release>
 
