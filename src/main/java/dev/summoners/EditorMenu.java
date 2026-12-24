@@ -25,6 +25,7 @@ final class EditorMenu extends Menu {
     private static final int BOLD = 17;
     private static final int BACK = 22;
     private static final int BOSS_BAR = 24;
+    private static final int AGGRESSIVE = 26;
 
     private final SummonerType type;
 
@@ -57,6 +58,9 @@ final class EditorMenu extends Menu {
     }
 
     private void renderMob() {
+        inventory.setItem(AGGRESSIVE, icon(type.aggressive ? Material.IRON_AXE : Material.GRAY_DYE,
+                "Aggressive: " + (type.aggressive ? "on" : "off"),
+                "Chases and attacks players", "Click to toggle"));
         inventory.setItem(BOSS_BAR, icon(type.bossBar ? Material.DRAGON_HEAD : Material.GRAY_DYE,
                 "Boss bar: " + (type.bossBar ? "on" : "off"),
                 "Health bar in the name's colour", "Click to toggle"));
@@ -166,6 +170,13 @@ final class EditorMenu extends Menu {
             case BOSS_BAR -> {
                 if (type.spawner) {
                     type.bossBar = !type.bossBar;
+                    plugin.store().save();
+                    render();
+                }
+            }
+            case AGGRESSIVE -> {
+                if (type.spawner) {
+                    type.aggressive = !type.aggressive;
                     plugin.store().save();
                     render();
                 }

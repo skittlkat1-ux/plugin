@@ -52,13 +52,13 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 
 ## Side panel and coin commands
 
-- The panel shows your name, coins, playtime, combat level, mob kills and blocks mined.
+- The panel shows your name, coins, playtime, overall, combat and mining levels, mob kills and blocks mined.
 - Playtime is the server's total for you. Combat experience and blocks mined are counted from this update.
 - `/coins give <player> <amount>` and `/coins set <player> <amount>` need `summoners.admin`.
 
 ## Leaderboards
 
-- `/leaderboard` (all players): top 10 heads for coins, playtime, mob kills, combat level or blocks mined. Hover a head for all three stats.
+- `/leaderboard` (all players): top 10 heads for coins, playtime, mob kills, combat, mining or overall level, or blocks mined. Hover a head for all stats.
 - `/lead place <coins|playtime|kills|combat|blocks>` (admins): a floating top 10 where you stand, refreshed every 5 seconds.
 - `/lead remove` (admins): removes the nearest one within 5 blocks.
 
@@ -107,8 +107,8 @@ In a summoner's editor (top row), set **XP when mined** (block mode) or **XP per
 
 ## Level commands
 
-- `/level <player> <level>` (admins) sets a combat level (0-1000).
-- `/levelxp <player> <amount>` (admins) adds combat XP.
+- `/level <player> <combat|mining|overall> <level>` (admins) sets a level (0-1000).
+- `/levelxp <player> <combat|mining> <amount>` (admins) adds XP.
 
 ## Mining placed blocks
 
@@ -133,6 +133,20 @@ Mining a block placed by a summoner puts the drop straight into your inventory; 
 ## Mob attributes
 
 In a spawner's editor, click **Attributes** to set attack damage (2 is one heart), size and speed (1 is normal). Damage affects melee only, not arrows or explosions. Changes apply to newly spawned mobs.
+
+## Levels
+
+- **Combat** XP comes from killing mobs. Gear and boss requirements use this level.
+- **Mining** XP is 1 per block and 5 per ore, outside creative.
+- **Overall** is the average of the two, rounded down, and is shown in the tab list.
+- `/level <player> <combat|mining|overall> <level>` (overall sets both)
+- `/levelxp <player> <combat|mining> <amount>`
+
+## Aggressive mobs
+
+In a spawner's editor, click **Aggressive** to toggle it. The mob goes after the nearest survival or adventure player within 24 blocks, including harmless mobs such as cows. It hits for the attack damage set in Attributes, or 1 heart if the mob has none.
+
+The tab list shows each player's combat level before their ping.
 
 ## Boss bar
 
@@ -202,7 +216,7 @@ Run these as an operator in survival unless noted.
 - [ ] Coins survive a restart.
 
 **Panel and coin commands**
-- [ ] The panel shows icons, your name, coins, playtime, combat level, mob kills and blocks mined.
+- [ ] The panel shows icons, your name, coins, playtime, overall, combat and mining levels, mob kills and blocks mined.
 - [ ] Killing mobs raises combat XP and announces level-ups.
 - [ ] Mining stone raises Blocks mined; breaking grass or mining in creative does not.
 - [ ] `/coins give <name> 100` adds 100; `/coins set <name> 5` sets 5.
@@ -239,7 +253,7 @@ Run these as an operator in survival unless noted.
 - [ ] A taken item appears in `/gear saved` and is still there after a restart.
 
 **Levels and mining**
-- [ ] `/level <name> 5` shows level 5 on the panel; `/levelxp <name> 100` adds XP.
+- [ ] `/level <name> combat 5` shows level 5 on the panel; `/levelxp <name> combat 100` adds XP.
 - [ ] Mining a summoner's block puts it in your inventory; with a full inventory it drops.
 
 **Ranks**

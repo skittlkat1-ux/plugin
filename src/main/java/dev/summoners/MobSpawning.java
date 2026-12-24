@@ -7,12 +7,14 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.util.HSVLike;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -48,6 +50,10 @@ public final class MobSpawning implements Listener {
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
+    /** How far an aggressive mob looks for a player. */
+    private static final double SIGHT = 24;
+    /** When each aggressive mob may next hit, in server ticks. */
+    private final Map<Mob, Integer> nextHit = new HashMap<>();
 
     MobSpawning(SummonersPlugin plugin, Store store) {
         this.store = store;
@@ -91,6 +97,54 @@ public final class MobSpawning implements Listener {
             alive.add(boss);
         }
         return boss;
+    }
+
+    /** Sends aggressive mobs after the nearest player. Run a few times a second. */
+    void updateAggression() {
+        nextHit.keySet().removeIf(mob -> !mob.isValid() || mob.isDead());
+        for (Mob mob : alive) {
+            SummonerType type = mob.isValid() && !mob.isDead() ? typeOf(mob) : null;
+            if (type == null || !type.aggressive) {
+                continue;
+            }
+            Player target = nearestPlayer(mob);
+            if (target == null) {
+                continue;
+            }
+            mob.setTarget(target);
+            // Hostile mobs attack by themselves once they have a target. Others have to be walked over.
+            if (mob instanceof Enemy) {
+                continue;
+            }
+            mob.getPathfinder().moveTo(target, 1.2);
+            double reach = mob.getWidth() / 2 + 1.5;
+            if (mob.getLocation().distanceSquared(target.getLocation()) <= reach * reach
+                    && Bukkit.getCurrentTick() >= nextHit.getOrDefault(mob, 0) && mob.hasLineOfSight(target)) {
+                AttributeInstance attack = mob.getAttribute(Attribute.ATTACK_DAMAGE);
+                double damage = type.damage > 0 ? type.damage : attack != null ? attack.getValue() : 2;
+                mob.swingMainHand();
+                target.damage(damage, mob);
+                nextHit.put(mob, Bukkit.getCurrentTick() + 20);
+            }
+        }
+    }
+
+    /** The closest player who can be hurt, or null if none is in sight range. */
+    private static Player nearestPlayer(Mob mob) {
+        Player nearest = null;
+        double best = SIGHT * SIGHT;
+        for (Player player : mob.getWorld().getPlayers()) {
+            if (player.isDead() || player.getGameMode() != GameMode.SURVIVAL
+                    && player.getGameMode() != GameMode.ADVENTURE) {
+                continue;
+            }
+            double distance = player.getLocation().distanceSquared(mob.getLocation());
+            if (distance <= best) {
+                best = distance;
+                nearest = player;
+            }
+        }
+        return nearest;
     }
 
     /** Shows, updates and removes boss bars. Run a few times a second. */

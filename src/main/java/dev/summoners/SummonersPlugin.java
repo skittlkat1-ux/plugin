@@ -92,7 +92,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         Bukkit.getScheduler().runTaskTimer(this, holograms::updateAll, 20L, 100L);
 
-        Bukkit.getScheduler().runTaskTimer(this, new TabList(rankStore), 1L, 20L);
+        Bukkit.getScheduler().runTaskTimer(this, new TabList(rankStore, economy), 1L, 20L);
         RankDisplay rankDisplay = new RankDisplay(rankStore);
         Bukkit.getPluginManager().registerEvents(rankDisplay, this);
         Bukkit.getScheduler().runTaskTimer(this, rankDisplay, 5L, 20L);
@@ -149,6 +149,7 @@ public final class SummonersPlugin extends JavaPlugin {
 
         mobSpawning = mobs;
         Bukkit.getScheduler().runTaskTimer(this, mobs::updateBars, 5L, 5L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs::updateAggression, 5L, 5L);
 
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);

@@ -7,6 +7,7 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
@@ -63,7 +64,11 @@ public final class Economy implements Listener {
 
     /** Everything shown about one player. Playtime is in ticks. */
     record Stats(UUID id, String name, long coins, long playtime, long kills,
-                 long combatXp, long blocks) {
+                 long combatXp, long miningXp, long blocks) {
+        /** The average of the combat and mining levels, rounded down. */
+        long overall() {
+            return (level(combatXp) + level(miningXp)) / 2;
+        }
     }
 
     /** Remembers a player's name and playtime so they can be ranked while offline. */
@@ -96,7 +101,7 @@ public final class Economy implements Listener {
                 .map(UUID::fromString)
                 .map(id -> new Stats(id, yaml.getString("names." + id), balance(id),
                         yaml.getLong("playtime." + id),
-                        yaml.getLong("kills." + id), combatXp(id), blocksMined(id)))
+                        yaml.getLong("kills." + id), combatXp(id), miningXp(id), blocksMined(id)))
                 .sorted(Comparator.comparingLong(category.value).reversed()
                         .thenComparing(Stats::name))
                 .limit(10)
@@ -120,6 +125,26 @@ public final class Economy implements Listener {
     /** Sets total combat experience, for the admin commands. */
     void setCombatXp(UUID player, long xp) {
         yaml.set("combatxp." + player, Math.max(0, xp));
+        unsaved = true;
+        save();
+        Player online = Bukkit.getPlayer(player);
+        if (online != null) {
+            update(online);
+        }
+    }
+
+    /** Players from before mining levels start with one XP for each block they had mined. */
+    long miningXp(UUID player) {
+        return yaml.contains("miningxp." + player) ? yaml.getLong("miningxp." + player) : blocksMined(player);
+    }
+
+    long overallLevel(UUID player) {
+        return (level(combatXp(player)) + level(miningXp(player))) / 2;
+    }
+
+    /** Sets total mining experience, for the admin commands. */
+    void setMiningXp(UUID player, long xp) {
+        yaml.set("miningxp." + player, Math.max(0, xp));
         unsaved = true;
         save();
         Player online = Bukkit.getPlayer(player);
@@ -189,21 +214,31 @@ public final class Economy implements Listener {
                 .decorate(TextDecoration.STRIKETHROUGH);
         long xp = combatXp(player.getUniqueId());
         long level = level(xp);
-        line(objective, 10, divider);
-        line(objective, 9, entry("☻", NamedTextColor.AQUA, "", player.getName()));
-        line(objective, 8, Component.empty());
-        line(objective, 7, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
-        line(objective, 6, entry("⌚", NamedTextColor.GREEN, "Playtime: ",
+        long mining = miningXp(player.getUniqueId());
+        line(objective, 13, divider);
+        line(objective, 12, entry("☻", NamedTextColor.AQUA, "", player.getName()));
+        line(objective, 11, Component.empty());
+        line(objective, 10, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
+        line(objective, 9, entry("⌚", NamedTextColor.GREEN, "Playtime: ",
                 formatTime(player.getStatistic(Statistic.PLAY_ONE_MINUTE))));
-        line(objective, 5, entry("✦", NamedTextColor.LIGHT_PURPLE, "Combat: ", "Lv " + level));
+        line(objective, 8, entry("★", NamedTextColor.GOLD, "Overall: ",
+                "Lv " + overallLevel(player.getUniqueId())));
+        line(objective, 7, entry("✦", NamedTextColor.LIGHT_PURPLE, "Combat: ", "Lv " + level));
         // Progress through the current level.
-        line(objective, 4, entry("  ", NamedTextColor.GRAY, "XP: ",
-                number(xp - xpForLevel(level)) + " / " + number(xpForLevel(level + 1) - xpForLevel(level))));
+        line(objective, 6, entry("  ", NamedTextColor.GRAY, "XP: ", progress(xp)));
+        line(objective, 5, entry("⛏", NamedTextColor.AQUA, "Mining: ", "Lv " + level(mining)));
+        line(objective, 4, entry("  ", NamedTextColor.GRAY, "XP: ", progress(mining)));
         line(objective, 3, entry("⚔", NamedTextColor.RED, "Mob kills: ",
                 number(player.getStatistic(Statistic.MOB_KILLS))));
-        line(objective, 2, entry("⛏", NamedTextColor.AQUA, "Blocks mined: ",
+        line(objective, 2, entry("▣", NamedTextColor.GRAY, "Blocks mined: ",
                 number(blocksMined(player.getUniqueId()))));
         line(objective, 1, divider);
+    }
+
+    /** How far through the current level this much experience is. */
+    private static String progress(long xp) {
+        long level = level(xp);
+        return number(xp - xpForLevel(level)) + " / " + number(xpForLevel(level + 1) - xpForLevel(level));
     }
 
     private static Component entry(String icon, TextColor colour, String label, String value) {
@@ -279,8 +314,19 @@ public final class Economy implements Listener {
     public void onMine(BlockBreakEvent event) {
         Player player = event.getPlayer();
         if (player.getGameMode() != GameMode.CREATIVE && event.getBlock().getType().getHardness() > 0) {
-            yaml.set("blocks." + player.getUniqueId(), blocksMined(player.getUniqueId()) + 1);
+            UUID id = player.getUniqueId();
+            // Read before the block count goes up, as that count is the starting value.
+            long before = miningXp(id);
+            Material type = event.getBlock().getType();
+            // Ores are worth five times as much as other blocks.
+            long gained = type.name().endsWith("_ORE") || type == Material.ANCIENT_DEBRIS ? 5 : 1;
+            yaml.set("miningxp." + id, before + gained);
+            yaml.set("blocks." + id, blocksMined(id) + 1);
             unsaved = true;
+            if (level(before + gained) > level(before)) {
+                player.sendMessage(Component.text("Mining level up! You are now level "
+                        + level(before + gained) + ".", NamedTextColor.AQUA));
+            }
         }
     }
 }

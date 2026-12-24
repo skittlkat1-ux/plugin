@@ -54,6 +54,8 @@ public final class SummonerType {
     double speed;
     /** True to show a health bar at the top of the screen to nearby players. */
     boolean bossBar;
+    /** True to make the mob chase and hit players, even if it is normally harmless. */
+    boolean aggressive;
     /** What the mob can drop. */
     final List<Loot> loot = new ArrayList<>();
 

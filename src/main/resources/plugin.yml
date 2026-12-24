@@ -31,12 +31,12 @@ commands:
     usage: "/rank <player> <rank|none>"
     permission: summoners.admin
   level:
-    description: Set a player's combat level.
-    usage: "/level <player> <level>"
+    description: Set a player's levels.
+    usage: "/level <player> <combat|mining|overall> <level>"
     permission: summoners.admin
   levelxp:
-    description: Give a player combat XP.
-    usage: "/levelxp <player> <amount>"
+    description: Give a player combat or mining XP.
+    usage: "/levelxp <player> <combat|mining> <amount>"
     permission: summoners.admin
   gear:
     description: Create custom items.
@@ -52,7 +52,7 @@ commands:
     permission: summoners.leaderboard
   lead:
     description: Place or remove floating leaderboards.
-    usage: "/lead <place <coins|playtime|kills|combat|blocks>|remove>"
+    usage: "/lead <place <coins|playtime|kills|combat|mining|overall|blocks>|remove>"
     permission: summoners.admin
   coins:
     description: Give or set a player's coins.

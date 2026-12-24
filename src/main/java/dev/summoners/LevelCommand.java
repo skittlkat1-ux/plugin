@@ -12,8 +12,9 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
-/** /level <player> <level> sets a combat level; /levelxp <player> <amount> adds combat XP. */
+/** /level sets a combat, mining or overall level; /levelxp adds combat or mining XP. */
 final class LevelCommand implements TabExecutor {
 
     private static final long MAX_LEVEL = 1000;
@@ -32,8 +33,10 @@ final class LevelCommand implements TabExecutor {
             error(sender, "You do not have permission to do that.");
             return true;
         }
-        if (args.length != 2) {
-            error(sender, setLevel ? "Usage: /level <player> <level>" : "Usage: /levelxp <player> <amount>");
+        String kind = args.length == 3 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (!kinds(setLevel).contains(kind)) {
+            error(sender, setLevel ? "Usage: /level <player> <combat|mining|overall> <level>"
+                    : "Usage: /levelxp <player> <combat|mining> <amount>");
             return true;
         }
         Player online = Bukkit.getPlayerExact(args[0]);
@@ -46,7 +49,7 @@ final class LevelCommand implements TabExecutor {
         long max = setLevel ? MAX_LEVEL : MAX_XP_GIVEN;
         long value;
         try {
-            value = Long.parseLong(args[1]);
+            value = Long.parseLong(args[2]);
         } catch (NumberFormatException e) {
             value = -1;
         }
@@ -54,24 +57,34 @@ final class LevelCommand implements TabExecutor {
             error(sender, "Enter a whole number from " + min + " to " + max + ".");
             return true;
         }
-        economy.setCombatXp(target.getUniqueId(), setLevel
-                ? Economy.xpForLevel(value)
-                : economy.combatXp(target.getUniqueId()) + value);
-        long xp = economy.combatXp(target.getUniqueId());
-        sender.sendMessage(Component.text(args[0] + " is now combat level " + Economy.level(xp)
-                + " with " + Economy.number(xp) + " XP in total.", NamedTextColor.GREEN));
+        UUID id = target.getUniqueId();
+        // Overall is the average of the other two, so setting it sets both.
+        if (!kind.equals("mining")) {
+            economy.setCombatXp(id, setLevel ? Economy.xpForLevel(value) : economy.combatXp(id) + value);
+        }
+        if (!kind.equals("combat")) {
+            economy.setMiningXp(id, setLevel ? Economy.xpForLevel(value) : economy.miningXp(id) + value);
+        }
+        sender.sendMessage(Component.text(args[0] + " is now combat level " + Economy.level(economy.combatXp(id))
+                + ", mining level " + Economy.level(economy.miningXp(id))
+                + " and overall level " + economy.overallLevel(id) + ".", NamedTextColor.GREEN));
         return true;
+    }
+
+    private static List<String> kinds(boolean setLevel) {
+        return setLevel ? List.of("combat", "mining", "overall") : List.of("combat", "mining");
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission(SummonersPlugin.PERMISSION) || args.length != 1) {
+        if (!sender.hasPermission(SummonersPlugin.PERMISSION) || args.length < 1 || args.length > 2) {
             return List.of();
         }
-        String typed = args[0].toLowerCase(Locale.ROOT);
-        return Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName)
-                .filter(name -> name.toLowerCase(Locale.ROOT).startsWith(typed))
-                .toList();
+        List<String> options = args.length == 1
+                ? Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName).toList()
+                : kinds(command.getName().equals("level"));
+        String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
+        return options.stream().filter(o -> o.toLowerCase(Locale.ROOT).startsWith(typed)).toList();
     }
 
     private static void error(CommandSender sender, String text) {

@@ -11,8 +11,11 @@ final class TabList implements Runnable {
 
     private final RankStore ranks;
 
-    TabList(RankStore ranks) {
+    private final Economy economy;
+
+    TabList(RankStore ranks, Economy economy) {
         this.ranks = ranks;
+        this.economy = economy;
     }
 
     @Override
@@ -43,6 +46,8 @@ final class TabList implements Runnable {
             player.playerListName(Component.text("☻ ", NamedTextColor.AQUA)
                     .append(rank == null ? Component.empty() : rank.prefix())
                     .append(Component.text(player.getName() + "  ", NamedTextColor.WHITE))
+                    .append(Component.text("Lv " + economy.overallLevel(player.getUniqueId()) + "  ",
+                            NamedTextColor.LIGHT_PURPLE))
                     .append(ping(player.getPing())));
         }
     }

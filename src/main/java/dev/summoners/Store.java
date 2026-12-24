@@ -137,6 +137,7 @@ public final class Store {
                 type.size = s.getDouble("size", 0);
                 type.speed = s.getDouble("speed", 0);
                 type.bossBar = s.getBoolean("boss-bar");
+                type.aggressive = s.getBoolean("aggressive");
                 ConfigurationSection equipment = s.getConfigurationSection("equipment");
                 if (equipment != null) {
                     for (String slot : equipment.getKeys(false)) {
@@ -220,6 +221,7 @@ public final class Store {
             s.set("size", type.size);
             s.set("speed", type.speed);
             s.set("boss-bar", type.bossBar);
+            s.set("aggressive", type.aggressive);
             type.equipment.forEach((slot, item) -> s.set("equipment." + slot.name(),
                     Base64.getEncoder().encodeToString(item.serializeAsBytes())));
             s.set("place-block", type.placeBlock);

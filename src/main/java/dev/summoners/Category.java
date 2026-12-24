@@ -11,6 +11,10 @@ enum Category {
     PLAYTIME("Playtime", Material.CLOCK, Economy.Stats::playtime),
     KILLS("Mob Kills", Material.IRON_SWORD, Economy.Stats::kills),
     COMBAT("Combat Level", Material.DIAMOND_SWORD, Economy.Stats::combatXp),
+    MINING("Mining Level", Material.DIAMOND_PICKAXE, Economy.Stats::miningXp),
+    /** Ranked by both levels added together, which separates players with the same rounded average. */
+    OVERALL("Overall Level", Material.NETHER_STAR,
+            stats -> Economy.level(stats.combatXp()) + Economy.level(stats.miningXp())),
     BLOCKS("Blocks Mined", Material.IRON_PICKAXE, Economy.Stats::blocks);
 
     final String title;
@@ -30,6 +34,12 @@ enum Category {
     String format(Economy.Stats stats) {
         if (this == COMBAT) {
             return "Lv " + Economy.level(stats.combatXp());
+        }
+        if (this == MINING) {
+            return "Lv " + Economy.level(stats.miningXp());
+        }
+        if (this == OVERALL) {
+            return "Lv " + stats.overall();
         }
         return this == PLAYTIME ? Economy.formatTime(stats.playtime()) : Economy.number(value.applyAsLong(stats));
     }
