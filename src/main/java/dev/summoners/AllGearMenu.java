@@ -12,11 +12,13 @@ import java.util.List;
 final class AllGearMenu extends Menu {
 
     private static final int PER_PAGE = 45;
-    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
+    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15, 16, 21, 22, 23};
     private static final String[] TITLES = {"Mining armour", "Combat armour", "Weapons", "Pickaxes", "Drills",
-            "Mining tools", "Enchant shards"};
+            "Mining tools", "Enchant shards",
+            "Speed sets", "Damage sets", "Tank sets"};
     private static final Material[] ICONS = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE,
-            Material.NETHERITE_SWORD, Material.NETHERITE_PICKAXE, Material.PISTON, Material.LANTERN, Material.AMETHYST_SHARD};
+            Material.NETHERITE_SWORD, Material.NETHERITE_PICKAXE, Material.PISTON, Material.LANTERN, Material.AMETHYST_SHARD,
+            Material.FEATHER, Material.BLAZE_POWDER, Material.SHIELD};
 
     /** -1 for the category list. */
     private final int category;
@@ -65,7 +67,18 @@ final class AllGearMenu extends Menu {
     }
 
     private List<Catalogue.ArmourSet> sets() {
-        return category == 0 ? Catalogue.MINING_SETS : category == 1 ? Catalogue.COMBAT_SETS : null;
+        return switch (category) {
+            case 0 -> Catalogue.MINING_SETS;
+            case 1 -> Catalogue.COMBAT_SETS;
+            case 7 -> style("speed");
+            case 8 -> style("damage");
+            case 9 -> style("tank");
+            default -> null;
+        };
+    }
+
+    private static List<Catalogue.ArmourSet> style(String style) {
+        return Catalogue.COMBAT_SETS.stream().filter(entry -> entry.style().equals(style)).toList();
     }
 
     /** What fills the list: one icon per armour set, or the items themselves. */

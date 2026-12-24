@@ -53,7 +53,11 @@ final class ArenaStore {
         for (String name : section.getKeys(false)) {
             ConfigurationSection s = section.getConfigurationSection(name);
             Arena arena = new Arena(name);
-            arena.boss = s.getString("boss");
+            arena.bosses.addAll(s.getStringList("bosses"));
+            // Arenas saved when there could only be one boss.
+            if (arena.bosses.isEmpty() && s.getString("boss") != null) {
+                arena.bosses.add(s.getString("boss"));
+            }
             arena.level = s.getInt("level");
             arena.cooldown = s.getInt("cooldown", 300);
             arena.row = s.getInt("row");
@@ -149,7 +153,7 @@ final class ArenaStore {
         yaml.set("arenas", null);
         for (Arena arena : arenas.values()) {
             ConfigurationSection s = yaml.createSection("arenas." + arena.name);
-            s.set("boss", arena.boss);
+            s.set("bosses", arena.bosses);
             s.set("level", arena.level);
             s.set("cooldown", arena.cooldown);
             s.set("row", arena.row);

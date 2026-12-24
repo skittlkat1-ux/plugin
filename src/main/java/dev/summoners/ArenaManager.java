@@ -69,7 +69,7 @@ final class ArenaManager implements Listener, Runnable {
         Arena arena;
         int column;
         Location origin;
-        Mob boss;
+        final List<Mob> bosses = new ArrayList<>();
         /** Runs left before a won fight sends the player back, or -1 while fighting. */
         int leaving = -1;
         final List<ItemStack> overflow = new ArrayList<>();
@@ -143,8 +143,11 @@ final class ArenaManager implements Listener, Runnable {
             error(player, "You are already in an arena. Use /boss leave first.");
             return;
         }
-        SummonerType type = arena.boss == null ? null : plugin.store().byName(true, arena.boss);
-        if (!arena.ready() || type == null || type.mob == null) {
+        List<SummonerType> types = new ArrayList<>();
+        for (String name : arena.bosses) {
+            types.add(plugin.store().byName(true, name));
+        }
+        if (!arena.ready() || types.isEmpty() || types.stream().anyMatch(t -> t == null || t.mob == null)) {
             error(player, "That arena is not set up yet.");
             return;
         }
@@ -199,13 +202,16 @@ final class ArenaManager implements Listener, Runnable {
             return;
         }
         fights.put(id, fight);
-        fight.boss = mobs.spawnBoss(spot(fight, arena.bossSpot), type);
-        if (fight.boss == null || !fight.boss.isValid()) {
-            error(player, "The boss could not be spawned.");
-            end(player, true);
-            return;
+        for (SummonerType type : types) {
+            Mob boss = mobs.spawnBoss(spot(fight, arena.bossSpot), type);
+            if (boss == null || !boss.isValid()) {
+                error(player, "A boss could not be spawned.");
+                end(player, true);
+                return;
+            }
+            boss.setTarget(player);
+            fight.bosses.add(boss);
         }
-        fight.boss.setTarget(player);
         arenas.startCooldown(arena, id);
         player.sendMessage(Component.text("Fight! Use /boss leave to give up.", NamedTextColor.GOLD));
     }
@@ -305,19 +311,24 @@ final class ArenaManager implements Listener, Runnable {
                 if (fight.leaving-- == 0) {
                     end(player, true);
                 }
-            } else if (!fight.boss.isValid() && !fight.boss.isDead()) {
-                error(player, "The boss disappeared, so your cooldown has been reset.");
+            } else if (fight.bosses.stream().anyMatch(boss -> !boss.isValid() && !boss.isDead())) {
+                error(player, "A boss disappeared, so your cooldown has been reset.");
                 arenas.clearCooldown(fight.arena, id);
                 end(player, true);
-            } else if (!fight.boss.isDead()) {
-                if (fight.boss.getLocation().getY() < HEIGHT - 5) {
-                    // Knocking the boss into the void must not count as a win.
-                    fight.boss.teleport(spot(fight, fight.arena.bossSpot));
-                    fight.boss.setFallDistance(0);
-                }
-                // Keeps neutral mobs, such as golems, attacking.
-                if (fight.boss.getTarget() == null) {
-                    fight.boss.setTarget(player);
+            } else {
+                for (Mob boss : fight.bosses) {
+                    if (boss.isDead()) {
+                        continue;
+                    }
+                    if (boss.getLocation().getY() < HEIGHT - 5) {
+                        // Knocking a boss into the void must not count as a win.
+                        boss.teleport(spot(fight, fight.arena.bossSpot));
+                        boss.setFallDistance(0);
+                    }
+                    // Keeps neutral mobs, such as golems, attacking.
+                    if (boss.getTarget() == null) {
+                        boss.setTarget(player);
+                    }
                 }
             }
         }
@@ -329,7 +340,7 @@ final class ArenaManager implements Listener, Runnable {
         for (Map.Entry<UUID, Fight> entry : fights.entrySet()) {
             Fight fight = entry.getValue();
             Player player = Bukkit.getPlayer(entry.getKey());
-            if (!fight.boss.getUniqueId().equals(event.getEntity().getUniqueId()) || fight.leaving >= 0 || player == null || player.isDead()) {
+            if (indexOf(fight, event.getEntity()) < 0 || fight.leaving >= 0 || player == null || player.isDead()) {
                 continue;
             }
             for (ItemStack drop : event.getDrops()) {
@@ -338,18 +349,35 @@ final class ArenaManager implements Listener, Runnable {
             event.getDrops().clear();
             player.giveExp(event.getDroppedExp());
             event.setDroppedExp(0);
-            fight.leaving = 10;
-            player.sendMessage(Component.text("Boss defeated! Going back in 5 seconds.", NamedTextColor.GREEN));
+            fight.bosses.remove(indexOf(fight, event.getEntity()));
+            if (fight.bosses.isEmpty()) {
+                fight.leaving = 10;
+                player.sendMessage(Component.text("Victory! Going back in 5 seconds.", NamedTextColor.GREEN));
+            } else {
+                player.sendMessage(Component.text("Boss defeated! " + fight.bosses.size() + " to go.",
+                        NamedTextColor.YELLOW));
+            }
             return;
         }
+    }
+
+    /** Where this entity is in the fight's list of bosses, or -1. */
+    private static int indexOf(Fight fight, Entity entity) {
+        for (int i = 0; i < fight.bosses.size(); i++) {
+            if (fight.bosses.get(i).getUniqueId().equals(entity.getUniqueId())) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onTransform(EntityTransformEvent event) {
         if (event.getTransformedEntity() instanceof Mob changed) {
             for (Fight fight : fights.values()) {
-                if (fight.boss.getUniqueId().equals(event.getEntity().getUniqueId())) {
-                    fight.boss = changed;
+                int index = indexOf(fight, event.getEntity());
+                if (index >= 0) {
+                    fight.bosses.set(index, changed);
                 }
             }
         }

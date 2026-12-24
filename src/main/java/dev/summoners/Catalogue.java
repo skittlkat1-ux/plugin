@@ -38,11 +38,13 @@ final class Catalogue {
             NamedTextColor.BLUE, NamedTextColor.DARK_PURPLE, NamedTextColor.GOLD, NamedTextColor.LIGHT_PURPLE};
 
     /** One armour set: helmet, chestplate, leggings, boots. */
-    record ArmourSet(String name, List<ItemStack> pieces) {
+    record ArmourSet(String name, String style, List<ItemStack> pieces) {
     }
 
     static final List<ArmourSet> MINING_SETS = new ArrayList<>();
     static final List<ArmourSet> COMBAT_SETS = new ArrayList<>();
+    /** How quickly each bow reaches full power, "fast", "mid" or "slow", by catalogue id. */
+    static final java.util.Map<String, String> BOW_SPEEDS = new java.util.HashMap<>();
     static final List<ItemStack> WEAPONS = new ArrayList<>();
     static final List<ItemStack> PICKAXES = new ArrayList<>();
     static final List<ItemStack> DRILLS = new ArrayList<>();
@@ -64,13 +66,16 @@ final class Catalogue {
                 Titanium:8A9BA8;Platinum:CFD8DC;Diamondcore:45D6D0;Voidstone:241538;Soulcrystal:5CE0C0
                 Radiant:FFE680;Glacium:6FB8FF;Stormforged:4B5D8C;Dragonstone:6E2A8C;Ancient Relic:A8884A
                 Celestial Miner:BFD4FF;Astral:5B4BD1;Primordial:4C7A2A;Eternal Core:FF7A3C;Worldbreaker:3A0A0A""");
+        // Name, colour, rarity and style. New sets go at the end so that older ones keep their trims.
         sets(COMBAT_SETS, false, """
-                Iron Vanguard:9EA7B0;Copperguard:B86B3C;Hunter's:5B6E32;Bone Reaper:D8D2BC;Bandit's:4A3A2C
-                Berserker:A32B1D;Guardian:2F6E8F;Scout:7A8F4A;Venomfang:4FA32B;Bloodletter:7A0A1F
-                Frostwarden:A6E4FF;Stormcaller:3C55B8;Flamekeeper:F26A1B;Shadowstalker:1E1E28;Paladin:F1E3A0
-                Warlord:6B1D1D;Necromancer:3B5E3A;Crystal Knight:9FF0F0;Dreadnought:3D434C;Phantom:6A6FA8
-                Dragon Knight:8E1B4B;Soulforged:2FB8A0;Voidwalker:2A0E4F;Thunderlord:E8D23A;Infernal Champion:C2200A
-                Celestial Guardian:FFF4C2;Abyssal King:07233F;Chronomancer:B06CE8;World Eater:1A0505;Eternal Sovereign:FFD24A""");
+                Iron Vanguard:9EA7B0:1:tank;Copperguard:B86B3C:1:tank;Hunter's:5B6E32:1:balanced;Bone Reaper:D8D2BC:1:damage;Bandit's:4A3A2C:1:balanced
+                Berserker:A32B1D:2:damage;Guardian:2F6E8F:2:tank;Scout:7A8F4A:2:balanced;Venomfang:4FA32B:2:balanced;Bloodletter:7A0A1F:2:damage
+                Frostwarden:A6E4FF:3:tank;Stormcaller:3C55B8:3:balanced;Flamekeeper:F26A1B:3:damage;Shadowstalker:1E1E28:3:balanced;Paladin:F1E3A0:3:tank
+                Warlord:6B1D1D:4:tank;Necromancer:3B5E3A:4:damage;Crystal Knight:9FF0F0:4:tank;Dreadnought:3D434C:4:tank;Phantom:6A6FA8:4:balanced
+                Dragon Knight:8E1B4B:5:damage;Soulforged:2FB8A0:5:tank;Voidwalker:2A0E4F:5:balanced;Thunderlord:E8D23A:5:damage;Infernal Champion:C2200A:5:damage
+                Celestial Guardian:FFF4C2:6:tank;Abyssal King:07233F:6:damage;Chronomancer:B06CE8:6:balanced;World Eater:1A0505:6:damage;Eternal Sovereign:FFD24A:6:balanced
+                Featherstep:E8F5E9:1:speed;Fletcher's:8D6E3F:1:speed;Windrunner:9FE8D8:2:speed;Falconer:C28E4E:2:speed;Swiftwind:5FD6FF:3:speed
+                Moonlit Ranger:7C8CD9:3:speed;Galehunter:2FBF9F:4:speed;Tempest Archer:3D7BFF:4:speed;Skypiercer:B8E1FF:5:speed;Starstrider:FF9CF0:6:speed""");
 
         weapons(1, "Sword:Ironfang:C9D1D9;Spear:Ironspike:AEB8C2;Hammer:Stonebreaker:9A9A9A;Gauntlets:Iron Fists:BCC4CC;"
                 + "Dagger:Shadowfang:6C6C8A;Axe:Iron Reaver:B0A8A0;Battlestaff:Apprentice Staff:C49A6C");
@@ -127,7 +132,8 @@ final class Catalogue {
 
         for (int i = 0; i < entries.length; i++) {
             String[] parts = entries[i].split(":");
-            int tier = i / 5 + 1;
+            int tier = mining ? i / 5 + 1 : Integer.parseInt(parts[2]);
+            String style_ = mining ? "mining" : parts[3];
             // Offset the combat sets so they do not repeat the mining trims.
             int style = mining ? i : i + 7;
             List<ItemStack> pieces = new ArrayList<>();
@@ -139,8 +145,9 @@ final class Catalogue {
                 ((ArmorMeta) meta).setTrim(new ArmorTrim(materials[style % materials.length],
                         patterns[style % patterns.length]));
 
-                boolean heavy = mining ? tier >= 4 : tier >= 3;
-                double[] defence = heavy ? new double[] {3, 8, 6, 3}
+                boolean heavy = mining ? tier >= 4 : style_.equals("tank") || tier >= 3 && !style_.equals("speed");
+                double[] defence = style_.equals("speed") ? new double[] {1, 4, 3, 1}
+                        : heavy ? new double[] {3, 8, 6, 3}
                         : mining ? new double[] {2, 5, 4, 1} : new double[] {2, 6, 5, 2};
                 modifier(meta, Attribute.ARMOR, id + "_armor", defence[p], slots[p]);
                 String bonus;
@@ -150,17 +157,72 @@ final class Catalogue {
                             AttributeModifier.Operation.ADD_SCALAR, slots[p]));
                     bonus = "+" + 5 * tier + "% mining speed";
                 } else {
-                    double toughness = Math.max(0, tier - 2);
-                    double health = Math.max(0, tier - 3);
-                    modifier(meta, Attribute.ARMOR_TOUGHNESS, id + "_tough", toughness, slots[p]);
-                    modifier(meta, Attribute.MAX_HEALTH, id + "_health", health, slots[p]);
-                    bonus = "+" + (int) toughness + " toughness, +" + (int) health + " health";
+                    bonus = combatStats(meta, id, slots[p], style_, tier);
                 }
                 finish(stack, meta, id, parts[0] + " " + pieceNames[p], parts[1], tier,
                         "+" + (int) defence[p] + " armour", bonus);
                 pieces.add(stack);
             }
-            into.add(new ArmourSet(parts[0], pieces));
+            into.add(new ArmourSet(parts[0], style_, pieces));
+        }
+    }
+
+    /** Adds one piece's bonuses for its style and describes them. */
+    private static String combatStats(ItemMeta meta, String id, EquipmentSlotGroup slot, String style, int tier) {
+        double toughness = 0;
+        double health = 0;
+        int damage = 0;
+        int speed = 0;
+        int knockback = 0;
+        switch (style) {
+            case "tank" -> {
+                toughness = Math.max(1, tier - 2);
+                health = tier;
+                knockback = 2 * tier;
+            }
+            case "damage" -> {
+                toughness = Math.max(0, tier - 3);
+                health = Math.max(0, tier - 4);
+                damage = 2 + 2 * tier;
+            }
+            case "speed" -> speed = 2 + tier;
+            default -> {
+                toughness = Math.max(0, tier - 2);
+                health = Math.max(0, tier - 3);
+                damage = (tier + 1) / 2 + 1;
+                speed = (tier + 1) / 2;
+            }
+        }
+        modifier(meta, Attribute.ARMOR_TOUGHNESS, id + "_tough", toughness, slot);
+        modifier(meta, Attribute.MAX_HEALTH, id + "_health", health, slot);
+        modifier(meta, Attribute.KNOCKBACK_RESISTANCE, id + "_knockback", knockback / 100.0, slot);
+        percent(meta, Attribute.ATTACK_DAMAGE, id + "_damage", damage, slot);
+        percent(meta, Attribute.MOVEMENT_SPEED, id + "_move", speed, slot);
+
+        List<String> parts = new ArrayList<>();
+        if (toughness > 0) {
+            parts.add("+" + (int) toughness + " toughness");
+        }
+        if (health > 0) {
+            parts.add("+" + (int) health + " health");
+        }
+        if (damage > 0) {
+            parts.add("+" + damage + "% melee damage");
+        }
+        if (speed > 0) {
+            parts.add("+" + speed + "% speed");
+        }
+        if (knockback > 0) {
+            parts.add("+" + knockback + "% knockback resistance");
+        }
+        return String.join(", ", parts);
+    }
+
+    private static void percent(ItemMeta meta, Attribute attribute, String key, int percent,
+                                EquipmentSlotGroup slot) {
+        if (percent != 0) {
+            meta.addAttributeModifier(attribute, new AttributeModifier(new NamespacedKey("summoners", key),
+                    percent / 100.0, AttributeModifier.Operation.ADD_SCALAR, slot));
         }
     }
 
@@ -187,17 +249,27 @@ final class Catalogue {
                 if (tier >= 5) {
                     meta.addEnchant(Enchantment.FLAME, 1, true);
                 }
-                stats = "Power " + tier + (tier >= 5 ? ", Flame" : "");
+                String pace = switch (parts[1]) {
+                    case "Stormbow", "Venomstring" -> "fast";
+                    case "Frostpiercer" -> "mid";
+                    default -> "slow";
+                };
+                BOW_SPEEDS.put(id, pace);
+                stats = "Power " + tier + (tier >= 5 ? ", Flame" : "") + switch (pace) {
+                    case "fast" -> ", fast draw, lower damage";
+                    case "mid" -> ", medium draw";
+                    default -> ", slow draw, high damage";
+                };
             } else {
                 double damage;
                 double speed;
                 switch (kind) {
-                    case "Spear" -> { damage = 5 + tier; speed = 1.2; }
-                    case "Hammer" -> { damage = 7 + 1.5 * tier; speed = 0.8; }
+                    case "Spear" -> { damage = 8 + 1.5 * tier; speed = 1.0; }
+                    case "Hammer" -> { damage = 9 + 2 * tier; speed = 0.8; }
                     case "Gauntlets" -> { damage = 3 + tier; speed = 3.0; }
                     case "Dagger" -> { damage = 4 + tier; speed = 2.6; }
                     case "Axe" -> { damage = 8 + 1.5 * tier; speed = 1.0; }
-                    case "Battlestaff" -> { damage = 5 + tier; speed = 1.4; }
+                    case "Battlestaff" -> { damage = 4 + tier; speed = 2.4; }
                     default -> { damage = 6 + 1.5 * tier; speed = 1.6; }
                 }
                 // Players already have 1 damage and 4 attack speed without any item.

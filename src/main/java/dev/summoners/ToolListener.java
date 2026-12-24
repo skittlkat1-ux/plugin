@@ -2,6 +2,8 @@ package dev.summoners;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -333,5 +335,30 @@ final class ToolListener implements Listener, Runnable {
                 return;
             }
         }
+    }
+
+    /**
+     * The game's draw animation cannot be changed, so faster bows reach full power from a shorter draw,
+     * and slower bows hit harder.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBowShot(EntityShootBowEvent event) {
+        ItemStack bow = event.getBow();
+        if (bow == null || !bow.hasItemMeta() || !(event.getProjectile() instanceof AbstractArrow arrow)) {
+            return;
+        }
+        String pace = Catalogue.BOW_SPEEDS.get(bow.getItemMeta().getPersistentDataContainer()
+                .getOrDefault(Catalogue.ID_KEY, PersistentDataType.STRING, ""));
+        float force = event.getForce();
+        if (pace == null || force <= 0) {
+            return;
+        }
+        float boost = pace.equals("fast") ? 3f : pace.equals("mid") ? 1.6f : 1f;
+        float power = Math.min(1f, force * boost);
+        arrow.setVelocity(arrow.getVelocity().multiply(power / force));
+        if (power >= 1f) {
+            arrow.setCritical(true);
+        }
+        arrow.setDamage(arrow.getDamage() * (pace.equals("fast") ? 0.75 : pace.equals("slow") ? 1.5 : 1));
     }
 }

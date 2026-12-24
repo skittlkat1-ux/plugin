@@ -20,7 +20,7 @@ final class ArenaCommand implements TabExecutor {
 
     private static final int MAX_WIDTH = 128;
     private static final int MAX_HEIGHT = 64;
-    private static final String USAGE = "/arena <pos1|pos2|create <name> [spawner]|player <name>|bossspawn <name>"
+    private static final String USAGE = "/arena <pos1|pos2|create <name> [spawners...]|player <name>|bossspawn <name>"
             + "|level <name> <level>|cooldown <name> <seconds>|resave <name>|delete <name>|gui>";
 
     private final SummonersPlugin plugin;
@@ -45,10 +45,12 @@ final class ArenaCommand implements TabExecutor {
             case "pos2" -> corner(player, second, 2);
             case "gui" -> player.openInventory(new ArenaMenu(plugin, manager).getInventory());
             case "create" -> {
-                if (args.length == 2 || args.length == 3) {
-                    create(player, args[1].toLowerCase(Locale.ROOT), args[args.length - 1]);
+                if (args.length >= 2 && args.length <= 2 + Arena.MAX_BOSSES) {
+                    // With no spawners listed, use the one with the same name as the arena.
+                    create(player, args[1].toLowerCase(Locale.ROOT),
+                            List.of(args).subList(args.length == 2 ? 1 : 2, args.length));
                 } else {
-                    error(player, "Usage: /arena create <name> [spawner]");
+                    error(player, "Usage: /arena create <name> [spawners...], up to " + Arena.MAX_BOSSES);
                 }
             }
             case "player", "bossspawn", "level", "cooldown", "resave", "delete" -> edit(player, action, args);
@@ -65,20 +67,22 @@ final class ArenaCommand implements TabExecutor {
         ok(player, "Corner " + number + " set at " + block.getX() + " " + block.getY() + " " + block.getZ() + ".");
     }
 
-    private void create(Player player, String name, String boss) {
+    private void create(Player player, String name, List<String> bosses) {
         Block a = first.get(player.getUniqueId());
         Block b = second.get(player.getUniqueId());
         if (!name.matches("[a-z0-9_-]{1,32}") || name.equals("leave") || name.equals("list")) {
             error(player, "Use up to 32 letters, numbers, - or _. 'leave' and 'list' are taken.");
         } else if (manager.arenas().get(name) != null) {
             error(player, "There is already an arena called " + name + ". Use /arena resave or delete.");
-        } else if (plugin.store().byName(true, boss) == null) {
-            error(player, "There is no spawner called " + boss + ". Make it with /spawners create first.");
+        } else if (bosses.stream().anyMatch(boss -> plugin.store().byName(true, boss) == null)) {
+            error(player, "There is no spawner called " + bosses.stream()
+                    .filter(boss -> plugin.store().byName(true, boss) == null).findFirst().orElse("")
+                    + ". Make it with /spawners create first.");
         } else if (a == null || b == null || a.getWorld() != b.getWorld()) {
             error(player, "Set both corners with /arena pos1 and /arena pos2 first.");
         } else {
             Arena arena = new Arena(name);
-            arena.boss = plugin.store().byName(true, boss).name;
+            bosses.forEach(boss -> arena.bosses.add(plugin.store().byName(true, boss).name));
             arena.world = a.getWorld().getUID().toString();
             arena.minX = Math.min(a.getX(), b.getX());
             arena.minY = Math.min(a.getY(), b.getY());
@@ -183,7 +187,7 @@ final class ArenaCommand implements TabExecutor {
                     "delete", "gui");
         } else if (args.length == 2 && !args[0].equalsIgnoreCase("create")) {
             options = manager.arenas().all().stream().map(a -> a.name).toList();
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("create")) {
+        } else if (args.length >= 3 && args[0].equalsIgnoreCase("create")) {
             options = plugin.store().types(true).stream().map(t -> t.name).toList();
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);

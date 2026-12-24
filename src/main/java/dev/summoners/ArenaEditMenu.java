@@ -6,8 +6,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.List;
-
 /** Settings for one arena. */
 final class ArenaEditMenu extends Menu {
 
@@ -31,8 +29,9 @@ final class ArenaEditMenu extends Menu {
     }
 
     private void render() {
-        inventory.setItem(BOSS, icon(Material.ZOMBIE_HEAD, "Boss: " + arena.boss,
-                "Click to pick the next spawner"));
+        inventory.setItem(BOSS, icon(Material.ZOMBIE_HEAD, "Bosses: " + arena.bosses.size(),
+                arena.bosses.isEmpty() ? "None chosen" : String.join(", ", arena.bosses),
+                "Click to choose"));
         inventory.setItem(LEVEL, icon(Material.EXPERIENCE_BOTTLE, "Combat level: " + arena.level,
                 "Left click +1, right click -1"));
         inventory.setItem(COOLDOWN, icon(Material.CLOCK,
@@ -66,11 +65,8 @@ final class ArenaEditMenu extends Menu {
         }
         switch (slot) {
             case BOSS -> {
-                List<String> names = plugin.store().types(true).stream().map(t -> t.name).toList();
-                if (!names.isEmpty()) {
-                    int now = names.indexOf(arena.boss);
-                    arena.boss = names.get(Math.floorMod(now + step, names.size()));
-                }
+                openNextTick(player, new ArenaBossMenu(plugin, manager, arena, 0));
+                return;
             }
             case LEVEL -> arena.level = Math.clamp(arena.level + step, 0, 1000);
             case COOLDOWN -> arena.cooldown = Math.clamp(arena.cooldown + step * 60, 0, 604800);

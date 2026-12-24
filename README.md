@@ -141,6 +141,13 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 - Clashing enchantments, such as Sharpness and Smite, cannot be combined.
 - Get shards from `/allgear` → Enchant shards. They can also be added to a spawner's drops.
 
+## Combat armour styles and weapon speeds
+
+- `/allgear` has 40 combat sets: 10 tank, 10 damage, 10 balanced and 10 speed. Combat armour lists all of them; Speed, Damage and Tank sets list one style each.
+- Attack speed: gauntlets 3.0, daggers 2.6, battlestaffs 2.4, swords 1.6, spears and axes 1.0, hammers 0.8.
+- Bows: Stormbow and Venomstring are fast (lower damage), Frostpiercer is medium, Hunter's Longbow and Dragonheart Bow are slow (higher damage). The draw animation looks the same; faster bows reach full power from a shorter pull.
+- Items taken before an update keep their old stats, so take fresh ones.
+
 ## Levels
 
 - **Combat** XP comes from killing mobs. Gear and boss requirements use this level.
@@ -167,6 +174,8 @@ In a spawner's editor, click **Boss bar** to toggle it. Players within 64 blocks
 4. `/arena create firegolem` (or `/arena create <name> <spawner>` if the names differ).
 5. Stand where the player should appear and run `/arena player firegolem`; stand where the boss should appear and run `/arena bossspawn firegolem`.
 6. Set limits with `/arena level firegolem 5` and `/arena cooldown firegolem 300` (seconds), or use `/arena gui`.
+
+An arena can have up to 10 bosses, which spawn together; the fight is won when all are dead. Choose them with `/arena gui` → the arena → Bosses (left click adds, right click removes), or list them when creating: `/arena create lair firegolem minion minion`.
 
 Players use `/boss firegolem`, `/boss leave` and `/boss` (list). Each fight pastes its own copy of the arena in a separate empty world, 1000 blocks from any other. Fighting is solo, inventory is kept on death, drops go straight to the winner, and the cooldown starts when the fight starts. After changing the build, run `/arena resave firegolem`. The largest area is 128 x 64 x 128.
 

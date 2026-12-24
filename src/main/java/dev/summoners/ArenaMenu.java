@@ -20,7 +20,7 @@ final class ArenaMenu extends Menu {
         for (int slot = 0; slot < Math.min(54, arenas.size()); slot++) {
             Arena arena = arenas.get(slot);
             inventory.setItem(slot, icon(arena.ready() ? Material.NETHER_STAR : Material.BARRIER, arena.name,
-                    "Boss: " + arena.boss, arena.ready() ? "Click to edit" : "Needs its spots set"));
+                    "Bosses: " + String.join(", ", arena.bosses), arena.ready() ? "Click to edit" : "Needs its spots set"));
         }
     }
 

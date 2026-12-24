@@ -6,8 +6,10 @@ import org.bukkit.util.Vector;
 final class Arena {
 
     final String name;
-    /** The spawner type whose mob is the boss. */
-    String boss;
+    static final int MAX_BOSSES = 10;
+
+    /** Spawner type names, one entry for each boss. A name can appear more than once. */
+    final java.util.List<String> bosses = new java.util.ArrayList<>();
     int level;
     /** Seconds a player waits between fights here. */
     int cooldown = 300;
