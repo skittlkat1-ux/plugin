@@ -9,9 +9,13 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
+import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EvokerFangs;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -26,8 +30,10 @@ import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityCombustByBlockEvent;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
@@ -326,7 +332,7 @@ final class ArenaManager implements Listener, Runnable {
                         boss.setFallDistance(0);
                     }
                     // Keeps neutral mobs, such as golems, attacking.
-                    if (boss.getTarget() == null) {
+                    if (!(boss.getTarget() instanceof Player)) {
                         boss.setTarget(player);
                     }
                 }
@@ -478,6 +484,41 @@ final class ArenaManager implements Listener, Runnable {
         if (event.getBlock().getWorld().getName().equals(WORLD)) {
             event.blockList().clear();
         }
+    }
+
+    // The mobs in an arena, including any a boss summons, never fight each other.
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMobTarget(EntityTargetEvent event) {
+        if (event.getEntity() instanceof Mob && event.getTarget() instanceof Mob && inArenaWorld(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Covers stray arrows, fireballs and explosions, which would otherwise start a fight. */
+    @EventHandler(ignoreCancelled = true)
+    public void onMobDamage(EntityDamageByEntityEvent event) {
+        if (event.getEntity() instanceof Mob && inArenaWorld(event.getEntity())
+                && source(event.getDamager()) instanceof Mob) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Who is behind a hit: the shooter of an arrow, for example, rather than the arrow. */
+    private static Object source(Entity damager) {
+        if (damager instanceof Projectile projectile) {
+            return projectile.getShooter();
+        }
+        if (damager instanceof EvokerFangs fangs) {
+            return fangs.getOwner();
+        }
+        if (damager instanceof AreaEffectCloud cloud) {
+            return cloud.getSource();
+        }
+        if (damager instanceof TNTPrimed tnt) {
+            return tnt.getSource();
+        }
+        return damager;
     }
 
     /** Stops undead bosses burning in daylight. Fire from players, lava and so on still works. */

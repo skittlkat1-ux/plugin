@@ -148,6 +148,18 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 - Bows: Stormbow and Venomstring are fast (lower damage), Frostpiercer is medium, Hunter's Longbow and Dragonheart Bow are slow (higher damage). The draw animation looks the same; faster bows reach full power from a shorter pull.
 - Items taken before an update keep their old stats, so take fresh ones.
 
+## Magic items
+
+Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.
+
+| Item | Heals | Cooldown |
+|---|---|---|
+| Bandage (white dye) | 3 hearts | 3s |
+| Healing Shield (heart pottery sherd) | 5 hearts | 5s |
+| Health Token (copper golem spawn egg) | all | 30s |
+
+Using one puts its cooldown on all three.
+
 ## Levels
 
 - **Combat** XP comes from killing mobs. Gear and boss requirements use this level.
@@ -174,6 +186,8 @@ In a spawner's editor, click **Boss bar** to toggle it. Players within 64 blocks
 4. `/arena create firegolem` (or `/arena create <name> <spawner>` if the names differ).
 5. Stand where the player should appear and run `/arena player firegolem`; stand where the boss should appear and run `/arena bossspawn firegolem`.
 6. Set limits with `/arena level firegolem 5` and `/arena cooldown firegolem 300` (seconds), or use `/arena gui`.
+
+Mobs in an arena cannot target or hurt each other.
 
 An arena can have up to 10 bosses, which spawn together; the fight is won when all are dead. Choose them with `/arena gui` → the arena → Bosses (left click adds, right click removes), or list them when creating: `/arena create lair firegolem minion minion`.
 

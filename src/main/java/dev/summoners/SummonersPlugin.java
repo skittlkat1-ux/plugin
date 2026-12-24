@@ -152,6 +152,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs::updateAggression, 5L, 5L);
 
         Bukkit.getPluginManager().registerEvents(new Shards(), this);
+        Bukkit.getPluginManager().registerEvents(new Healing(), this);
         Bukkit.getPluginManager().registerEvents(new EtableMenu.Events(), this);
         getCommand("etable").setExecutor((sender, cmd, label, args) -> {
             if (sender instanceof Player player) {
