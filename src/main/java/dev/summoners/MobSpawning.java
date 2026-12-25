@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.entity.SlimeSplitEvent;
@@ -268,11 +269,30 @@ public final class MobSpawning implements Listener {
         type.equipment.forEach((slot, item) -> equipment.setItem(slot, item.clone()));
     }
 
+    /** The most health the server lets a mob have. */
+    private static final int HEALTH_CAP = 1024;
+    /** Marks a mob with more health than the cap, holding how much of each hit it takes. */
+    private static final NamespacedKey DAMAGE_SCALE = NamespacedKey.fromString("summoners:damage_scale");
+
+    /** Mobs above the cap get the capped health and take proportionally less damage. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onToughDamage(EntityDamageEvent event) {
+        Double scale = event.getEntity().getPersistentDataContainer().get(DAMAGE_SCALE, PersistentDataType.DOUBLE);
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        if (scale != null && cause != EntityDamageEvent.DamageCause.KILL && cause != EntityDamageEvent.DamageCause.VOID) {
+            event.setDamage(event.getDamage() * scale);
+        }
+    }
+
     private static void setHealth(Mob mob, int health) {
         AttributeInstance max = mob.getAttribute(Attribute.MAX_HEALTH);
         if (health > 0 && max != null) {
-            max.setBaseValue(health);
+            max.setBaseValue(Math.min(health, HEALTH_CAP));
             mob.setHealth(max.getValue());
+            if (health > HEALTH_CAP) {
+                mob.getPersistentDataContainer().set(DAMAGE_SCALE, PersistentDataType.DOUBLE,
+                        (double) HEALTH_CAP / health);
+            }
         }
     }
 

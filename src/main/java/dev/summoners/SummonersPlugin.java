@@ -23,6 +23,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private RankStore rankStore;
     private ArenaManager arenaManager;
     private MobSpawning mobSpawning;
+    private Protection protection;
     /** What each admin is currently building in /gear. */
     private final Map<UUID, GearDraft> drafts = new HashMap<>();
 
@@ -31,6 +32,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Store loaded = new Store(getDataFolder(), getLogger());
         ArenaStore arenaStore = new ArenaStore(getDataFolder(), getLogger());
         WarpStore warpStore = new WarpStore(getDataFolder(), getLogger());
+        AreaStore areaStore = new AreaStore(getDataFolder(), getLogger());
         try {
             loaded.load();
             economy = new Economy(getDataFolder(), getLogger());
@@ -41,8 +43,9 @@ public final class SummonersPlugin extends JavaPlugin {
             rankStore.load();
             arenaStore.load();
             warpStore.load();
+            areaStore.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml or warps.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml or areas.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -174,6 +177,15 @@ public final class SummonersPlugin extends JavaPlugin {
         getCommand("warp").setExecutor(warps);
         getCommand("warp").setTabCompleter(warps);
 
+        protection = new Protection(store, rankStore);
+        Bukkit.getPluginManager().registerEvents(protection, this);
+        AreaListener areas = new AreaListener(areaStore, economy);
+        Bukkit.getPluginManager().registerEvents(areas, this);
+        Bukkit.getScheduler().runTaskTimer(this, areas, 10L, 5L);
+        AreaCommand areaCommand = new AreaCommand(this, areas);
+        getCommand("area").setExecutor(areaCommand);
+        getCommand("area").setTabCompleter(areaCommand);
+
         engine.trackLoaded();
         Bukkit.getScheduler().runTaskTimer(this, store::saveIfUnsaved, 600L, 600L);
         mobs.trackLoaded();
@@ -231,6 +243,10 @@ public final class SummonersPlugin extends JavaPlugin {
         GearDraft draft = new GearDraft();
         drafts.put(player.getUniqueId(), draft);
         return new GearMenu(this, draft);
+    }
+
+    Protection protection() {
+        return protection;
     }
 
     Store store() {

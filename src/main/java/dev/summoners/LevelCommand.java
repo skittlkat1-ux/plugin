@@ -17,7 +17,7 @@ import java.util.UUID;
 /** /level sets a combat, mining or overall level; /levelxp adds combat or mining XP. */
 final class LevelCommand implements TabExecutor {
 
-    private static final long MAX_LEVEL = 1000;
+    private static final long MAX_LEVEL = 10000;
     private static final long MAX_XP_GIVEN = 1_000_000_000L;
 
     private final Economy economy;

@@ -68,7 +68,7 @@ final class ArenaEditMenu extends Menu {
                 openNextTick(player, new ArenaBossMenu(plugin, manager, arena, 0));
                 return;
             }
-            case LEVEL -> arena.level = Math.clamp(arena.level + step, 0, 1000);
+            case LEVEL -> arena.level = Math.clamp(arena.level + step, 0, 10000);
             case COOLDOWN -> arena.cooldown = Math.clamp(arena.cooldown + step * 60, 0, 604800);
             case PLAYER_SPOT, BOSS_SPOT -> player.sendMessage(Component.text(
                     ArenaCommand.setSpot(player, arena, slot == BOSS_SPOT), NamedTextColor.YELLOW));

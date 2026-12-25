@@ -10,6 +10,10 @@ commands:
     usage: "/summoner <create|give|delete|gui>"
     permission: summoners.admin
 
+  area:
+    description: Make areas that need a level to enter.
+    usage: "/area [wand|create <name> [level]]"
+    permission: summoners.admin
   boss:
     description: Fight a boss in your own arena.
     usage: "/boss <name|leave>"

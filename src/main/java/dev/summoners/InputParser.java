@@ -50,11 +50,11 @@ public final class InputParser {
     }
 
     public static int parseRequiredLevel(String text) {
-        return parseInt(text, 0, 1000, "Required level");
+        return parseInt(text, 0, 10000, "Required level");
     }
 
     public static int parseHealth(String text) {
-        return parseInt(text, 1, 1024, "Health");
+        return parseInt(text, 1, 10000, "Health");
     }
 
     public static double parseDecimal(String text, double min, double max, String label) {

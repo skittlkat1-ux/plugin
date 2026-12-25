@@ -124,7 +124,7 @@ final class ArenaCommand implements TabExecutor {
                 } catch (NumberFormatException e) {
                     value = -1;
                 }
-                int max = action.equals("level") ? 1000 : 604800;
+                int max = action.equals("level") ? 10000 : 604800;
                 if (value < 0 || value > max) {
                     error(player, "Enter a whole number from 0 to " + max + ".");
                     return;

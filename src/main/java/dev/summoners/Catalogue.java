@@ -261,10 +261,10 @@ final class Catalogue {
                 };
                 BOW_SPEEDS.put(id, pace);
                 BOW_TIERS.put(id, tier);
-                stats = "Power " + tier + (tier >= 5 ? ", Flame" : "") + ", " + (int) DPS[tier - 1] + " damage a second" + switch (pace) {
-                    case "fast" -> ", fast draw";
-                    case "mid" -> ", medium draw";
-                    default -> ", slow draw, big hits";
+                stats = "No arrows needed, Power " + tier + (tier >= 5 ? ", Flame" : "") + ", " + (int) DPS[tier - 1] + " damage a second" + switch (pace) {
+                    case "fast" -> ", fast shots";
+                    case "mid" -> ", medium shots";
+                    default -> ", slow shots, big hits";
                 };
             } else {
                 double speed = switch (kind) {

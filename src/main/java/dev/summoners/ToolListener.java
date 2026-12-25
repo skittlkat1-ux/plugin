@@ -3,7 +3,6 @@ package dev.summoners;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -11,6 +10,10 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.World;
+import org.bukkit.util.Vector;
+import org.bukkit.entity.Arrow;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
@@ -41,6 +44,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
 /** The abilities of drills and mining tools. */
@@ -58,6 +62,8 @@ final class ToolListener implements Listener, Runnable {
     private final Map<UUID, Long> lastUse = new HashMap<>();
     /** Players whose drill is currently breaking extra blocks, so those do not spread further. */
     final Set<UUID> drilling = new HashSet<>();
+    /** The server tick at which each player's bow can shoot again. */
+    private final Map<UUID, Integer> nextShot = new HashMap<>();
 
     ToolListener(SummonersPlugin plugin) {
         this.plugin = plugin;
@@ -340,32 +346,56 @@ final class ToolListener implements Listener, Runnable {
     }
 
     /**
-     * The game's draw animation cannot be changed, so faster bows reach full power from a shorter draw,
-     * and slower bows hit harder.
+     * The bows need no arrows, so the game's draw, which only starts when the player has one, is replaced:
+     * right-click shoots at once, and holding it keeps shooting.
      */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBowShot(EntityShootBowEvent event) {
-        ItemStack bow = event.getBow();
-        if (bow == null || !bow.hasItemMeta() || !(event.getProjectile() instanceof AbstractArrow arrow)) {
-            return;
-        }
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onBowUse(PlayerInteractEvent event) {
+        ItemStack bow = event.getItem();
         String id = idOf(bow);
         String pace = Catalogue.BOW_SPEEDS.get(id);
-        float force = event.getForce();
-        if (pace == null || force <= 0) {
+        // Already denied means the player's level is too low.
+        if (pace == null || !event.getAction().isRightClick() || event.useItemInHand() == Event.Result.DENY) {
             return;
         }
-        float boost = pace.equals("fast") ? 3f : pace.equals("mid") ? 1.6f : 1f;
-        float power = Math.min(1f, force * boost);
-        arrow.setVelocity(arrow.getVelocity().multiply(power / force));
-        // Time to draw and release at this pace.
-        double seconds = pace.equals("fast") ? 0.5 : pace.equals("mid") ? 0.8 : 1.1;
-        // A full arrow flies at 3 and Power is added on the hit, so both are allowed for here.
-        // Extra Power from the enchant table still adds on top.
-        double builtInPower = 0.5 * Catalogue.BOW_TIERS.get(id) + 0.5;
-        arrow.setDamage(Math.max(0.5, Catalogue.arrowDamage(id, seconds) / 3 - builtInPower));
-        // Critical arrows add a random amount, which would blur the numbers.
+        event.setUseItemInHand(Event.Result.DENY);
+        Player player = event.getPlayer();
+        if (player.getGameMode() == GameMode.SPECTATOR || event.getClickedBlock() != null
+                && !player.isSneaking() && event.getClickedBlock().getState() instanceof Container) {
+            return;
+        }
+        // Held clicks arrive every 4 ticks, so these are multiples of 4.
+        int wait = pace.equals("fast") ? 12 : pace.equals("mid") ? 16 : 24;
+        int now = Bukkit.getCurrentTick();
+        if (now < nextShot.getOrDefault(player.getUniqueId(), 0)) {
+            return;
+        }
+        nextShot.put(player.getUniqueId(), now + wait);
+
+        // A full arrow flies at 3. Power added at the enchant table counts on top of the bow's own.
+        int extraPower = Math.max(0, bow.getEnchantmentLevel(Enchantment.POWER) - Catalogue.BOW_TIERS.get(id));
+        double damage = Catalogue.arrowDamage(id, wait / 20.0) / 3 + 0.5 * extraPower;
+        Vector velocity = player.getLocation().getDirection().multiply(3);
+        shoot(player, bow, velocity, damage);
+        // Fletcher's armour has no arrows to save, so it sometimes fires a second one instead.
+        if (Abilities.worn(player).equals("combat_fletchers") && ThreadLocalRandom.current().nextInt(10) == 0) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline() && !player.isDead()) {
+                    shoot(player, bow, player.getLocation().getDirection().multiply(3), damage);
+                }
+            }, 6L);
+        }
+    }
+
+    private static void shoot(Player player, ItemStack bow, Vector velocity, double damage) {
+        Arrow arrow = player.launchProjectile(Arrow.class, velocity);
+        arrow.setDamage(damage);
         arrow.setCritical(false);
+        arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+        if (bow.getEnchantmentLevel(Enchantment.FLAME) > 0) {
+            arrow.setFireTicks(2000);
+        }
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1f, 1.2f);
     }
 
     /**

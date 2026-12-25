@@ -67,7 +67,7 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - `/spawners create|give|delete|gui` (admins) works like `/summoner`, but spawns mobs.
 - In the editor, choose the mob, then click the chest to open **Equipment**.
 - Set helmet, chestplate, leggings, boots and both hands: pick up an item and click a slot, or shift-click it. Right-click removes.
-- **Health** is in half hearts (20 = 10 hearts), up to 1024. Type `none` for normal.
+- **Health** is in half hearts (20 = 10 hearts), up to 10000. Type `none` for normal.
 - **Drops** (up to 18 items): click items in your inventory to add copies. Left-click sets the chance, right-click removes. Each drops its whole stack.
 - Equipment only drops if you also add it to Drops. Normal mob drops are removed; XP is unchanged.
 - Equipment and health changes apply to newly spawned mobs.
@@ -146,7 +146,8 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 - `/allgear` has 40 combat sets: 10 tank, 10 damage, 10 balanced and 10 speed. Combat armour lists all of them; Speed, Damage and Tank sets list one style each.
 - Weapon damage a second by rarity: Common 5, Uncommon 10, Rare 18, Epic 30, Legendary 52, Mythic 65 (bows). Slow weapons deal more per hit. Raise mob health to match.
 - Attack speed: gauntlets 3.0, daggers 2.6, battlestaffs 2.4, swords 1.6, spears and axes 1.0, hammers 0.8.
-- Bows: Stormbow and Venomstring are fast (lower damage), Frostpiercer is medium, Hunter's Longbow and Dragonheart Bow are slow (higher damage). The draw animation looks the same; faster bows reach full power from a shorter pull.
+- Bows need no arrows: right-click shoots at once and holding it keeps shooting. Stormbow and Venomstring are fast, Frostpiercer is medium, Hunter's Longbow and Dragonheart Bow are slow with bigger hits. Punch has no effect on them.
+- Required levels can be up to 10000, and mob health up to 10000. Above 1024 health, the mob has 1024 and takes proportionally less damage, which works the same.
 - Items taken before an update keep their old stats, so take fresh ones.
 
 ## Magic items
@@ -180,6 +181,21 @@ All four pieces of a set must be worn. Each piece's description says what its se
 - `/warp` opens the list, and `/warp <name>` travels straight there (all players).
 - `/warp gui` (admins) edits warps. **New warp here** uses where you are standing; type its name in chat.
 - In a warp's editor, click an item in your inventory to use it as the icon, and set the name, hex colour and bold. You can also move it or delete it.
+
+## Areas
+
+- `/area wand` (admins) gives a Blaze Rod. Left-click one corner and right-click the opposite one.
+- `/area create <name> [level]` saves the selection. `/area` lists every area to edit or delete.
+- The required level is the **overall** level. It applies to everyone, including Owner and Mod. 0 means anyone.
+- Areas cover all heights unless you turn **All heights** off.
+- Areas with a level show a particle wall near you. Set its colour with red, green and blue buttons or a hex code.
+
+## Server protection
+
+- Nobody can PvP, break or place, except players whose rank is named **Owner** or **Mod**. Being an operator is not enough.
+- From the server console: create the rank in `/ranks` in game first, then `/rank YourName Owner`.
+- Anyone can mine blocks that a summoner placed. The summoner and spawner blocks themselves can only be broken by Owner and Mod.
+- Mobs and bosses can be fought as normal.
 
 ## Levels
 

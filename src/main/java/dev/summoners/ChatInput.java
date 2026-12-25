@@ -32,7 +32,7 @@ public final class ChatInput implements Listener {
         DAMAGE("the attack damage, 0.5 to 2048 (2 is one heart), or 'none' for normal"),
         SIZE("the size from 0.1 to 16 (1 is normal), or 'none' for normal"),
         SPEED("the speed from 0.1 to 5 (1 is normal), or 'none' for normal"),
-        HEALTH("the health from 1 to 1024 (20 is 10 hearts), or 'none' for normal"),
+        HEALTH("the health from 1 to 10000 (20 is 10 hearts), or 'none' for normal"),
         CHANCE("the drop chance as a percentage, 0.01 to 100"),
         NAME("the name, or 'none' for the default"),
         COLOUR("a hex colour such as #FF8800, or 'none' for the default");

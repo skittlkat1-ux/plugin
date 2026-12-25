@@ -93,7 +93,7 @@ final class Abilities implements Listener, Runnable {
                 mining_eternal_core=5% chance a mined ore reappears
                 mining_worldbreaker=Sneak while mining to break 3x3x3
                 combat_featherstep=Double sneak: short dash
-                combat_fletchers=10% chance to keep your arrow
+                combat_fletchers=10% chance to fire a second arrow
                 combat_windrunner=Double sneak in the air: double jump
                 combat_falconer=Arrows make targets glow
                 combat_swiftwind=Double sneak: long dash
@@ -181,7 +181,7 @@ final class Abilities implements Listener, Runnable {
     }
 
     /** The set all four armour pieces belong to, or an empty string. */
-    private static String worn(Player player) {
+    static String worn(Player player) {
         EntityEquipment equipment = player.getEquipment();
         String set = setOf(equipment.getHelmet());
         if (set != null && set.equals(setOf(equipment.getChestplate())) && set.equals(setOf(equipment.getLeggings()))
@@ -429,7 +429,12 @@ final class Abilities implements Listener, Runnable {
             case "emeraldheart" -> bonus(block, natural, 1, Material.EMERALD);
             case "diamondcore" -> bonus(block, natural, 0.5, Material.DIAMOND);
             case "ancient_relic" -> bonus(block, natural, 0.2, Material.ANCIENT_DEBRIS);
-            case "frostbite" -> freezeLava(block);
+            case "frostbite" -> {
+                // Turning lava to stone changes the world, which only Owner and Mod may do.
+                if (plugin.protection().exempt(player)) {
+                    freezeLava(block);
+                }
+            }
             case "magmaforged" -> {
                 if (chance(1)) {
                     timers.put("overheat " + id, Bukkit.getCurrentTick() + 100);
