@@ -12,6 +12,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 
 /** The /sell screen: 45 slots for items and a bottom row with the sell button. */
@@ -54,7 +55,8 @@ final class SellMenu extends Menu {
     }
 
     private void updateButton() {
-        inventory.setItem(BUTTON, icon(Material.EMERALD, "Sell for " + total() + " coins", "Click to sell"));
+        inventory.setItem(BUTTON, icon(Material.EMERALD, "Sell for " + total() + " coins",
+                "Click to sell now.", "Closing the menu also sells."));
     }
 
     private static void giveBack(Player player, ItemStack stack) {
@@ -94,8 +96,9 @@ final class SellMenu extends Menu {
         updateButton();
     }
 
-    /** Empties the item slots. A dying player gets them dropped, since their inventory is about to go. */
-    void returnItems(Player player, boolean drop) {
+    /** Sells everything priced that is left in the menu, and hands back anything else. */
+    void close(Player player, boolean drop) {
+        sell(player);
         for (int slot = 0; slot < SELL_SLOTS; slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack == null || stack.isEmpty()) {
@@ -108,6 +111,30 @@ final class SellMenu extends Menu {
                 giveBack(player, stack);
             }
         }
+    }
+
+    /** /sell all: everything priced in the hotbar, inventory and off hand. Armour is left alone. */
+    static void sellAll(Player player, Economy economy) {
+        PlayerInventory held = player.getInventory();
+        long total = 0;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = held.getItem(slot);
+            if (price(stack) > 0) {
+                total += (long) price(stack) * stack.getAmount();
+                held.setItem(slot, null);
+            }
+        }
+        ItemStack off = held.getItemInOffHand();
+        if (price(off) > 0) {
+            total += (long) price(off) * off.getAmount();
+            held.setItemInOffHand(null);
+        }
+        if (total == 0) {
+            player.sendMessage(Component.text("You have nothing that can be sold.", NamedTextColor.RED));
+            return;
+        }
+        economy.add(player.getUniqueId(), total);
+        player.sendMessage(Component.text("Sold for " + total + " coins.", NamedTextColor.GREEN));
     }
 
     /** Never called: MenuListener ignores this menu, which needs no admin permission. */
@@ -164,7 +191,7 @@ final class SellMenu extends Menu {
         public void onClose(InventoryCloseEvent event) {
             if (event.getInventory().getHolder(false) instanceof SellMenu menu
                     && event.getPlayer() instanceof Player player) {
-                menu.returnItems(player, event.getReason() == InventoryCloseEvent.Reason.DEATH);
+                menu.close(player, event.getReason() == InventoryCloseEvent.Reason.DEATH);
             }
         }
     }

@@ -33,6 +33,8 @@ public final class SummonersPlugin extends JavaPlugin {
         ArenaStore arenaStore = new ArenaStore(getDataFolder(), getLogger());
         WarpStore warpStore = new WarpStore(getDataFolder(), getLogger());
         AreaStore areaStore = new AreaStore(getDataFolder(), getLogger());
+        SpawnStore spawnStore = new SpawnStore(getDataFolder(), getLogger());
+        ShopStore shopStore = new ShopStore(getDataFolder(), getLogger());
         try {
             loaded.load();
             economy = new Economy(getDataFolder(), getLogger());
@@ -44,8 +46,10 @@ public final class SummonersPlugin extends JavaPlugin {
             arenaStore.load();
             warpStore.load();
             areaStore.load();
+            spawnStore.load();
+            shopStore.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml or areas.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml, areas.yml, spawn.yml or shop.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -76,12 +80,27 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(economy, this);
         getCommand("sell").setExecutor((sender, cmd, label, args) -> {
             if (sender instanceof Player player) {
-                player.openInventory(new SellMenu(this, economy).getInventory());
+                if (args.length == 1 && args[0].equalsIgnoreCase("all")) {
+                    SellMenu.sellAll(player, economy);
+                } else {
+                    player.openInventory(new SellMenu(this, economy).getInventory());
+                }
             } else {
                 sender.sendMessage("Only players can sell items.");
             }
             return true;
         });
+        getCommand("sell").setTabCompleter((sender, cmd, label, args) ->
+                args.length == 1 ? java.util.List.of("all") : java.util.List.of());
+        PayCommand pay = new PayCommand(economy);
+        getCommand("pay").setExecutor(pay);
+        SpawnCommand spawn = new SpawnCommand(this, spawnStore);
+        getCommand("spawn").setExecutor(spawn);
+        getCommand("setspawn").setExecutor(spawn);
+        Bukkit.getPluginManager().registerEvents(spawn, this);
+        ShopCommand shop = new ShopCommand(this, shopStore, economy);
+        getCommand("shop").setExecutor(shop);
+        getCommand("shop").setTabCompleter(shop);
         CoinsCommand coins = new CoinsCommand(economy);
         getCommand("coins").setExecutor(coins);
         getCommand("coins").setTabCompleter(coins);
@@ -205,7 +224,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getOnlinePlayers().forEach(player -> {
             // Listeners no longer run while disabling, so hand back items in an open sell menu here.
             if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof SellMenu sell) {
-                sell.returnItems(player, false);
+                sell.close(player, false);
                 player.closeInventory();
             }
             if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof EtableMenu table) {

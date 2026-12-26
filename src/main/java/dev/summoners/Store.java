@@ -79,6 +79,41 @@ public final class Store {
         return type;
     }
 
+    /** A new type with the same settings. Placed blocks are not copied. */
+    SummonerType duplicate(SummonerType from, String name) {
+        SummonerType to = new SummonerType(UUID.randomUUID(), name, from.spawner);
+        to.mob = from.mob;
+        from.equipment.forEach((slot, item) -> to.equipment.put(slot, item.clone()));
+        from.loot.forEach(loot -> to.loot.add(new Loot(loot.item.clone(), loot.chance)));
+        to.health = from.health;
+        to.maxMobs = from.maxMobs;
+        to.announce = from.announce;
+        to.orbXp = from.orbXp;
+        to.combatXp = from.combatXp;
+        to.damage = from.damage;
+        to.size = from.size;
+        to.speed = from.speed;
+        to.bossBar = from.bossBar;
+        to.aggressive = from.aggressive;
+        to.item = from.item == null ? null : from.item.clone();
+        to.amount = from.amount;
+        to.interval = from.interval;
+        to.offsetX = from.offsetX;
+        to.offsetY = from.offsetY;
+        to.offsetZ = from.offsetZ;
+        to.block = from.block;
+        to.customName = from.customName;
+        to.colour = from.colour;
+        to.bold = from.bold;
+        to.placeBlock = from.placeBlock;
+        to.toughness = from.toughness;
+        to.minedDrop = from.minedDrop == null ? null : from.minedDrop.clone();
+        to.price = from.price;
+        types.put(key(to.spawner, name), to);
+        save();
+        return to;
+    }
+
     void delete(SummonerType type) {
         types.remove(key(type.spawner, type.name));
         placed.values().removeIf(p -> p.typeId.equals(type.id));

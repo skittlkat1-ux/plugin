@@ -72,10 +72,35 @@ commands:
     permission: summoners.admin
   sell:
     description: Sell summoned items for coins.
-    usage: "/sell"
+    usage: "/sell [all]"
     permission: summoners.sell
+  pay:
+    description: Send another player some of your coins.
+    usage: "/pay <player> <amount>"
+    permission: summoners.pay
+  spawn:
+    description: Travel to spawn.
+    usage: "/spawn"
+    permission: summoners.spawn
+  setspawn:
+    description: Set where /spawn goes and where new players start.
+    usage: "/setspawn"
+    permission: summoners.admin
+  shop:
+    description: Buy things with coins, or edit the shop.
+    usage: "/shop [edit]"
+    permission: summoners.shop
 
 permissions:
+  summoners.pay:
+    description: Allows paying other players.
+    default: true
+  summoners.spawn:
+    description: Allows travelling to spawn.
+    default: true
+  summoners.shop:
+    description: Allows using the shop.
+    default: true
   summoners.leaderboard:
     description: Allows viewing the leaderboard.
     default: true

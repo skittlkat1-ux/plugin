@@ -5,11 +5,13 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.Sound;
 import org.bukkit.Statistic;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -134,13 +136,40 @@ public final class Economy implements Listener {
 
     /** Extra experience from armour. Saved with the next regular save. */
     void addCombatXp(UUID player, long xp) {
-        yaml.set("combatxp." + player, combatXp(player) + xp);
+        long before = combatXp(player);
+        yaml.set("combatxp." + player, before + xp);
         unsaved = true;
+        gained(player, true, before, before + xp);
     }
 
     void addMiningXp(UUID player, long xp) {
-        yaml.set("miningxp." + player, miningXp(player) + xp);
+        long before = miningXp(player);
+        yaml.set("miningxp." + player, before + xp);
         unsaved = true;
+        gained(player, false, before, before + xp);
+    }
+
+    /** Shows progress above the hotbar, and celebrates a new level. */
+    private void gained(UUID id, boolean combat, long before, long after) {
+        Player player = Bukkit.getPlayer(id);
+        if (player == null || after <= before) {
+            return;
+        }
+        long level = level(after);
+        NamedTextColor colour = combat ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.AQUA;
+        String skill = combat ? "Combat" : "Mining";
+        int filled = (int) ((after - xpForLevel(level)) * 10 / (xpForLevel(level + 1) - xpForLevel(level)));
+        Hud.xp(player, Component.text(skill + " Lv " + level + " ", colour)
+                .append(Component.text("\u25a0".repeat(filled), colour))
+                .append(Component.text("\u25a0".repeat(10 - filled), NamedTextColor.DARK_GRAY))
+                .append(Component.text(" " + progress(after) + " XP (+" + number(after - before) + ")",
+                        NamedTextColor.WHITE)));
+        if (level > level(before)) {
+            player.showTitle(Title.title(Component.text("LEVEL UP!", NamedTextColor.GOLD, TextDecoration.BOLD),
+                    Component.text(skill + " level " + level, colour)));
+            player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+            player.sendMessage(Component.text(skill + " level up! You are now level " + level + ".", colour));
+        }
     }
 
     /** Sets total combat experience, for the admin commands. */
@@ -318,11 +347,7 @@ public final class Economy implements Listener {
         long before = combatXp(killer.getUniqueId());
         yaml.set("combatxp." + killer.getUniqueId(), before + gained);
         unsaved = true;
-        long level = level(before + gained);
-        if (level > level(before)) {
-            killer.sendMessage(Component.text("Combat level up! You are now level " + level + ".",
-                    NamedTextColor.LIGHT_PURPLE));
-        }
+        gained(killer.getUniqueId(), true, before, before + gained);
     }
 
     /** Counts blocks mined outside creative. Instantly broken things such as grass do not count. */
@@ -339,10 +364,7 @@ public final class Economy implements Listener {
             yaml.set("miningxp." + id, before + gained);
             yaml.set("blocks." + id, blocksMined(id) + 1);
             unsaved = true;
-            if (level(before + gained) > level(before)) {
-                player.sendMessage(Component.text("Mining level up! You are now level "
-                        + level(before + gained) + ".", NamedTextColor.AQUA));
-            }
+            gained(id, false, before, before + gained);
         }
     }
 }

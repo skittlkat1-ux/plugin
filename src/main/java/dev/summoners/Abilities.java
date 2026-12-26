@@ -234,6 +234,42 @@ final class Abilities implements Listener, Runnable {
         boost(player, attribute, name, 0, AttributeModifier.Operation.ADD_NUMBER);
     }
 
+    /** Sets whose ability has a wait: the timer it uses and what to call it. */
+    private static final Map<String, String[]> COOLDOWNS = Map.of(
+            "combat_featherstep", new String[] {"dash", "Dash"},
+            "combat_swiftwind", new String[] {"dash", "Dash"},
+            "combat_starstrider", new String[] {"refill", "Dashes"},
+            "combat_windrunner", new String[] {"jump", "Air jump"},
+            "combat_warlord", new String[] {"shockwave", "Shockwave"},
+            "combat_voidwalker", new String[] {"blink", "Blink"},
+            "combat_soulforged", new String[] {"soul", "Soul save"});
+    /** Players who have been shown a countdown and not yet told it finished. */
+    private final Set<String> counting = new HashSet<>();
+
+    private void showCooldown(Player player, String set) {
+        String[] cooldown = COOLDOWNS.get(set);
+        if (cooldown == null) {
+            Hud.cooldown(player, null);
+            return;
+        }
+        String id = " " + player.getUniqueId();
+        int left = timers.getOrDefault(cooldown[0] + id, 0) - Bukkit.getCurrentTick();
+        // Starstrider only waits once all three dashes are spent.
+        if (set.equals("combat_starstrider") && counts.getOrDefault("dashes" + id, 0) < 3) {
+            left = 0;
+        }
+        String key = cooldown[0] + id;
+        if (left > 0) {
+            counting.add(key);
+            Hud.cooldown(player, Component.text(cooldown[1] + " ready in " + ((left + 19) / 20) + "s",
+                    NamedTextColor.GRAY));
+        } else if (counting.remove(key)) {
+            Hud.cooldown(player, Component.text(cooldown[1] + " ready!", NamedTextColor.GREEN));
+        } else {
+            Hud.cooldown(player, null);
+        }
+    }
+
     // Passive abilities.
 
     /** Runs twice a second. */
@@ -246,6 +282,7 @@ final class Abilities implements Listener, Runnable {
             String set = worn(player);
             String id = " " + player.getUniqueId();
             String before = lastSet.put(player.getUniqueId(), set);
+            showCooldown(player, set);
             if (before != null && !before.equals(set)) {
                 // The longer effects end as soon as the set is broken up.
                 if (before.equals("combat_celestial_guardian")) {

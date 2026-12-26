@@ -9,6 +9,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 /** Edits one summoner type. */
 final class EditorMenu extends Menu {
 
+    private static final int DUPLICATE = 18;
     private static final int PRICE = 4;
     private static final int ATTRIBUTES = 20;
     private static final int ORB_XP = 1;
@@ -55,6 +56,8 @@ final class EditorMenu extends Menu {
         inventory.setItem(BOLD, icon(type.bold ? Material.LIME_DYE : Material.GRAY_DYE,
                 "Bold: " + (type.bold ? "on" : "off"), "Click to toggle"));
         inventory.setItem(BACK, icon(Material.ARROW, "Back to list"));
+        inventory.setItem(DUPLICATE, icon(Material.WRITABLE_BOOK, "Duplicate",
+                "Copy all these settings into", "a new " + type.noun()));
     }
 
     private void renderMob() {
@@ -228,6 +231,7 @@ final class EditorMenu extends Menu {
                 plugin.store().save();
                 render();
             }
+            case DUPLICATE -> duplicate(player);
             case BACK -> openNextTick(player, new MainMenu(plugin, type.spawner, 0));
             default -> {
             }
@@ -250,6 +254,28 @@ final class EditorMenu extends Menu {
         if (stillExists(player) && !type.spawner) {
             setItem(player, stack);
         }
+    }
+
+    /** Asks for a name, copies this type under it and opens the copy. */
+    private void duplicate(Player player) {
+        SummonerType[] copy = {null};
+        plugin.input().prompt(player, "the name of the new " + type.noun(), text -> {
+            String name = text.trim();
+            if (!InputParser.isValidTypeName(name)) {
+                throw new IllegalArgumentException("Names are 1-32 letters, numbers, _ or -.");
+            }
+            if (plugin.store().byName(type.spawner, name) != null) {
+                throw new IllegalArgumentException("A " + type.noun() + " with that name already exists.");
+            }
+            if (plugin.store().byId(type.id) == null) {
+                return;
+            }
+            copy[0] = plugin.store().duplicate(type, name);
+            plugin.blocks().give(player, copy[0]);
+            player.sendMessage(line("Created " + name + ".", NamedTextColor.GREEN));
+        }, () -> copy[0] != null ? new EditorMenu(plugin, copy[0])
+                : plugin.store().byId(type.id) != null ? new EditorMenu(plugin, type)
+                : new MainMenu(plugin, type.spawner, 0));
     }
 
     private void setItem(Player player, ItemStack stack) {

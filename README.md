@@ -44,7 +44,8 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 
 - Set **Sell price** (gold ingot, top row of the editor). Type `none` to make items unsellable.
 - Items show only their name and, if priced, "Sells for N coins".
-- `/sell` (all players): put items in, then click the emerald to sell. Closing the menu returns unsold items.
+- `/sell` (all players): put items in, then click the emerald or just close the menu to sell them. Anything unsellable comes back.
+- `/sell all` sells everything sellable in your inventory and off hand.
 - Only items produced by a priced summoner can be sold, at the price written on them.
 - A price change applies to newly summoned items; older ones keep their printed price.
 - Coins are saved in `plugins/Summoners/balances.yml` and shown on the right of the screen.
@@ -182,6 +183,26 @@ All four pieces of a set must be worn. Each piece's description says what its se
 - `/warp` opens the list, and `/warp <name>` travels straight there (all players).
 - `/warp gui` (admins) edits warps. **New warp here** uses where you are standing; type its name in chat.
 - In a warp's editor, click an item in your inventory to use it as the icon, and set the name, hex colour and bold. You can also move it or delete it.
+
+## Shop
+
+- `/shop` (all players): click an item to buy it.
+- `/shop edit` (admins): click an item in your inventory and type its price; the whole stack is sold together. Left-click a listing to change the price, right-click to remove it.
+- The shop starts empty. Items from `/allgear`, summoner and spawner blocks can all be added. It is saved in `shop.yml`.
+
+## Paying and spawn
+
+- `/pay <player> <amount>` sends coins to an online player.
+- `/setspawn` (admins) sets the spawn point. `/spawn` goes there, and players joining for the first time start there. Until it is set, `/spawn` uses the world spawn.
+
+## Progress and cooldowns
+
+- The line above the hotbar shows XP progress when you mine or kill, and counts down your set ability (dash, air jump, shockwave, blink, soul save).
+- A level up shows a title and plays a sound.
+
+## Duplicating
+
+In any summoner or spawner editor, the book button (bottom left) copies all its settings to a new name and gives you the block.
 
 ## Areas
 
