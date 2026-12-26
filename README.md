@@ -77,6 +77,7 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 
 - In a summoner's editor, switch **Mode** (top row) to *place blocks* and choose a block. One is placed each interval, only into air.
 - **Mined drop** (top row) picks what those blocks give when mined. Right-click it to restore normal drops.
+- **Block toughness** (obsidian button, bottom row, block mode only) sets how many times longer placed blocks take to mine, from 1 (normal) to 100. It does not affect blocks that break instantly, such as flowers, or blocks broken by drills and area abilities.
 - Name, colour, bold and sell price apply to the custom drop. Amount applies only to item mode.
 - The custom drop appears with any tool, and not in creative mode. Explosions, pistons and water leave placed blocks alone.
 

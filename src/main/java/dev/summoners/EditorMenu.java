@@ -103,6 +103,9 @@ final class EditorMenu extends Menu {
             preview.setItemMeta(meta);
             inventory.setItem(DROP, preview);
         }
+        inventory.setItem(ATTRIBUTES, !type.placeBlock ? null : icon(Material.OBSIDIAN,
+                "Block toughness: " + (type.toughness == 1 ? "normal" : "x" + type.toughness),
+                "How many times longer it takes to mine", "Click to change"));
         inventory.setItem(PRICE, icon(Material.GOLD_INGOT,
                 "Sell price: " + (type.price == 0 ? "not sellable" : type.price + " coins each"), "Click to change"));
         if (type.item == null) {
@@ -184,6 +187,8 @@ final class EditorMenu extends Menu {
             case ATTRIBUTES -> {
                 if (type.spawner) {
                     openNextTick(player, new AttributeMenu(plugin, type));
+                } else if (type.placeBlock) {
+                    plugin.input().ask(player, type, ChatInput.Field.TOUGHNESS);
                 }
             }
             case MODE -> {

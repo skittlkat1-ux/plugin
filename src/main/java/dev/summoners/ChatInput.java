@@ -34,6 +34,7 @@ public final class ChatInput implements Listener {
         SPEED("the speed from 0.1 to 5 (1 is normal), or 'none' for normal"),
         HEALTH("the health from 1 to 10000 (20 is 10 hearts), or 'none' for normal"),
         CHANCE("the drop chance as a percentage, 0.01 to 100"),
+        TOUGHNESS("the block toughness from 1 to 100 (1 is normal, 3 takes three times as long), or 'none' for normal"),
         NAME("the name, or 'none' for the default"),
         COLOUR("a hex colour such as #FF8800, or 'none' for the default");
 
@@ -173,6 +174,7 @@ public final class ChatInput implements Listener {
             case DAMAGE -> type.damage = none ? 0 : InputParser.parseDecimal(text, 0.5, 2048, "Damage");
             case SIZE -> type.size = none ? 0 : InputParser.parseDecimal(text, 0.1, 16, "Size");
             case SPEED -> type.speed = none ? 0 : InputParser.parseDecimal(text, 0.1, 5, "Speed");
+            case TOUGHNESS -> type.toughness = none ? 1 : InputParser.parseDecimal(text, 1, 100, "Toughness");
             case HEALTH -> type.health = none ? 0 : InputParser.parseHealth(text);
             case CHANCE -> throw new IllegalStateException("Chances are handled by the caller");
         }

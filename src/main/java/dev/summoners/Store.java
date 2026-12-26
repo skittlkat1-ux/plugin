@@ -124,6 +124,7 @@ public final class Store {
                 type.bold = s.getBoolean("bold");
                 type.price = s.getInt("price", 0);
                 type.placeBlock = s.getBoolean("place-block");
+                type.toughness = s.getDouble("toughness", 1);
                 String drop = s.getString("mined-drop");
                 if (drop != null) {
                     type.minedDrop = ItemStack.deserializeBytes(Base64.getDecoder().decode(drop));
@@ -216,6 +217,7 @@ public final class Store {
             s.set("max-mobs", type.maxMobs);
             s.set("announce", type.announce);
             s.set("orb-xp", type.orbXp);
+            s.set("toughness", type.toughness);
             s.set("combat-xp", type.combatXp);
             s.set("damage", type.damage);
             s.set("size", type.size);

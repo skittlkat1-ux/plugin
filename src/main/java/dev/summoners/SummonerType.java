@@ -72,6 +72,8 @@ public final class SummonerType {
     boolean bold;
     /** True to place real blocks in the world, false to drop items. */
     boolean placeBlock;
+    /** How many times longer a placed block takes to mine; 1 is normal. */
+    double toughness = 1;
     /** What a placed block gives when mined, or null for its normal drops. */
     ItemStack minedDrop;
     /** Coins paid for each spawned item, or 0 if it cannot be sold. */
