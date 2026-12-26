@@ -68,10 +68,10 @@ final class AllGearMenu extends Menu {
 
     private List<Catalogue.ArmourSet> sets() {
         return switch (category) {
-            case 0 -> Catalogue.MINING_SETS;
-            case 1 -> Catalogue.COMBAT_SETS;
+            case 0 -> Catalogue.MINER_SETS;
+            case 1 -> Catalogue.COMBAT_SETS.stream().filter(entry -> !entry.style().equals("damage")).toList();
             case 7 -> style("speed");
-            case 8 -> style("damage");
+            case 8 -> Catalogue.DAMAGE_SETS;
             case 9 -> style("tank");
             default -> null;
         };
@@ -98,8 +98,8 @@ final class AllGearMenu extends Menu {
         }
         return switch (category) {
             case 2 -> Catalogue.WEAPONS;
-            case 3 -> Catalogue.PICKAXES;
-            case 4 -> Catalogue.DRILLS;
+            case 3 -> Catalogue.MINER_PICKS;
+            case 4 -> Catalogue.MINER_DRILLS;
             case 6 -> java.util.stream.IntStream.rangeClosed(1, Shards.TIERS).mapToObj(Shards::create).toList();
             case 10 -> Healing.items();
             default -> Catalogue.TOOLS;

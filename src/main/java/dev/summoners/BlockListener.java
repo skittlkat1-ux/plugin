@@ -39,6 +39,8 @@ public final class BlockListener implements Listener {
 
     private final Store store;
     private final SummonerBlocks blocks;
+    /** Set once the mining gear exists. */
+    MiningGear mining;
 
     BlockListener(Store store, SummonerBlocks blocks) {
         this.store = store;
@@ -128,19 +130,28 @@ public final class BlockListener implements Listener {
             }
             return;
         }
+        Player player = event.getPlayer();
+        int times = mining == null ? 1 : mining.mined(player, block, record);
+        ItemStack tool = mining == null ? player.getInventory().getItemInMainHand() : mining.harvestTool(player);
+        if (record.original != null) {
+            // Raw gold made by the Amber set drops what the block was before. It is broken either way.
+            block.setType(record.original, false);
+        }
         List<ItemStack> drops;
         if (type.minedDrop != null) {
             drops = List.of(type.createMinedDrop());
         } else if (block.getState() instanceof TileState) {
             // Blocks holding data, such as shulker boxes, keep their normal drops so nothing is lost.
+            // They are never multiplied, which would copy their contents.
             return;
         } else {
             // Normal drops for the tool in hand, so the right tool, fortune and silk touch still count.
-            drops = List.copyOf(block.getDrops(event.getPlayer().getInventory().getItemInMainHand(),
-                    event.getPlayer()));
+            drops = List.copyOf(block.getDrops(tool, player));
         }
         event.setDropItems(false);
-        giveOrDrop(event.getPlayer(), block, drops);
+        for (int i = 0; i < times; i++) {
+            giveOrDrop(player, block, drops);
+        }
     }
 
     /** Puts items straight into the inventory. Only what does not fit is dropped. */

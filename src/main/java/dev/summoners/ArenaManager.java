@@ -490,7 +490,9 @@ final class ArenaManager implements Listener, Runnable {
 
     @EventHandler(ignoreCancelled = true)
     public void onMobTarget(EntityTargetEvent event) {
-        if (event.getEntity() instanceof Mob && event.getTarget() instanceof Mob && inArenaWorld(event.getEntity())) {
+        // Players' summoned helpers are the exception: fighting mobs is what they are for.
+        if (event.getEntity() instanceof Mob && event.getTarget() instanceof Mob && inArenaWorld(event.getEntity())
+                && !event.getEntity().getPersistentDataContainer().has(DamageSets.MINION)) {
             event.setCancelled(true);
         }
     }

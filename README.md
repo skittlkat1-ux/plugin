@@ -78,7 +78,7 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 
 - In a summoner's editor, switch **Mode** (top row) to *place blocks* and choose a block. One is placed each interval, only into air.
 - **Mined drop** (top row) picks what those blocks give when mined. Right-click it to restore normal drops.
-- **Block toughness** (obsidian button, bottom row, block mode only) sets how many times longer placed blocks take to mine, from 1 (normal) to 100. It does not affect blocks that break instantly, such as flowers, or blocks broken by drills and area abilities.
+- **Block toughness** (obsidian button, bottom row, block mode only) sets how many times longer placed blocks take to mine, from 1 (normal) to 1000. It does not affect blocks that break instantly, such as flowers, or blocks broken by drills and area abilities.
 - Name, colour, bold and sell price apply to the custom drop. Amount applies only to item mode.
 - The custom drop appears with any tool, and not in creative mode. Explosions, pistons and water leave placed blocks alone.
 
@@ -203,6 +203,29 @@ All four pieces of a set must be worn. Each piece's description says what its se
 ## Duplicating
 
 In any summoner or spawner editor, the book button (bottom left) copies all its settings to a new name and gives you the block.
+
+## Damage sets
+
+`/allgear` → Damage sets holds 30 sets, from Cave Rat (common) to Ragnarok (fabled). All four pieces must be worn.
+
+- **Sneak + right-click** abilities need something in your hand, such as a sword. An empty hand only works when clicking a block.
+- **Sneak for 2 seconds:** Minotaur, Lich King, Void Devourer, Infernal Overlord and Ragnarok. The last two stop when you stop sneaking.
+- **Sneak in the air:** Ogre Slayer, Behemoth and Titanbane. **Sneak while falling:** Cinder Brute.
+- **Ancient Wyrm:** sneak and hold right-click with a weapon in hand.
+- Abilities only hurt mobs and never change blocks. Mob armour still reduces the damage.
+- The new sets replace the old damage style in `/allgear`. Old pieces already handed out still work.
+
+## Mining sets, pickaxes and drills
+
+`/allgear` has the new Mining armour (30 sets), Pickaxes (19) and Drills (8). They work on blocks placed by block summoners.
+
+- **Fortune** from the set and the tool adds together: each point is a 5% chance of double drops.
+- When several drop bonuses apply to one block, the biggest is used. They do not multiply.
+- Drills mine a cube of summoner blocks. Sneak to mine one.
+- Coin, XP and drop bonuses count every block broken, including by drills and abilities. Area abilities never set off further ones.
+- Magma Vein, Starmetal and Heart of the Mountain: right-click with a pickaxe or drill.
+- Drills are iron pickaxes until you choose their item.
+- Old items already handed out still work.
 
 ## Areas
 

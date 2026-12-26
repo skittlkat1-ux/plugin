@@ -24,6 +24,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private ArenaManager arenaManager;
     private MobSpawning mobSpawning;
     private Protection protection;
+    private DamageSets damageSets;
     /** What each admin is currently building in /gear. */
     private final Map<UUID, GearDraft> drafts = new HashMap<>();
 
@@ -62,7 +63,8 @@ public final class SummonersPlugin extends JavaPlugin {
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
-        Bukkit.getPluginManager().registerEvents(new BlockListener(store, blocks), this);
+        BlockListener blockListener = new BlockListener(store, blocks);
+        Bukkit.getPluginManager().registerEvents(blockListener, this);
         Bukkit.getPluginManager().registerEvents(new Toughness(store), this);
         Bukkit.getPluginManager().registerEvents(new MenuListener(), this);
         Bukkit.getPluginManager().registerEvents(input, this);
@@ -154,6 +156,13 @@ public final class SummonersPlugin extends JavaPlugin {
         Abilities abilities = new Abilities(this, economy, tools.drilling);
         Bukkit.getPluginManager().registerEvents(abilities, this);
         Bukkit.getScheduler().runTaskTimer(this, abilities, 10L, 10L);
+        MiningGear mining = new MiningGear(this, store, economy, tools.drilling);
+        blockListener.mining = mining;
+        Bukkit.getPluginManager().registerEvents(mining, this);
+        Bukkit.getScheduler().runTaskTimer(this, mining, 10L, 10L);
+        damageSets = new DamageSets(this, economy);
+        Bukkit.getPluginManager().registerEvents(damageSets, this);
+        Bukkit.getScheduler().runTaskTimer(this, damageSets, 1L, 1L);
         getCommand("allgear").setExecutor((sender, cmd, label, args) -> {
             if (sender instanceof Player player && player.hasPermission(PERMISSION)) {
                 player.openInventory(new AllGearMenu(this).getInventory());
@@ -238,6 +247,9 @@ public final class SummonersPlugin extends JavaPlugin {
             }
         });
         engine.shutdown();
+        if (damageSets != null) {
+            damageSets.shutdown();
+        }
         if (mobSpawning != null) {
             mobSpawning.removeBars();
         }

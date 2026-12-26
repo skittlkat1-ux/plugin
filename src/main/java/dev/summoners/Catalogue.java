@@ -33,9 +33,10 @@ final class Catalogue {
     /** Holds an item's catalogue id, which decides what abilities it has. */
     static final NamespacedKey ID_KEY = new NamespacedKey("summoners", "catalogue_id");
 
-    private static final String[] RARITIES = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"};
+    private static final String[] RARITIES = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Fabled"};
     private static final NamedTextColor[] RARITY_COLOURS = {NamedTextColor.WHITE, NamedTextColor.GREEN,
-            NamedTextColor.BLUE, NamedTextColor.DARK_PURPLE, NamedTextColor.GOLD, NamedTextColor.LIGHT_PURPLE};
+            NamedTextColor.BLUE, NamedTextColor.DARK_PURPLE, NamedTextColor.GOLD, NamedTextColor.LIGHT_PURPLE,
+            NamedTextColor.AQUA};
 
     /** One armour set: helmet, chestplate, leggings, boots. */
     record ArmourSet(String name, String style, List<ItemStack> pieces) {
@@ -43,6 +44,11 @@ final class Catalogue {
 
     static final List<ArmourSet> MINING_SETS = new ArrayList<>();
     static final List<ArmourSet> COMBAT_SETS = new ArrayList<>();
+    /** The thirty damage sets, which replace the old damage style. */
+    static final List<ArmourSet> DAMAGE_SETS = new ArrayList<>();
+    static final List<ArmourSet> MINER_SETS = new ArrayList<>();
+    static final List<ItemStack> MINER_PICKS = new ArrayList<>();
+    static final List<ItemStack> MINER_DRILLS = new ArrayList<>();
     /** How quickly each bow reaches full power, "fast", "mid" or "slow", by catalogue id. */
     static final java.util.Map<String, String> BOW_SPEEDS = new java.util.HashMap<>();
     /** Damage a second for each rarity. Change these to rebalance every weapon. */
@@ -80,6 +86,40 @@ final class Catalogue {
                 Celestial Guardian:FFF4C2:6:tank;Abyssal King:07233F:6:damage;Chronomancer:B06CE8:6:balanced;World Eater:1A0505:6:damage;Eternal Sovereign:FFD24A:6:balanced
                 Featherstep:E8F5E9:1:speed;Fletcher's:8D6E3F:1:speed;Windrunner:9FE8D8:2:speed;Falconer:C28E4E:2:speed;Swiftwind:5FD6FF:3:speed
                 Moonlit Ranger:7C8CD9:3:speed;Galehunter:2FBF9F:4:speed;Tempest Archer:3D7BFF:4:speed;Skypiercer:B8E1FF:5:speed;Starstrider:FF9CF0:6:speed""");
+
+        damageSets("""
+                Cave Rat:7A6656:IRON:COAST;
+                Bone Picker:DCD3BC:QUARTZ:RIB;
+                Rustblade:9A4F2A:COPPER:SENTRY;
+                Grub Hunter:A8A26B:IRON:WILD;
+                Cave Spider:1F3F44:REDSTONE:VEX;
+                Goblin Raider:5E7D35:COPPER:RAISER;
+                Skeleton Marauder:B5B5AE:NETHERITE:RIB;
+                Fang:5C1F2A:QUARTZ:SPIRE;
+                Ember Bat:2A2226:RESIN:WARD;
+                Venom Matriarch:4B2A63:EMERALD:VEX;
+                Ghoul Reaver:6B7A5E:NETHERITE:WILD;
+                Ogre Slayer:9C7445:IRON:HOST;
+                Blood Fang:8A0F14:NETHERITE:SPIRE;
+                Cinder Brute:35302E:RESIN:SNOUT;
+                Minotaur:5A321F:GOLD:SNOUT;
+                Basilisk:24583A:GOLD:WILD;
+                Flame Warden:D9581E:GOLD:WARD;
+                Soul Reaper:16303D:DIAMOND:SILENCE;
+                Broodmother:2D1630:REDSTONE:EYE;
+                Magma Tyrant:A8240F:GOLD:FLOW;
+                Lich King:1E2A55:DIAMOND:SPIRE;
+                Hydra:0F5B53:EMERALD:TIDE;
+                Behemoth:4A4650:AMETHYST:BOLT;
+                Dread Knight:141217:REDSTONE:SILENCE;
+                Ancient Wyrm:6E1423:GOLD:VEX;
+                Void Devourer:1B0A2E:AMETHYST:EYE;
+                Infernal Overlord:C11B0C:NETHERITE:SNOUT;
+                Abyss Executioner:0A1433:QUARTZ:WARD;
+                Titanbane:596273:GOLD:BOLT;
+                Ragnarok:1C0C0A:RESIN:SILENCE""");
+
+        minerGear();
 
         weapons(1, "Sword:Ironfang:C9D1D9;Spear:Ironspike:AEB8C2;Hammer:Stonebreaker:9A9A9A;Gauntlets:Iron Fists:BCC4CC;"
                 + "Dagger:Shadowfang:6C6C8A;Axe:Iron Reaver:B0A8A0;Battlestaff:Apprentice Staff:C49A6C");
@@ -170,6 +210,188 @@ final class Catalogue {
             }
             into.add(new ArmourSet(parts[0], style_, pieces));
         }
+    }
+
+    /**
+     * The damage sets, in rarity order: 4 common, then 5 of each up to mythic, then 1 fabled.
+     * Each line is name, colour, trim material and trim pattern.
+     */
+    private static void damageSets(String data) {
+        String[] entries = Arrays.stream(data.split("[;\n]")).map(String::trim).filter(e -> !e.isEmpty())
+                .toArray(String[]::new);
+        Material[] armour = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS,
+                Material.LEATHER_BOOTS};
+        String[] pieceNames = {"Helmet", "Chestplate", "Leggings", "Boots"};
+        EquipmentSlotGroup[] slots = {EquipmentSlotGroup.HEAD, EquipmentSlotGroup.CHEST,
+                EquipmentSlotGroup.LEGS, EquipmentSlotGroup.FEET};
+        for (int i = 0; i < entries.length; i++) {
+            String[] parts = entries[i].split(":");
+            int tier = i < 4 ? 1 : i == 29 ? 7 : 2 + (i - 4) / 5;
+            // Totals for the full set.
+            int points = Math.min(30, 12 + 2 * i);
+            int toughness = i < 14 ? 0 : i - 13;
+            int hearts = i < 9 ? 0 : i == 29 ? 22 : i - 8;
+            int boost = 4 + 2 * i;
+            int[] armourSplit = new int[4];
+            armourSplit[0] = (int) Math.round(points * 0.15);
+            armourSplit[1] = (int) Math.round(points * 0.4);
+            armourSplit[2] = (int) Math.round(points * 0.3);
+            armourSplit[3] = points - armourSplit[0] - armourSplit[1] - armourSplit[2];
+            String set = "damage_" + slug(parts[0]);
+            List<ItemStack> pieces = new ArrayList<>();
+            for (int p = 0; p < 4; p++) {
+                String id = set + "_" + slug(pieceNames[p]);
+                ItemStack stack = new ItemStack(armour[p]);
+                ItemMeta meta = stack.getItemMeta();
+                ((LeatherArmorMeta) meta).setColor(Color.fromRGB(Integer.parseInt(parts[1], 16)));
+                ((ArmorMeta) meta).setTrim(new ArmorTrim(trimMaterial(parts[2]), trimPattern(parts[3])));
+                modifier(meta, Attribute.ARMOR, id + "_armor", armourSplit[p], slots[p]);
+                modifier(meta, Attribute.ARMOR_TOUGHNESS, id + "_tough",
+                        toughness / 4 + (p < toughness % 4 ? 1 : 0), slots[p]);
+                // Health is in half hearts.
+                modifier(meta, Attribute.MAX_HEALTH, id + "_health",
+                        hearts * 2 / 4 + (p < hearts * 2 % 4 ? 1 : 0), slots[p]);
+                meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(
+                        new NamespacedKey("summoners", id + "_damage"), boost / 400.0,
+                        AttributeModifier.Operation.ADD_SCALAR, slots[p]));
+                List<String> details = new ArrayList<>();
+                details.add("Full set: " + points + " armour, +" + boost + "% damage");
+                if (toughness > 0 || hearts > 0) {
+                    details.add((hearts > 0 ? "+" + hearts + " hearts" : "")
+                            + (hearts > 0 && toughness > 0 ? ", " : "")
+                            + (toughness > 0 ? "+" + toughness + " toughness" : ""));
+                }
+                finish(stack, meta, id, parts[0] + " " + pieceNames[p], parts[1], tier,
+                        details.toArray(String[]::new));
+                addWrappedBonus(stack, DamageSets.describe(set));
+                pieces.add(stack);
+            }
+            DAMAGE_SETS.add(new ArmourSet(parts[0], "damage", pieces));
+        }
+    }
+
+    private static final String[] RARITY_HEX = {"FFFFFF", "55FF55", "5555FF", "AA00AA", "FFAA00", "FF55FF", "55FFFF"};
+
+    /** The mining sets, pickaxes and drills described in MiningGear. */
+    private static void minerGear() {
+        Material[] armour = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS,
+                Material.LEATHER_BOOTS};
+        String[] pieceNames = {"Helmet", "Chestplate", "Leggings", "Boots"};
+        EquipmentSlotGroup[] slots = {EquipmentSlotGroup.HEAD, EquipmentSlotGroup.CHEST,
+                EquipmentSlotGroup.LEGS, EquipmentSlotGroup.FEET};
+        // Leather's own armour, which each set adds to.
+        int[] leather = {1, 3, 2, 1};
+        for (MiningGear.ArmourSpec set : MiningGear.ARMOUR.values()) {
+            List<ItemStack> pieces = new ArrayList<>();
+            for (int p = 0; p < 4; p++) {
+                String id = set.id() + "_" + slug(pieceNames[p]);
+                ItemStack stack = new ItemStack(armour[p]);
+                ItemMeta meta = stack.getItemMeta();
+                ((LeatherArmorMeta) meta).setColor(Color.fromRGB(Integer.parseInt(set.colour(), 16)));
+                ((ArmorMeta) meta).setTrim(new ArmorTrim(trimMaterial(set.trim()), trimPattern(set.pattern())));
+                modifier(meta, Attribute.ARMOR, id + "_armor", leather[p] + set.armour(), slots[p]);
+                modifier(meta, Attribute.ARMOR_TOUGHNESS, id + "_tough", set.toughness(), slots[p]);
+                modifier(meta, Attribute.MAX_HEALTH, id + "_health",
+                        set.hearts() * 2 / 4 + (p < set.hearts() * 2 % 4 ? 1 : 0), slots[p]);
+                percent(meta, Attribute.BLOCK_BREAK_SPEED, id + "_speed", set.speed(), slots[p]);
+                List<String> details = new ArrayList<>();
+                details.add("+" + (leather[p] + set.armour()) + " armour, +" + set.speed() + "% mining speed"
+                        + (set.toughness() > 0 ? ", +" + set.toughness() + " toughness" : ""));
+                String full = (set.fortune() > 0 ? "Fortune " + number(set.fortune()) : "")
+                        + (set.hearts() > 0 ? ", +" + set.hearts() + " hearts" : "");
+                if (!full.isEmpty()) {
+                    details.add("Full set: " + full);
+                }
+                finish(stack, meta, id, set.name() + " " + pieceNames[p], set.colour(), set.tier(),
+                        details.toArray(String[]::new));
+                addWrappedBonus(stack, set.text());
+                pieces.add(stack);
+            }
+            MINER_SETS.add(new ArmourSet(set.name(), "miner", pieces));
+        }
+        for (MiningGear.ToolSpec tool : MiningGear.TOOLS.values()) {
+            boolean drill = tool.radius() > 0;
+            // The drills' item is still to be decided, so they are iron pickaxes for now.
+            ItemStack stack = new ItemStack(drill ? Material.IRON_PICKAXE : Material.WOODEN_PICKAXE);
+            ItemMeta meta = stack.getItemMeta();
+            percent(meta, Attribute.BLOCK_BREAK_SPEED, tool.id() + "_speed", tool.speed(), EquipmentSlotGroup.MAINHAND);
+            List<String> details = new ArrayList<>();
+            details.add("+" + tool.speed() + "% mining speed" + (tool.fortune() > 0 ? ", Fortune " + tool.fortune() : ""));
+            if (drill) {
+                int size = tool.radius() * 2 + 1;
+                details.add("Mines summoner blocks " + size + "x" + size + "x" + size);
+                details.add("Sneak to mine one block");
+            }
+            finish(stack, meta, tool.id(), tool.name(), RARITY_HEX[tool.tier() - 1], tool.tier(),
+                    details.toArray(String[]::new));
+            (drill ? MINER_DRILLS : MINER_PICKS).add(stack);
+        }
+    }
+
+    private static String number(double value) {
+        return value == Math.floor(value) ? String.valueOf((int) value) : String.valueOf(value);
+    }
+
+    private static TrimMaterial trimMaterial(String name) {
+        return switch (name) {
+            case "IRON" -> TrimMaterial.IRON;
+            case "QUARTZ" -> TrimMaterial.QUARTZ;
+            case "COPPER" -> TrimMaterial.COPPER;
+            case "REDSTONE" -> TrimMaterial.REDSTONE;
+            case "NETHERITE" -> TrimMaterial.NETHERITE;
+            case "RESIN" -> TrimMaterial.RESIN;
+            case "EMERALD" -> TrimMaterial.EMERALD;
+            case "GOLD" -> TrimMaterial.GOLD;
+            case "DIAMOND" -> TrimMaterial.DIAMOND;
+            case "AMETHYST" -> TrimMaterial.AMETHYST;
+            default -> TrimMaterial.LAPIS;
+        };
+    }
+
+    private static TrimPattern trimPattern(String name) {
+        return switch (name) {
+            case "COAST" -> TrimPattern.COAST;
+            case "RIB" -> TrimPattern.RIB;
+            case "SENTRY" -> TrimPattern.SENTRY;
+            case "WILD" -> TrimPattern.WILD;
+            case "VEX" -> TrimPattern.VEX;
+            case "RAISER" -> TrimPattern.RAISER;
+            case "SPIRE" -> TrimPattern.SPIRE;
+            case "WARD" -> TrimPattern.WARD;
+            case "HOST" -> TrimPattern.HOST;
+            case "SNOUT" -> TrimPattern.SNOUT;
+            case "SILENCE" -> TrimPattern.SILENCE;
+            case "EYE" -> TrimPattern.EYE;
+            case "FLOW" -> TrimPattern.FLOW;
+            case "TIDE" -> TrimPattern.TIDE;
+            case "SHAPER" -> TrimPattern.SHAPER;
+            case "WAYFINDER" -> TrimPattern.WAYFINDER;
+            case "DUNE" -> TrimPattern.DUNE;
+            default -> TrimPattern.BOLT;
+        };
+    }
+
+    /** The set bonus in red under the rarity, broken into lines short enough to read. */
+    private static void addWrappedBonus(ItemStack stack, String ability) {
+        ItemMeta meta = stack.getItemMeta();
+        List<Component> lore = new ArrayList<>(meta.lore());
+        List<String> lines = new ArrayList<>();
+        StringBuilder current = new StringBuilder("Full set bonus:");
+        for (String word : ability.split(" ")) {
+            if (current.length() + word.length() > 40) {
+                lines.add(current.toString());
+                current = new StringBuilder(word);
+            } else {
+                current.append(' ').append(word);
+            }
+        }
+        lines.add(current.toString());
+        for (int i = 0; i < lines.size(); i++) {
+            lore.add(1 + i, Component.text(lines.get(i), NamedTextColor.RED)
+                    .decoration(TextDecoration.ITALIC, false));
+        }
+        meta.lore(lore);
+        stack.setItemMeta(meta);
     }
 
     /** Adds one piece's bonuses for its style and describes them. */
@@ -366,7 +588,7 @@ final class Catalogue {
         stack.setItemMeta(meta);
     }
 
-    private static String slug(String name) {
+    static String slug(String name) {
         return name.toLowerCase(Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "_");
     }
 }

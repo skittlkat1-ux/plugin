@@ -209,8 +209,13 @@ public final class Store {
         for (Map<?, ?> m : list) {
             BlockKey key = new BlockKey(UUID.fromString((String) m.get("world")),
                     (Integer) m.get("x"), (Integer) m.get("y"), (Integer) m.get("z"));
-            into.put(key, new PlacedSummoner(UUID.fromString((String) m.get("type")),
-                    Material.valueOf((String) m.get("block"))));
+            PlacedSummoner record = new PlacedSummoner(UUID.fromString((String) m.get("type")),
+                    Material.valueOf((String) m.get("block")));
+            String original = (String) m.get("original");
+            if (original != null) {
+                record.original = Material.valueOf(original);
+            }
+            into.put(key, record);
         }
     }
 
@@ -224,6 +229,9 @@ public final class Store {
             m.put("z", key.z());
             m.put("type", p.typeId.toString());
             m.put("block", p.material.name());
+            if (p.original != null) {
+                m.put("original", p.original.name());
+            }
             list.add(m);
         });
         return list;

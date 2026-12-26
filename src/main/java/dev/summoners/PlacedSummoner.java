@@ -10,6 +10,8 @@ public final class PlacedSummoner {
     final UUID typeId;
     /** The block we last put or saw there. A mismatch means something else replaced it. */
     Material material;
+    /** What an ability turned this block from, or null. */
+    Material original;
     /** Loaded ticks since the last spawn. Not saved. */
     int elapsed;
 
