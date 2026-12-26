@@ -63,7 +63,7 @@ final class ToolListener implements Listener, Runnable {
     /** Players whose drill is currently breaking extra blocks, so those do not spread further. */
     final Set<UUID> drilling = new HashSet<>();
     /** The server tick at which each player's bow can shoot again. */
-    private final Map<UUID, Integer> nextShot = new HashMap<>();
+    private final Map<UUID, Double> nextShot = new HashMap<>();
 
     ToolListener(SummonersPlugin plugin) {
         this.plugin = plugin;
@@ -367,10 +367,13 @@ final class ToolListener implements Listener, Runnable {
         // Held clicks arrive every 4 ticks, so these are multiples of 4.
         int wait = pace.equals("fast") ? 12 : pace.equals("mid") ? 16 : 24;
         int now = Bukkit.getCurrentTick();
-        if (now < nextShot.getOrDefault(player.getUniqueId(), 0)) {
+        double next = nextShot.getOrDefault(player.getUniqueId(), 0.0);
+        if (now < Math.floor(next)) {
             return;
         }
-        nextShot.put(player.getUniqueId(), now + wait);
+        // Faster attack speed shortens the wait. Part ticks carry over while the button stays held.
+        double gap = wait / SpeedSets.haste(player);
+        nextShot.put(player.getUniqueId(), (now - next < 4 ? next : now) + gap);
 
         // A full arrow flies at 3. Power added at the enchant table counts on top of the bow's own.
         int extraPower = Math.max(0, bow.getEnchantmentLevel(Enchantment.POWER) - Catalogue.BOW_TIERS.get(id));

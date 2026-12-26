@@ -69,8 +69,8 @@ final class AllGearMenu extends Menu {
     private List<Catalogue.ArmourSet> sets() {
         return switch (category) {
             case 0 -> Catalogue.MINER_SETS;
-            case 1 -> Catalogue.COMBAT_SETS.stream().filter(entry -> !entry.style().equals("damage")).toList();
-            case 7 -> style("speed");
+            case 1 -> Catalogue.COMBAT_SETS.stream().filter(entry -> !entry.style().equals("damage") && !entry.style().equals("speed")).toList();
+            case 7 -> Catalogue.SPEED_SETS;
             case 8 -> Catalogue.DAMAGE_SETS;
             case 9 -> style("tank");
             default -> null;

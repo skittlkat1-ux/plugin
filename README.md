@@ -206,9 +206,11 @@ In any summoner or spawner editor, the book button (bottom left) copies all its 
 
 ## Damage sets
 
+Sneak + right-click abilities need an item in your main hand. If an ability cannot fire when you try it, chat says why.
+
 `/allgear` → Damage sets holds 30 sets, from Cave Rat (common) to Ragnarok (fabled). All four pieces must be worn.
 
-- **Sneak + right-click** abilities need something in your hand, such as a sword. An empty hand only works when clicking a block.
+- **Sneak + right-click** abilities need something in your hand, such as a sword. An empty hand does not work.
 - **Sneak for 2 seconds:** Minotaur, Lich King, Void Devourer, Infernal Overlord and Ragnarok. The last two stop when you stop sneaking.
 - **Sneak in the air:** Ogre Slayer, Behemoth and Titanbane. **Sneak while falling:** Cinder Brute.
 - **Ancient Wyrm:** sneak and hold right-click with a weapon in hand.
@@ -372,3 +374,12 @@ Run these as an operator in survival unless noted.
 - [ ] Create two ranks and give one to each of two players: the tab list follows the menu order.
 - [ ] The tag shows in chat and above the other player's head.
 - [ ] A gradient fades between the two colours; ranks survive a restart.
+
+## Speed sets
+
+`/allgear` → Speed armour holds 29 sets, from Scurrier (common) to Phoenix (fabled). All four pieces must be worn, and each set's controls are listed on the armour.
+
+- **Sneak + right-click** abilities need something in your hand.
+- **Sneak and hold** abilities fire after 1.5 or 2 seconds of sneaking.
+- Speed is applied as walking speed, so it does not change the field of view. The game limits it to +400%.
+- Faster attack speed also shortens the wait between shots on catalogue bows, not on ordinary bows.

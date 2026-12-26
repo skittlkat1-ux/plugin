@@ -248,8 +248,8 @@ final class Abilities implements Listener, Runnable {
 
     private void showCooldown(Player player, String set) {
         String[] cooldown = COOLDOWNS.get(set);
-        if (set.startsWith("damage_") || set.startsWith("miner_")) {
-            // DamageSets and MiningGear show their own.
+        if (set.startsWith("damage_") || set.startsWith("miner_") || set.startsWith("speed_")) {
+            // Those sets show their own.
             return;
         }
         if (cooldown == null) {

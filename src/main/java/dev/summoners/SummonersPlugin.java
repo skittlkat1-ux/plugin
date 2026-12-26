@@ -25,6 +25,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private MobSpawning mobSpawning;
     private Protection protection;
     private DamageSets damageSets;
+    private SpeedSets speedSets;
     /** What each admin is currently building in /gear. */
     private final Map<UUID, GearDraft> drafts = new HashMap<>();
 
@@ -163,6 +164,9 @@ public final class SummonersPlugin extends JavaPlugin {
         damageSets = new DamageSets(this, economy);
         Bukkit.getPluginManager().registerEvents(damageSets, this);
         Bukkit.getScheduler().runTaskTimer(this, damageSets, 1L, 1L);
+        speedSets = new SpeedSets(this, damageSets);
+        Bukkit.getPluginManager().registerEvents(speedSets, this);
+        Bukkit.getScheduler().runTaskTimer(this, speedSets, 1L, 1L);
         getCommand("allgear").setExecutor((sender, cmd, label, args) -> {
             if (sender instanceof Player player && player.hasPermission(PERMISSION)) {
                 player.openInventory(new AllGearMenu(this).getInventory());
@@ -247,6 +251,9 @@ public final class SummonersPlugin extends JavaPlugin {
             }
         });
         engine.shutdown();
+        if (speedSets != null) {
+            speedSets.shutdown();
+        }
         if (damageSets != null) {
             damageSets.shutdown();
         }

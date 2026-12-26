@@ -46,6 +46,7 @@ final class Catalogue {
     static final List<ArmourSet> COMBAT_SETS = new ArrayList<>();
     /** The thirty damage sets, which replace the old damage style. */
     static final List<ArmourSet> DAMAGE_SETS = new ArrayList<>();
+    static final List<ArmourSet> SPEED_SETS = new ArrayList<>();
     static final List<ArmourSet> MINER_SETS = new ArrayList<>();
     static final List<ItemStack> MINER_PICKS = new ArrayList<>();
     static final List<ItemStack> MINER_DRILLS = new ArrayList<>();
@@ -120,6 +121,38 @@ final class Catalogue {
                 Ragnarok:1C0C0A:RESIN:SILENCE""");
 
         minerGear();
+
+        // Name, colour, trim material, trim pattern, then armour, toughness, hearts and speed % for the full set.
+        speedSets("""
+                Scurrier:B89B6E:COPPER:COAST:8:0:0:10;
+                Moth Wing:C9C2B4:QUARTZ:VEX:9:0:0:18;
+                Lurker:4F5B3A:IRON:WILD:10:0:0:26;
+                Cave Cricket:6E6A3C:COPPER:DUNE:11:0:0:34;
+                Bat Wing:4A3448:AMETHYST:VEX:12:0:0:42;
+                Skitter:7D3F2C:REDSTONE:SENTRY:13:0:0:50;
+                Gloom Runner:34425A:LAPIS:SHAPER:14:0:0:58;
+                Tunnel Stalker:4B3626:NETHERITE:WAYFINDER:15:0:0:66;
+                Quickfang:7FA832:EMERALD:RAISER:16:0:0:74;
+                Shadow Crawler:26252E:AMETHYST:SILENCE:17:0:0:82;
+                Echo Hunter:0E4A56:DIAMOND:WARD:18:0:0:90;
+                Viper:2F8F3A:GOLD:WILD:19:0:0:98;
+                Frost Wisp:A9DCF0:DIAMOND:SPIRE:20:0:0:106;
+                Nightglider:232A63:IRON:VEX:21:0:0:114;
+                Phantom:6F86A8:QUARTZ:SILENCE:22:0:0:122;
+                Storm Harpy:3E6FB0:GOLD:BOLT:23:0:0:130;
+                Widow Silk:3B0A14:REDSTONE:EYE:24:0:0:138;
+                Spectre Step:8FE3C8:QUARTZ:FLOW:25:0:0:146;
+                Shade Assassin:1C1428:REDSTONE:SILENCE:26:0:1:154;
+                Thunder Drake:F0D12E:LAPIS:BOLT:28:0:2:162;
+                Wraith Lord:9DB89A:NETHERITE:RIB:30:0:3:170;
+                Mirage Serpent:D9A441:EMERALD:DUNE:32:1:4:178;
+                Tempest:1F7A99:IRON:TIDE:34:2:5:186;
+                Eclipse Stalker:0F0D16:GOLD:EYE:36:3:6:194;
+                Void Dancer:4B1680:AMETHYST:EYE:38:4:7:202;
+                Astral Wyvern:2C3FA8:DIAMOND:SPIRE:42:6:8:218;
+                Riftwalker:B0269E:DIAMOND:FLOW:44:7:9:226;
+                Umbral Monarch:2A0E3F:GOLD:SILENCE:46:8:10:234;
+                Phoenix:F2661B:GOLD:FLOW:48:11:11:242""");
 
         weapons(1, "Sword:Ironfang:C9D1D9;Spear:Ironspike:AEB8C2;Hammer:Stonebreaker:9A9A9A;Gauntlets:Iron Fists:BCC4CC;"
                 + "Dagger:Shadowfang:6C6C8A;Axe:Iron Reaver:B0A8A0;Battlestaff:Apprentice Staff:C49A6C");
@@ -267,6 +300,57 @@ final class Catalogue {
                 pieces.add(stack);
             }
             DAMAGE_SETS.add(new ArmourSet(parts[0], "damage", pieces));
+        }
+    }
+
+    private static void speedSets(String data) {
+        String[] entries = Arrays.stream(data.split("[;\n]")).map(String::trim).filter(e -> !e.isEmpty())
+                .toArray(String[]::new);
+        Material[] armour = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS,
+                Material.LEATHER_BOOTS};
+        String[] pieceNames = {"Helmet", "Chestplate", "Leggings", "Boots"};
+        EquipmentSlotGroup[] slots = {EquipmentSlotGroup.HEAD, EquipmentSlotGroup.CHEST,
+                EquipmentSlotGroup.LEGS, EquipmentSlotGroup.FEET};
+        for (int i = 0; i < entries.length; i++) {
+            String[] parts = entries[i].split(":");
+            int tier = i < 4 ? 1 : i == entries.length - 1 ? 7 : 2 + (i - 4) / 5;
+            int points = Integer.parseInt(parts[4]);
+            int toughness = Integer.parseInt(parts[5]);
+            int hearts = Integer.parseInt(parts[6]);
+            int speed = Integer.parseInt(parts[7]);
+            int[] armourSplit = new int[4];
+            armourSplit[0] = (int) Math.round(points * 0.15);
+            armourSplit[1] = (int) Math.round(points * 0.4);
+            armourSplit[2] = (int) Math.round(points * 0.3);
+            armourSplit[3] = points - armourSplit[0] - armourSplit[1] - armourSplit[2];
+            String set = "speed_" + slug(parts[0]);
+            SpeedSets.speed(set, speed);
+            List<ItemStack> pieces = new ArrayList<>();
+            for (int p = 0; p < 4; p++) {
+                String id = set + "_" + slug(pieceNames[p]);
+                ItemStack stack = new ItemStack(armour[p]);
+                ItemMeta meta = stack.getItemMeta();
+                ((LeatherArmorMeta) meta).setColor(Color.fromRGB(Integer.parseInt(parts[1], 16)));
+                ((ArmorMeta) meta).setTrim(new ArmorTrim(trimMaterial(parts[2]), trimPattern(parts[3])));
+                modifier(meta, Attribute.ARMOR, id + "_armor", armourSplit[p], slots[p]);
+                modifier(meta, Attribute.ARMOR_TOUGHNESS, id + "_tough",
+                        toughness / 4 + (p < toughness % 4 ? 1 : 0), slots[p]);
+                // Health is in half hearts.
+                modifier(meta, Attribute.MAX_HEALTH, id + "_health",
+                        hearts * 2 / 4 + (p < hearts * 2 % 4 ? 1 : 0), slots[p]);
+                List<String> details = new ArrayList<>();
+                details.add("Full set: " + points + " armour, +" + speed + "% speed");
+                if (toughness > 0 || hearts > 0) {
+                    details.add((hearts > 0 ? "+" + hearts + " hearts" : "")
+                            + (hearts > 0 && toughness > 0 ? ", " : "")
+                            + (toughness > 0 ? "+" + toughness + " toughness" : ""));
+                }
+                finish(stack, meta, id, parts[0] + " " + pieceNames[p], parts[1], tier,
+                        details.toArray(String[]::new));
+                addWrappedBonus(stack, SpeedSets.describe(set));
+                pieces.add(stack);
+            }
+            SPEED_SETS.add(new ArmourSet(parts[0], "speed", pieces));
         }
     }
 

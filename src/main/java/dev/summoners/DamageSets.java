@@ -28,6 +28,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
@@ -87,12 +88,12 @@ final class DamageSets implements Listener, Runnable {
         set("bone_picker", Trigger.PASSIVE, 0, "", "+5% damage to undead mobs");
         set("rustblade", Trigger.PASSIVE, 0, "", "2% chance to poison for 10 seconds on hit");
         set("grub_hunter", Trigger.PASSIVE, 0, "", "1% chance of double drops from spawner mobs");
-        set("cave_spider", Trigger.CLICK, 120, "Poison Cloud",
+        set("cave_spider", Trigger.CLICK, 90, "Poison Cloud",
                 "Sneak + right-click: a 4 block poison cloud for 8s, 10 damage a second");
         set("goblin_raider", Trigger.PASSIVE, 0, "", "5% chance of 100 coins when you kill a mob");
         set("skeleton_marauder", Trigger.CLICK, 60, "Marauder's Arrow",
                 "Sneak + right-click: a great arrow for 100 damage");
-        set("fang", Trigger.CLICK, 120, "Blood Swipe",
+        set("fang", Trigger.CLICK, 90, "Blood Swipe",
                 "Sneak + right-click: Strength II for 10s and a sweeping 100 damage swipe");
         set("ember_bat", Trigger.CLICK, 60, "Ember Blast",
                 "Sneak + right-click: a fireball for 150 damage in 3 blocks");
@@ -100,13 +101,13 @@ final class DamageSets implements Listener, Runnable {
                 "Sneak + right-click: a homing arrow for 150 damage, then 5 a second for 10s");
         set("ghoul_reaver", Trigger.CLICK, 180, "Wither Guard",
                 "Sneak + right-click: summon 2-4 wither skeletons for 45s");
-        set("ogre_slayer", Trigger.AIR, 120, "Ground Slam",
+        set("ogre_slayer", Trigger.AIR, 90, "Ground Slam",
                 "Sneak in the air: slam down for 200 damage in 6 blocks");
-        set("blood_fang", Trigger.CLICK, 120, "Blood Feast",
+        set("blood_fang", Trigger.CLICK, 90, "Blood Feast",
                 "Sneak + right-click: Strength II, a 200 damage swipe and a heart back per mob hit");
         set("cinder_brute", Trigger.FALLING, 90, "Flame Wave",
                 "Sneak while falling: a flame wave for 240 damage, then 8 a second for 10s");
-        set("minotaur", Trigger.HOLD, 120, "Bull Charge",
+        set("minotaur", Trigger.HOLD, 90, "Bull Charge",
                 "Sneak for 2s: charge 10 blocks for 260 damage, 300 head on");
         set("basilisk", Trigger.CLICK, 60, "Serpent Lunge",
                 "Sneak + right-click: lunge and snap back for 120 damage, then 20 a second for 10s");
@@ -114,15 +115,15 @@ final class DamageSets implements Listener, Runnable {
                 "Sneak + right-click: a ring of fire for 300 damage that throws mobs back");
         set("soul_reaper", Trigger.CLICK, 180, "Soul Legion",
                 "Sneak + right-click: summon 4-5 strong wither skeletons for 45s");
-        set("broodmother", Trigger.CLICK, 120, "Brood Call",
+        set("broodmother", Trigger.CLICK, 90, "Brood Call",
                 "Sneak + right-click: summon 6 poisonous spiders for 20s");
         set("magma_tyrant", Trigger.CLICK, 90, "Fire Hand",
                 "Sneak + right-click: a hand of fire for 400 damage, then 15 a second for 10s");
-        set("lich_king", Trigger.HOLD, 120, "Frozen Realm",
+        set("lich_king", Trigger.HOLD, 90, "Frozen Realm",
                 "Sneak for 2s: freeze mobs within 20 blocks, then frostbite them");
         set("hydra", Trigger.CLICK, 90, "Water Column",
                 "Sneak + right-click: a water blast for 450 damage. Also an extra life every 10 minutes");
-        set("behemoth", Trigger.AIR, 120, "Titan Slam",
+        set("behemoth", Trigger.AIR, 90, "Titan Slam",
                 "+15% damage. Sneak in the air: two slams for 400 and 200 damage");
         set("dread_knight", Trigger.CLICK, 150, "Twin Reapers",
                 "Sneak + right-click: twin swipes for 600 damage that pull mobs in front");
@@ -132,11 +133,11 @@ final class DamageSets implements Listener, Runnable {
                 "Sneak for 2s: ten spikes seek out mobs for 100 damage each");
         set("infernal_overlord", Trigger.HOLD, 90, "Hellstorm",
                 "Sneak for 2s and keep sneaking: flames all round, 100 damage a second");
-        set("abyss_executioner", Trigger.CLICK, 120, "Abyssal Execution",
+        set("abyss_executioner", Trigger.CLICK, 90, "Abyssal Execution",
                 "Sneak + right-click: an 800 damage sweep that heals you");
         set("titanbane", Trigger.AIR, 180, "Titan's Wrath",
                 "+15% damage. Sneak in the air: three slams for 600, 400 and 600 damage");
-        set("ragnarok", Trigger.HOLD, 120, "Cataclysm",
+        set("ragnarok", Trigger.HOLD, 90, "Cataclysm",
                 "Sneak for 2s and keep sneaking: flames and lightning, 300 damage a second");
     }
 
@@ -149,12 +150,14 @@ final class DamageSets implements Listener, Runnable {
     private static final NamespacedKey FROZEN = new NamespacedKey("summoners", "frozen");
     private static final NamespacedKey SPAWNER_MOB = new NamespacedKey("summoners", "mob_source");
 
-    private static final class Minion {
+    static final class Minion {
         final UUID owner;
         final double damage;
         /** Poison a second for eight seconds after a hit, or 0. */
         final double poison;
         final int expires;
+        /** How long, in ticks, a hit holds the mob still. */
+        int freeze;
 
         Minion(UUID owner, double damage, double poison, int expires) {
             this.owner = owner;
@@ -179,6 +182,7 @@ final class DamageSets implements Listener, Runnable {
     /** Sneaks that have already set something off, so that holding on does not do it again. */
     private final Set<UUID> used = new HashSet<>();
     private final Map<UUID, Integer> lastClick = new HashMap<>();
+    private final Map<UUID, Integer> lastTold = new HashMap<>();
     /** Players whose channelled ability is running. */
     private final Set<UUID> channelling = new HashSet<>();
     private final Map<Mob, Minion> minions = new HashMap<>();
@@ -204,7 +208,7 @@ final class DamageSets implements Listener, Runnable {
         return ThreadLocalRandom.current().nextDouble(100) < percent;
     }
 
-    private static boolean playing(Player player) {
+    static boolean playing(Player player) {
         return player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR;
     }
 
@@ -215,13 +219,13 @@ final class DamageSets implements Listener, Runnable {
 
     // Targets and damage.
 
-    private boolean isTarget(Entity entity) {
+    boolean isTarget(Entity entity) {
         return entity instanceof Mob mob && !mob.isDead() && mob.isValid()
                 && !mob.getPersistentDataContainer().has(MINION)
                 && !(mob instanceof Tameable pet && pet.isTamed());
     }
 
-    private List<Mob> mobs(Location centre, double range) {
+    List<Mob> mobs(Location centre, double range) {
         List<Mob> found = new ArrayList<>();
         for (Entity entity : centre.getWorld().getNearbyEntities(centre, range + 2, range + 2, range + 2)) {
             if (isTarget(entity)) {
@@ -235,7 +239,7 @@ final class DamageSets implements Listener, Runnable {
         return found;
     }
 
-    private Mob closest(Location centre, double range) {
+    Mob closest(Location centre, double range) {
         Mob best = null;
         double distance = Double.MAX_VALUE;
         for (Mob mob : mobs(centre, range)) {
@@ -248,7 +252,7 @@ final class DamageSets implements Listener, Runnable {
         return best;
     }
 
-    private void hurt(Player player, LivingEntity target, double amount) {
+    void hurt(Player player, LivingEntity target, double amount) {
         if (!target.isValid() || target.isDead() || !player.isOnline() || player.getWorld() != target.getWorld()) {
             return;
         }
@@ -263,7 +267,7 @@ final class DamageSets implements Listener, Runnable {
         target.setNoDamageTicks(0);
     }
 
-    private void dot(Player player, Mob mob, String kind, double damage, int seconds, Particle particle) {
+    void dot(Player player, Mob mob, String kind, double damage, int seconds, Particle particle) {
         Dot dot = dots.computeIfAbsent(mob.getUniqueId() + " " + kind, k -> new Dot());
         dot.source = player;
         dot.damage = damage;
@@ -292,7 +296,7 @@ final class DamageSets implements Listener, Runnable {
         }
     }
 
-    private static void heal(Player player, double amount) {
+    static void heal(Player player, double amount) {
         var max = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
         if (max != null && !player.isDead()) {
             player.setHealth(Math.min(max.getValue(), player.getHealth() + amount));
@@ -302,7 +306,7 @@ final class DamageSets implements Listener, Runnable {
     // Timing.
 
     /** Runs the body every tick with 0, 1, 2 and so on, until it returns false or the time is up. */
-    private void repeat(int ticks, IntPredicate body) {
+    void repeat(int ticks, IntPredicate body) {
         new BukkitRunnable() {
             private int tick;
 
@@ -317,7 +321,7 @@ final class DamageSets implements Listener, Runnable {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    private void later(int ticks, Runnable task) {
+    void later(int ticks, Runnable task) {
         Bukkit.getScheduler().runTaskLater(plugin, task, ticks);
     }
 
@@ -403,28 +407,83 @@ final class DamageSets implements Listener, Runnable {
         }
     }
 
-    /** Right-clicking air with an empty hand is never reported, so something must be held for that. */
+    /** Right-clicking air with an empty hand is never reported, so an item must be held. */
     @EventHandler
     public void onClick(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_AIR
                 && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
-        Player player = event.getPlayer();
+        if (attempt(event.getPlayer())) {
+            event.setUseItemInHand(Event.Result.DENY);
+        }
+    }
+
+    /** Right-clicking straight at a mob is reported as this instead. */
+    @EventHandler
+    public void onClickMob(PlayerInteractEntityEvent event) {
+        if (event.getHand() == EquipmentSlot.HAND && event.getRightClicked() instanceof Mob) {
+            attempt(event.getPlayer());
+        }
+    }
+
+    /** Uses a click ability, or says why it cannot be used. True if the click was taken by an ability. */
+    private boolean attempt(Player player) {
+        if (!player.isSneaking() || !playing(player) || player.getInventory().getItemInMainHand().isEmpty()) {
+            return false;
+        }
         String worn = Abilities.worn(player);
         Kit set = SETS.get(worn);
-        if (set == null || !player.isSneaking() || !playing(player)) {
-            return;
+        if (set == null) {
+            if (partDamageSet(player)) {
+                tell(player, "Wear all four pieces of the same set to use its ability.");
+            }
+            return false;
+        }
+        if (set.trigger() == Trigger.PASSIVE) {
+            return false;
+        }
+        if (set.trigger() != Trigger.CLICK && set.trigger() != Trigger.CHANNEL) {
+            tell(player, set.name() + " is not a right-click ability. " + set.text());
+            return false;
         }
         if (set.trigger() == Trigger.CHANNEL) {
-            event.setUseItemInHand(Event.Result.DENY);
             lastClick.put(player.getUniqueId(), now());
-            if (!channelling.contains(player.getUniqueId()) && waitLeft(player, worn) <= 0) {
-                cast(player, worn);
+            if (channelling.contains(player.getUniqueId())) {
+                return true;
             }
-        } else if (set.trigger() == Trigger.CLICK && waitLeft(player, worn) <= 0) {
-            event.setUseItemInHand(Event.Result.DENY);
+        }
+        int left = waitLeft(player, worn);
+        if (left > 0) {
+            // One click can be reported twice, so say nothing straight after it has worked.
+            if (left < set.cooldownSeconds() * 20 - 10) {
+                tell(player, set.name() + " is ready in " + ((left + 19) / 20) + "s.");
+            }
+        } else {
             cast(player, worn);
+        }
+        return true;
+    }
+
+    private static boolean partDamageSet(Player player) {
+        for (ItemStack piece : player.getInventory().getArmorContents()) {
+            if (piece == null || !piece.hasItemMeta()) {
+                continue;
+            }
+            String id = piece.getItemMeta().getPersistentDataContainer()
+                    .get(Catalogue.ID_KEY, PersistentDataType.STRING);
+            if (id != null && id.startsWith("damage_")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A chat line, at most once every two seconds. */
+    private void tell(Player player, String message) {
+        if (now() - lastTold.getOrDefault(player.getUniqueId(), -100) >= 40) {
+            lastTold.put(player.getUniqueId(), now());
+            player.sendMessage(Component.text(message, NamedTextColor.YELLOW));
         }
     }
 
@@ -469,16 +528,16 @@ final class DamageSets implements Listener, Runnable {
 
     // Shared shapes.
 
-    private static Vector flat(Vector vector) {
+    static Vector flat(Vector vector) {
         Vector level = vector.clone().setY(0);
         return level.lengthSquared() < 0.0001 ? new Vector(0, 0, 1) : level.normalize();
     }
 
-    private static Vector turn(Vector forward, double degrees) {
+    static Vector turn(Vector forward, double degrees) {
         return forward.clone().rotateAroundY(Math.toRadians(degrees));
     }
 
-    private static void dust(Location at, Color colour, int count, double spread) {
+    static void dust(Location at, Color colour, int count, double spread) {
         at.getWorld().spawnParticle(Particle.DUST, at, count, spread, spread, spread, 0,
                 new Particle.DustOptions(colour, 1.4f));
     }
@@ -548,7 +607,7 @@ final class DamageSets implements Listener, Runnable {
     }
 
     /** A shot made of particles. It seeks its mob if given one, and ends at a wall, a mob or its range. */
-    private void shot(Player player, Location from, Vector direction, Mob seek, double range,
+    void shot(Player player, Location from, Vector direction, Mob seek, double range,
                       Consumer<Location> trail, java.util.function.BiConsumer<Location, Mob> end) {
         Location at = from.clone();
         Vector heading = direction.clone().normalize();
@@ -1024,13 +1083,13 @@ final class DamageSets implements Listener, Runnable {
         }
     }
 
-    private static Location beside(Player player, int index, int count) {
+    static Location beside(Player player, int index, int count) {
         Location at = player.getLocation().add(turn(new Vector(0, 0, 1), 360.0 * index / count).multiply(1.8));
         return at.getBlock().isPassable() && at.clone().add(0, 1, 0).getBlock().isPassable()
                 ? at : player.getLocation();
     }
 
-    private void adopt(Mob mob, Player owner, Minion minion, double health) {
+    void adopt(Mob mob, Player owner, Minion minion, double health) {
         mob.getPersistentDataContainer().set(MINION, PersistentDataType.STRING, owner.getUniqueId().toString());
         mob.setPersistent(false);
         mob.setRemoveWhenFarAway(false);
@@ -1098,6 +1157,9 @@ final class DamageSets implements Listener, Runnable {
             Mob target = (Mob) event.getEntity();
             later(1, () -> {
                 hurt(owner, target, minion.damage);
+                if (minion.freeze > 0) {
+                    freeze(target, minion.freeze);
+                }
                 if (minion.poison > 0) {
                     dot(owner, target, "brood", minion.poison, 8, Particle.ITEM_SLIME);
                 }
@@ -1125,6 +1187,22 @@ final class DamageSets implements Listener, Runnable {
                 }
             }
         }
+    }
+
+    /** Holds a mob still for a while. */
+    void freeze(Mob mob, int ticks) {
+        if (mob.isValid() && !mob.isDead() && mob.hasAI()) {
+            mob.setAI(false);
+            mob.getPersistentDataContainer().set(FROZEN, PersistentDataType.BYTE, (byte) 1);
+            frozen.put(mob, now() + ticks);
+        } else if (frozen.containsKey(mob)) {
+            frozen.put(mob, Math.max(frozen.get(mob), now() + ticks));
+        }
+    }
+
+    /** No fall damage for this many ticks. */
+    void noFall(Player player, int ticks) {
+        noFall.put(player.getUniqueId(), Math.max(noFall.getOrDefault(player.getUniqueId(), 0), now() + ticks));
     }
 
     void shutdown() {
