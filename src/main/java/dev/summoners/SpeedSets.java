@@ -96,51 +96,51 @@ final class SpeedSets implements Listener, Runnable {
         set("skitter", Trigger.CLICK, 60, 0, "Skitter",
                 "Sneak + right-click: 40% smaller, +15% speed and +10% attack speed for 10s");
         set("gloom_runner", Trigger.LEFT, 60, 0, "Froglight Shot",
-                "Sneak + left-click: froglight particles for 30 damage");
+                "Sneak + left-click: froglight particles for 80 damage");
         set("tunnel_stalker", Trigger.HOLD, 90, 30, "Stalker's Shield",
-                "Sneak for 1.5s: a 3s shield and 5 homing particles for 8 damage each");
+                "Sneak for 1.5s: a 3s shield and 5 homing particles for 18 damage each");
         set("quickfang", Trigger.CLICK, 60, 0, "Quickfang",
                 "Sneak + right-click: +15% attack speed for 10s and two double shots");
         set("shadow_crawler", Trigger.CLICK, 60, 0, "Shadow Barrage",
-                "Sneak + right-click: 10 shadow arrows for 8 damage each");
+                "Sneak + right-click: 10 shadow arrows for 17 damage each");
         set("echo_hunter", Trigger.PRESS, 90, 0, "Echo Arrows",
-                "Press sneak: for 15s your arrows echo where they land for 10 damage");
+                "Press sneak: for 15s your arrows echo where they land for 15 damage");
         set("viper", Trigger.CLICK, 90, 0, "Viper Snap",
-                "Sneak + right-click: snap 10 blocks ahead for 40 damage");
+                "Sneak + right-click: snap 10 blocks ahead for 190 damage");
         set("frost_wisp", Trigger.HOLD, 90, 40, "Frost Vexes",
-                "Sneak for 2s: 3 vexes for 10s that hit for 10 and freeze for 5s");
+                "Sneak for 2s: 3 vexes for 10s that hit for 7 and freeze for 5s");
         set("nightglider", Trigger.HOLD, 60, 30, "Night Glide",
                 "Sneak for 1.5s: leap and make a long glide, +15% damage while gliding");
         set("phantom", Trigger.CLICK, 90, 0, "Phantom Step",
                 "Sneak + right-click: unseen for 10s, +20% speed and bow damage, and a sweep that knocks back");
         set("storm_harpy", Trigger.HOLD, 90, 40, "Harpy Dive",
-                "Sneak for 2s: leap, dive at a mob with lightning for 200 damage, leap away");
+                "Sneak for 2s: leap, dive at a mob with lightning for 300 damage, leap away");
         set("widow_silk", Trigger.CLICK, 90, 0, "Widow Silk",
-                "Sneak + right-click: speed and wall climbing for 5s while firing 5 balls for 30 each");
+                "Sneak + right-click: speed and wall climbing for 5s while firing 5 balls for 64 each");
         set("spectre_step", Trigger.JUMP, 90, 0, "Spectre Step",
                 "Jump up to 4 times in mid-air. Sneaking as you do hides you from mobs and heals 10%");
         set("shade_assassin", Trigger.HOLD, 90, 30, "Shade Strike",
-                "Sneak for 1.5s: strike behind the closest mob for 300 damage and return");
+                "Sneak for 1.5s: strike behind the closest mob for 340 damage and return");
         set("thunder_drake", Trigger.HOLD, 90, 30, "Drake Crash",
-                "Sneak for 1.5s: leap and crash down, lightning for 400 damage in 5 blocks");
+                "Sneak for 1.5s: leap and smash onto the closest mob, lightning for 500 in 5 blocks");
         set("wraith_lord", Trigger.HOLD, 90, 30, "Wraith Strike",
-                "Sneak for 1.5s: strike behind the closest mob for 500 damage, freeze it and return");
+                "Sneak for 1.5s: strike behind the closest mob for 520 damage, freeze it and return");
         set("mirage_serpent", Trigger.CLICK, 90, 0, "Mirage",
-                "Sneak + right-click: a decoy that explodes after 4s for 550 damage");
+                "Sneak + right-click: a decoy that explodes after 4s for 540 damage");
         set("tempest", Trigger.HOLD, 90, 30, "Tornado",
-                "Sneak for 1.5s: a tornado lifts mobs within 10 blocks for 5s, 120 damage a second");
+                "Sneak for 1.5s: a tornado lifts mobs within 10 blocks for 5s, 112 damage a second");
         set("eclipse_stalker", Trigger.HOLD, 90, 30, "Eclipse Beam",
-                "Sneak for 1.5s: dash back and fire a laser for 5s, 140 damage a second");
+                "Sneak for 1.5s: dash back and fire a laser for 5s, 116 damage a second");
         set("void_dancer", Trigger.HOLD, 90, 30, "Void Crack",
                 "Sneak for 1.5s: smash down and send 5 void shots for 180 damage each");
         set("astral_wyvern", Trigger.CLICK, 90, 0, "Astral Fire",
-                "Sneak + right-click: purple fire for 5s, 200 damage a second");
+                "Sneak + right-click: purple fire for 5s, 190 damage a second");
         set("riftwalker", Trigger.HOLD, 90, 30, "Rift Shard",
-                "Sneak for 1.5s: leap, crack the sky and loose a shard for 1100 damage");
+                "Sneak for 1.5s: leap, crack the sky and loose a shard for 1000 damage");
         set("umbral_monarch", Trigger.HOLD, 90, 30, "Umbral Shards",
-                "Sneak for 1.5s: 20 shards for 55 damage each");
+                "Sneak for 1.5s: 20 shards for 52 damage each");
         set("phoenix", Trigger.HOLD, 90, 30, "Phoenix Dive",
-                "Sneak for 1.5s: fire wings, dive at a mob and burst for 1400 damage");
+                "Sneak for 1.5s: fire wings, dive at a mob and burst for 1800 damage");
     }
 
     static void speed(String id, int percent) {
@@ -490,9 +490,9 @@ final class SpeedSets implements Listener, Runnable {
             case "spectre_step" -> {
                 // Set off by jumping.
             }
-            case "shade_assassin" -> shade(player, 300, 0);
+            case "shade_assassin" -> shade(player, 340, 0);
             case "thunder_drake" -> drake(player);
-            case "wraith_lord" -> shade(player, 500, 80);
+            case "wraith_lord" -> shade(player, 520, 80);
             case "mirage_serpent" -> mirage(player);
             case "tempest" -> tornado(player);
             case "eclipse_stalker" -> eclipse(player);
@@ -621,7 +621,7 @@ final class SpeedSets implements Listener, Runnable {
             dust(at, rgb(0x9CE5A8), 3, 0.2);
         }, (at, mob) -> {
             if (mob != null) {
-                combat.hurt(player, mob, 30);
+                combat.hurt(player, mob, 80);
             }
         });
     }
@@ -642,7 +642,7 @@ final class SpeedSets implements Listener, Runnable {
             }
             return true;
         });
-        volley(player, 5, 3, 8, rgb(0xB58B5A), rgb(0x6B4A30));
+        volley(player, 5, 3, 18, rgb(0xB58B5A), rgb(0x6B4A30));
     }
 
     private void barrage(Player player) {
@@ -661,7 +661,7 @@ final class SpeedSets implements Listener, Runnable {
                     dust(at, rgb(0x141414), 2, 0.04);
                 }, (at, mob) -> {
                     if (mob != null) {
-                        combat.hurt(player, mob, 8);
+                        combat.hurt(player, mob, 17);
                     }
                 });
             }
@@ -690,7 +690,7 @@ final class SpeedSets implements Listener, Runnable {
                     for (Mob mob : near) {
                         if (mob.getBoundingBox().clone().expand(0.3).contains(at.toVector())
                                 && done.add(mob.getUniqueId())) {
-                            combat.hurt(player, mob, 40);
+                            combat.hurt(player, mob, 190);
                         }
                     }
                 }
@@ -704,7 +704,7 @@ final class SpeedSets implements Listener, Runnable {
         for (int i = 0; i < 3; i++) {
             Location at = DamageSets.beside(player, i, 3).add(0, 1, 0);
             at.getWorld().spawn(at, Vex.class, false, mob -> {
-                DamageSets.Minion minion = new DamageSets.Minion(player.getUniqueId(), 10, 0, now() + 200);
+                DamageSets.Minion minion = new DamageSets.Minion(player.getUniqueId(), 7, 0, now() + 200);
                 minion.freeze = 100;
                 combat.adopt(mob, player, minion, 14);
             });
@@ -741,12 +741,13 @@ final class SpeedSets implements Listener, Runnable {
                 return false;
             }
             Vector to;
-            if (seek != null && seek.isValid() && !seek.isDead() && seek.getWorld() == player.getWorld()) {
+            boolean aimed = seek != null && seek.isValid() && !seek.isDead() && seek.getWorld() == player.getWorld();
+            if (aimed) {
                 to = seek.getLocation().toVector().subtract(player.getLocation().toVector());
             } else {
                 to = DamageSets.flat(player.getLocation().getDirection()).setY(-1.4);
             }
-            if (tick == 39 || to.length() < 2.5 || tick > 3 && grounded(player)) {
+            if (tick == 39 || aimed && to.length() < 2 || tick > 1 && grounded(player)) {
                 player.setVelocity(new Vector(0, 0, 0));
                 player.setFallDistance(0);
                 landing.run();
@@ -782,7 +783,7 @@ final class SpeedSets implements Listener, Runnable {
         afterRise(player, 1.35, 16, () -> dive(player, combat.closest(player.getLocation(), 32), rgb(0x6FA8E8), () -> {
             Location at = player.getLocation();
             at.getWorld().strikeLightningEffect(at);
-            combat.mobs(at, 3.5).forEach(mob -> combat.hurt(player, mob, 200));
+            combat.mobs(at, 3.5).forEach(mob -> combat.hurt(player, mob, 300));
             leapAway(player);
         }));
     }
@@ -791,7 +792,7 @@ final class SpeedSets implements Listener, Runnable {
         buff(player, 100).speed = 30;
         climbing.put(player.getUniqueId(), now() + 100);
         sound(player, Sound.ENTITY_SPIDER_AMBIENT, 0.7f);
-        volley(player, 5, 20, 30, rgb(0xFFFFFF), rgb(0xE8E8E8));
+        volley(player, 5, 20, 64, rgb(0xFFFFFF), rgb(0xE8E8E8));
     }
 
     private void shade(Player player, double damage, int freeze) {
@@ -834,14 +835,19 @@ final class SpeedSets implements Listener, Runnable {
     }
 
     private void drake(Player player) {
-        afterRise(player, 1.35, 16, () -> dive(player, null, rgb(0xF0D12E), () -> {
+        afterRise(player, 1.35, 16, () -> dive(player, combat.closest(player.getLocation(), 32), rgb(0xF0D12E), () -> {
             Location at = player.getLocation();
             ring(at, 5, rgb(0xF0D12E));
             for (Mob mob : combat.mobs(at, 5)) {
                 mob.getWorld().strikeLightningEffect(mob.getLocation());
-                combat.hurt(player, mob, 400);
+                combat.hurt(player, mob, 500);
             }
-            leapAway(player);
+            // A moment on the ground, so that the smash can be seen before rising again.
+            combat.later(10, () -> {
+                if (DamageSets.playing(player)) {
+                    leapAway(player);
+                }
+            });
         }));
     }
 
@@ -905,7 +911,7 @@ final class SpeedSets implements Listener, Runnable {
             centre.getWorld().spawnParticle(Particle.EXPLOSION, centre.clone().add(0, 1, 0), 8, 1.5, 0.8, 1.5);
             sphere(centre.clone().add(0, 1, 0), 5);
             for (Mob mob : combat.mobs(centre, 5)) {
-                combat.hurt(player, mob, 550);
+                combat.hurt(player, mob, 540);
             }
         });
     }
@@ -953,7 +959,7 @@ final class SpeedSets implements Listener, Runnable {
                 mob.setVelocity(pull);
                 mob.setFallDistance(0);
                 if (tick % 20 == 0) {
-                    combat.hurt(player, mob, 120);
+                    combat.hurt(player, mob, 112);
                 }
             }
             return true;
@@ -991,7 +997,7 @@ final class SpeedSets implements Listener, Runnable {
                 if (tick % 20 == 0) {
                     for (Mob mob : List.copyOf(near2)) {
                         if (mob.getBoundingBox().clone().expand(0.5).contains(at.toVector())) {
-                            combat.hurt(player, mob, 140);
+                            combat.hurt(player, mob, 116);
                             near2.remove(mob);
                         }
                     }
@@ -1074,7 +1080,7 @@ final class SpeedSets implements Listener, Runnable {
                 if (Math.toDegrees(look.angle(to)) <= 5 + room
                         && tick - burnt.getOrDefault(mob.getUniqueId(), -20) >= 20) {
                     burnt.put(mob.getUniqueId(), tick);
-                    combat.hurt(player, mob, 200);
+                    combat.hurt(player, mob, 190);
                 }
             }
             return true;
@@ -1107,7 +1113,7 @@ final class SpeedSets implements Listener, Runnable {
                             (at, mob) -> {
                                 if (mob != null) {
                                     at.getWorld().strikeLightningEffect(mob.getLocation());
-                                    combat.hurt(player, mob, 1100);
+                                    combat.hurt(player, mob, 1000);
                                 }
                             });
                 }
@@ -1117,7 +1123,7 @@ final class SpeedSets implements Listener, Runnable {
     }
 
     private void umbral(Player player) {
-        volley(player, 20, 2, 55, rgb(0x7B2FBF), rgb(0xF2D13A));
+        volley(player, 20, 2, 52, rgb(0x7B2FBF), rgb(0xF2D13A));
     }
 
     private void phoenix(Player player) {
@@ -1144,7 +1150,7 @@ final class SpeedSets implements Listener, Runnable {
                 Location at = player.getLocation().add(0, 1, 0);
                 sphere(at, 4);
                 for (Mob mob : combat.mobs(player.getLocation(), 4)) {
-                    combat.hurt(player, mob, 1400);
+                    combat.hurt(player, mob, 1800);
                 }
             });
         });
@@ -1257,7 +1263,7 @@ final class SpeedSets implements Listener, Runnable {
                 dust(at.clone().add(DamageSets.turn(new Vector(0, 0, 2), angle)).add(0, 0.3, 0),
                         rgb(0x19B5C9), 2, 0.05);
             }
-            combat.later(1, () -> combat.mobs(at, 2).forEach(mob -> combat.hurt(player, mob, 10)));
+            combat.later(1, () -> combat.mobs(at, 2).forEach(mob -> combat.hurt(player, mob, 15)));
         }
     }
 

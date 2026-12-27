@@ -89,56 +89,56 @@ final class DamageSets implements Listener, Runnable {
         set("rustblade", Trigger.PASSIVE, 0, "", "2% chance to poison for 10 seconds on hit");
         set("grub_hunter", Trigger.PASSIVE, 0, "", "1% chance of double drops from spawner mobs");
         set("cave_spider", Trigger.CLICK, 90, "Poison Cloud",
-                "Sneak + right-click: a 4 block poison cloud for 8s, 10 damage a second");
+                "Sneak + right-click: a 4 block poison cloud for 8s, 13 damage a second");
         set("goblin_raider", Trigger.PASSIVE, 0, "", "5% chance of 100 coins when you kill a mob");
         set("skeleton_marauder", Trigger.CLICK, 60, "Marauder's Arrow",
-                "Sneak + right-click: a great arrow for 100 damage");
+                "Sneak + right-click: a great arrow for 130 damage");
         set("fang", Trigger.CLICK, 90, "Blood Swipe",
-                "Sneak + right-click: Strength II for 10s and a sweeping 100 damage swipe");
+                "Sneak + right-click: Strength II for 10s and a sweeping 140 damage swipe");
         set("ember_bat", Trigger.CLICK, 60, "Ember Blast",
                 "Sneak + right-click: a fireball for 150 damage in 3 blocks");
         set("venom_matriarch", Trigger.CLICK, 60, "Venom Arrow",
-                "Sneak + right-click: a homing arrow for 150 damage, then 5 a second for 10s");
+                "Sneak + right-click: a homing arrow for 170 damage, then 5 a second for 10s");
         set("ghoul_reaver", Trigger.CLICK, 180, "Wither Guard",
-                "Sneak + right-click: summon 2-4 wither skeletons for 45s");
+                "Sneak + right-click: summon 2-4 wither skeletons for 15s");
         set("ogre_slayer", Trigger.AIR, 90, "Ground Slam",
-                "Sneak in the air: slam down for 200 damage in 6 blocks");
+                "Sneak in the air: slam down for 260 damage in 6 blocks");
         set("blood_fang", Trigger.CLICK, 90, "Blood Feast",
-                "Sneak + right-click: Strength II, a 200 damage swipe and a heart back per mob hit");
+                "Sneak + right-click: Strength II, a 280 damage swipe and a heart back per mob hit");
         set("cinder_brute", Trigger.FALLING, 90, "Flame Wave",
-                "Sneak while falling: a flame wave for 240 damage, then 8 a second for 10s");
+                "Sneak while falling: a flame wave for 220 damage, then 8 a second for 10s");
         set("minotaur", Trigger.HOLD, 90, "Bull Charge",
-                "Sneak for 2s: charge 10 blocks for 260 damage, 300 head on");
+                "Sneak for 2s: charge 10 blocks for 360 damage, 420 head on");
         set("basilisk", Trigger.CLICK, 60, "Serpent Lunge",
-                "Sneak + right-click: lunge and snap back for 120 damage, then 20 a second for 10s");
+                "Sneak + right-click: lunge and snap back for 240 damage, then 20 a second for 10s");
         set("flame_warden", Trigger.CLICK, 90, "Inferno Ring",
-                "Sneak + right-click: a ring of fire for 300 damage that throws mobs back");
+                "Sneak + right-click: a ring of fire for 360 damage that throws mobs back");
         set("soul_reaper", Trigger.CLICK, 180, "Soul Legion",
-                "Sneak + right-click: summon 4-5 strong wither skeletons for 45s");
+                "Sneak + right-click: summon 4-5 strong wither skeletons for 15s");
         set("broodmother", Trigger.CLICK, 90, "Brood Call",
-                "Sneak + right-click: summon 6 poisonous spiders for 20s");
+                "Sneak + right-click: summon 6 poisonous spiders for 10s");
         set("magma_tyrant", Trigger.CLICK, 90, "Fire Hand",
-                "Sneak + right-click: a hand of fire for 400 damage, then 15 a second for 10s");
+                "Sneak + right-click: a hand of fire for 600 damage, then 15 a second for 10s");
         set("lich_king", Trigger.HOLD, 90, "Frozen Realm",
                 "Sneak for 2s: freeze mobs within 20 blocks, then frostbite them");
         set("hydra", Trigger.CLICK, 90, "Water Column",
-                "Sneak + right-click: a water blast for 450 damage. Also an extra life every 10 minutes");
+                "Sneak + right-click: a water blast for 820 damage. Also an extra life every 10 minutes");
         set("behemoth", Trigger.AIR, 90, "Titan Slam",
-                "+15% damage. Sneak in the air: two slams for 400 and 200 damage");
+                "+15% damage. Sneak in the air: two slams for 580 and 280 damage");
         set("dread_knight", Trigger.CLICK, 150, "Twin Reapers",
-                "Sneak + right-click: twin swipes for 600 damage that pull mobs in front");
+                "Sneak + right-click: twin swipes for 750 damage that pull mobs in front");
         set("ancient_wyrm", Trigger.CHANNEL, 90, "Wyrm Breath",
-                "Sneak + hold right-click: breathe fire for up to 10s, 75 damage a second");
+                "Sneak + hold right-click: breathe fire for up to 10s, 115 damage a second");
         set("void_devourer", Trigger.HOLD, 80, "Void Spikes",
-                "Sneak for 2s: ten spikes seek out mobs for 100 damage each");
+                "Sneak for 2s: ten spikes seek out mobs for 135 damage each");
         set("infernal_overlord", Trigger.HOLD, 90, "Hellstorm",
-                "Sneak for 2s and keep sneaking: flames all round, 100 damage a second");
+                "Sneak for 2s and keep sneaking: flames all round, 135 damage a second");
         set("abyss_executioner", Trigger.CLICK, 90, "Abyssal Execution",
-                "Sneak + right-click: an 800 damage sweep that heals you");
+                "Sneak + right-click: a 1000 damage sweep that heals you");
         set("titanbane", Trigger.AIR, 180, "Titan's Wrath",
                 "+15% damage. Sneak in the air: three slams for 600, 400 and 600 damage");
         set("ragnarok", Trigger.HOLD, 90, "Cataclysm",
-                "Sneak for 2s and keep sneaking: flames and lightning, 300 damage a second");
+                "Sneak for 2s and keep sneaking: flames and lightning, 240 damage a second");
     }
 
     static String describe(String id) {
@@ -494,29 +494,29 @@ final class DamageSets implements Listener, Runnable {
         switch (id.substring("damage_".length())) {
             case "cave_spider" -> poisonCloud(player);
             case "skeleton_marauder" -> greatArrow(player);
-            case "fang" -> bloodSwipe(player, 100, 0);
+            case "fang" -> bloodSwipe(player, 140, 0);
             case "ember_bat" -> emberBlast(player);
             case "venom_matriarch" -> venomArrow(player);
             case "ghoul_reaver" -> skeletons(player, random(2, 4), 5);
-            case "ogre_slayer" -> slams(player, new double[][] {{0.55, 6, 200}});
-            case "blood_fang" -> bloodSwipe(player, 200, 2);
+            case "ogre_slayer" -> slams(player, new double[][] {{0.55, 6, 260}});
+            case "blood_fang" -> bloodSwipe(player, 280, 2);
             case "cinder_brute" -> flameWave(player);
             case "minotaur" -> charge(player);
             case "basilisk" -> lunge(player);
             case "flame_warden" -> infernoRing(player);
-            case "soul_reaper" -> skeletons(player, random(4, 5), 55);
+            case "soul_reaper" -> skeletons(player, random(4, 5), 7);
             case "broodmother" -> spiders(player);
             case "magma_tyrant" -> fireHand(player);
             case "lich_king" -> frozenRealm(player);
             case "hydra" -> waterColumn(player);
-            case "behemoth" -> slams(player, new double[][] {{0.9, 8, 400}, {0.55, 4, 200}});
+            case "behemoth" -> slams(player, new double[][] {{0.9, 8, 580}, {0.55, 4, 280}});
             case "dread_knight" -> twinReapers(player);
             case "ancient_wyrm" -> wyrmBreath(player);
             case "void_devourer" -> voidSpikes(player);
-            case "infernal_overlord" -> storm(player, id, 100, 10, false);
+            case "infernal_overlord" -> storm(player, id, 135, 10, false);
             case "abyss_executioner" -> execution(player);
             case "titanbane" -> slams(player, new double[][] {{0.9, 8, 600}, {0.55, 4, 400}, {0.9, 8, 600}});
-            case "ragnarok" -> storm(player, id, 200, 20, true);
+            case "ragnarok" -> storm(player, id, 160, 20, true);
             default -> {
             }
         }
@@ -651,7 +651,7 @@ final class DamageSets implements Listener, Runnable {
                 dust(centre.clone().add(0, 0.8, 0), Color.fromRGB(0x4FA32B), 60, 2.0);
             }
             if (tick > 0 && tick % 20 == 0) {
-                mobs(centre, 4).forEach(mob -> hurt(player, mob, 10));
+                mobs(centre, 4).forEach(mob -> hurt(player, mob, 13));
             }
             return true;
         });
@@ -664,7 +664,7 @@ final class DamageSets implements Listener, Runnable {
             at.getWorld().spawnParticle(Particle.CRIT, at, 2, 0.1, 0.1, 0.1, 0.02);
         }, (at, mob) -> {
             if (mob != null) {
-                hurt(player, mob, 100);
+                hurt(player, mob, 130);
             }
         });
     }
@@ -697,7 +697,7 @@ final class DamageSets implements Listener, Runnable {
         shot(player, player.getEyeLocation(), player.getEyeLocation().getDirection(), seek, 40,
                 at -> dust(at, Color.fromRGB(0x5FD13A), 3, 0.08), (at, mob) -> {
                     if (mob != null) {
-                        hurt(player, mob, 150);
+                        hurt(player, mob, 170);
                         dot(player, mob, "venom", 5, 10, Particle.ITEM_SLIME);
                     }
                 });
@@ -706,7 +706,7 @@ final class DamageSets implements Listener, Runnable {
     private void flameWave(Player player) {
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.7f);
         wave(player, 10, 45, Particle.FLAME, mob -> {
-            hurt(player, mob, 240);
+            hurt(player, mob, 220);
             burn(player, mob, 8, 10);
         });
     }
@@ -737,7 +737,7 @@ final class DamageSets implements Listener, Runnable {
             here.getWorld().spawnParticle(Particle.EXPLOSION, here.clone().add(0, 0.5, 0), 2, 0.8, 0.2, 0.8);
             for (Mob mob : mobs(here, 2)) {
                 if (done.add(mob.getUniqueId())) {
-                    hurt(player, mob, flatDistance(mob, here) - mob.getWidth() / 2 <= 0.7 ? 300 : 260);
+                    hurt(player, mob, flatDistance(mob, here) - mob.getWidth() / 2 <= 0.7 ? 420 : 360);
                 }
             }
             return true;
@@ -752,7 +752,7 @@ final class DamageSets implements Listener, Runnable {
         player.getWorld().playSound(start, Sound.ENTITY_SPIDER_AMBIENT, 1f, 1.6f);
         Consumer<Location> strike = here -> mobs(here, 1.5).forEach(mob -> {
             if (done.add(mob.getUniqueId())) {
-                hurt(player, mob, 120);
+                hurt(player, mob, 240);
                 dot(player, mob, "serpent", 20, 10, Particle.ITEM_SLIME);
             }
         });
@@ -787,7 +787,7 @@ final class DamageSets implements Listener, Runnable {
         Set<Mob> struck = new HashSet<>();
         wave(player, 8, 180, Particle.FLAME, mob -> {
             struck.add(mob);
-            hurt(player, mob, 300);
+            hurt(player, mob, 360);
             burn(player, mob, 20, 5);
         });
         // Once the ring has reached its edge, everything it caught is put there.
@@ -810,7 +810,7 @@ final class DamageSets implements Listener, Runnable {
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
         sweep(player, 3, -90, 90, at -> at.getWorld().spawnParticle(Particle.FLAME, at, 1, 0.05, 0.1, 0.05, 0.01),
                 new HashSet<>(), mob -> {
-                    hurt(player, mob, 400);
+                    hurt(player, mob, 600);
                     burn(player, mob, 15, 10);
                 });
     }
@@ -833,7 +833,7 @@ final class DamageSets implements Listener, Runnable {
             }
             return true;
         });
-        later(100, () -> caught.forEach(mob -> dot(player, mob, "frost", 10, 20, Particle.SNOWFLAKE)));
+        later(100, () -> caught.forEach(mob -> dot(player, mob, "frost", 39, 20, Particle.SNOWFLAKE)));
     }
 
     private void unfreeze(Mob mob) {
@@ -867,7 +867,7 @@ final class DamageSets implements Listener, Runnable {
             dust(at, Color.fromRGB(0x2F7BFF), 4, 0.3);
             for (Mob mob : mobs(at, 3)) {
                 if (mob.getBoundingBox().clone().expand(0.9).contains(at.toVector()) && done.add(mob.getUniqueId())) {
-                    hurt(player, mob, 450);
+                    hurt(player, mob, 820);
                 }
             }
         }
@@ -877,7 +877,7 @@ final class DamageSets implements Listener, Runnable {
         Vector forward = flat(player.getLocation().getDirection());
         Set<UUID> done = new HashSet<>();
         Consumer<Mob> hit = mob -> {
-            hurt(player, mob, 600);
+            hurt(player, mob, 750);
             dot(player, mob, "wither", 30, 5, Particle.SMOKE);
             Location front = player.getLocation().add(forward.clone().multiply(2));
             front.setYaw(mob.getLocation().getYaw());
@@ -895,7 +895,7 @@ final class DamageSets implements Listener, Runnable {
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WITHER_SHOOT, 1f, 0.5f);
         sweep(player, 10, 0, 360, at -> dust(at, ThreadLocalRandom.current().nextBoolean()
                 ? Color.fromRGB(0x777777) : Color.fromRGB(0x111111), 1, 0.05), new HashSet<>(), mob -> {
-                    hurt(player, mob, 800);
+                    hurt(player, mob, 1000);
                     dot(player, mob, "wither", 50, 10, Particle.SMOKE);
                     heal(player, 4);
                 });
@@ -977,7 +977,7 @@ final class DamageSets implements Listener, Runnable {
             for (Mob mob : mobs(player.getLocation(), 6)) {
                 Vector to = mob.getBoundingBox().getCenter().subtract(eye.toVector());
                 if ((to.lengthSquared() < 2 || Math.toDegrees(look.angle(to)) <= 30) && due.add(mob.getUniqueId())) {
-                    hurt(player, mob, 75);
+                    hurt(player, mob, 115);
                     burn(player, mob, 30, 5);
                 }
             }
@@ -1016,7 +1016,7 @@ final class DamageSets implements Listener, Runnable {
                     shot(player, from, seek.getBoundingBox().getCenter().subtract(from.toVector()), seek, 40,
                             at -> dust(at, black, 3, 0.06), (at, mob) -> {
                                 if (mob != null) {
-                                    hurt(player, mob, 100);
+                                    hurt(player, mob, 135);
                                 }
                             });
                 }
@@ -1041,17 +1041,13 @@ final class DamageSets implements Listener, Runnable {
                             centre.clone().add(out.clone().multiply(r)).add(0, 0.6, 0), 2, 0.2, 0.3, 0.2, 0.02);
                 }
             }
-            if (lightning && tick % 10 == 0) {
-                for (int i = 0; i < 4; i++) {
-                    Vector out = turn(new Vector(0, 0, 1), 90 * i + tick * 3).multiply(7);
-                    centre.getWorld().strikeLightningEffect(centre.clone().add(out));
-                }
-            }
             if (tick % 20 == 0) {
                 for (Mob mob : mobs(centre, 10)) {
                     hurt(player, mob, damage);
                     if (lightning) {
-                        hurt(player, mob, 100);
+                        // A bolt on each mob caught, and nowhere else. Only the effect, so no fires start.
+                        mob.getWorld().strikeLightningEffect(mob.getLocation());
+                        hurt(player, mob, 80);
                     }
                     burn(player, mob, burning, 10);
                 }
@@ -1069,7 +1065,7 @@ final class DamageSets implements Listener, Runnable {
                 EntityEquipment equipment = mob.getEquipment();
                 equipment.clear();
                 equipment.setItemInMainHand(new ItemStack(Material.STONE_SWORD));
-                adopt(mob, player, new Minion(player.getUniqueId(), damage, 0, now() + 900), 20);
+                adopt(mob, player, new Minion(player.getUniqueId(), damage, 0, now() + 300), 20);
             });
         }
     }
@@ -1079,7 +1075,7 @@ final class DamageSets implements Listener, Runnable {
             Location at = beside(player, i, 6);
             // Vanilla spiders have 16 health.
             at.getWorld().spawn(at, Spider.class, false, mob ->
-                    adopt(mob, player, new Minion(player.getUniqueId(), 20, 20, now() + 400), 16));
+                    adopt(mob, player, new Minion(player.getUniqueId(), 8, 5, now() + 200), 16));
         }
     }
 
@@ -1161,7 +1157,7 @@ final class DamageSets implements Listener, Runnable {
                     freeze(target, minion.freeze);
                 }
                 if (minion.poison > 0) {
-                    dot(owner, target, "brood", minion.poison, 8, Particle.ITEM_SLIME);
+                    dot(owner, target, "brood", minion.poison, 4, Particle.ITEM_SLIME);
                 }
             });
         }

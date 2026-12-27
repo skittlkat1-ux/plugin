@@ -2,6 +2,11 @@ package dev.summoners;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.World;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -9,6 +14,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -59,12 +65,90 @@ final class ArenaCommand implements TabExecutor {
         return true;
     }
 
-    /** The block being looked at, or the one the player is in when looking at nothing. */
+    /** The block being looked at, however far off, or the one the player is in when looking at nothing. */
     private void corner(Player player, Map<UUID, Block> corners, int number) {
-        Block looked = player.getTargetBlockExact(5);
+        Block looked = player.getTargetBlockExact(120);
         Block block = looked != null ? looked : player.getLocation().getBlock();
         corners.put(player.getUniqueId(), block);
-        ok(player, "Corner " + number + " set at " + block.getX() + " " + block.getY() + " " + block.getZ() + ".");
+        String what = looked != null ? block.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ')
+                : "where you are standing, as you were not looking at a block";
+        ok(player, "Corner " + number + " set at " + block.getX() + " " + block.getY() + " " + block.getZ()
+                + " (" + what + ").");
+        Block a = first.get(player.getUniqueId());
+        Block b = second.get(player.getUniqueId());
+        if (a != null && b != null && a.getWorld() == b.getWorld()) {
+            int width = Math.abs(a.getX() - b.getX()) + 1;
+            int height = Math.abs(a.getY() - b.getY()) + 1;
+            int depth = Math.abs(a.getZ() - b.getZ()) + 1;
+            ok(player, "Selection: " + width + " wide, " + height + " high, " + depth + " deep. It covers y "
+                    + Math.min(a.getY(), b.getY()) + " to " + Math.max(a.getY(), b.getY())
+                    + ". The outline shows exactly what will be saved.");
+            if (width <= MAX_WIDTH && depth <= MAX_WIDTH && height <= MAX_HEIGHT) {
+                outline(a, b);
+            }
+        }
+    }
+
+    /** Draws the edges of the selection for fifteen seconds. */
+    private void outline(Block a, Block b) {
+        double[] low = {Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ())};
+        double[] high = {Math.max(a.getX(), b.getX()) + 1, Math.max(a.getY(), b.getY()) + 1,
+                Math.max(a.getZ(), b.getZ()) + 1};
+        World world = a.getWorld();
+        Particle.DustOptions red = new Particle.DustOptions(Color.RED, 1.5f);
+        new BukkitRunnable() {
+            private int runs;
+
+            @Override
+            public void run() {
+                if (runs++ >= 30) {
+                    cancel();
+                    return;
+                }
+                for (int axis = 0; axis < 3; axis++) {
+                    int u = (axis + 1) % 3;
+                    int v = (axis + 2) % 3;
+                    for (int corner = 0; corner < 4; corner++) {
+                        double[] at = low.clone();
+                        at[u] = corner % 2 == 0 ? low[u] : high[u];
+                        at[v] = corner < 2 ? low[v] : high[v];
+                        for (double d = low[axis]; d <= high[axis]; d += 1) {
+                            at[axis] = d;
+                            world.spawnParticle(Particle.DUST, new Location(world, at[0], at[1], at[2]), 1,
+                                    0, 0, 0, 0, red, true);
+                        }
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 10L);
+    }
+
+    /** Names the sides of the selection that have blocks right outside them, which would not be saved. */
+    private static String cutOff(World world, Arena arena) {
+        int[] low = {arena.minX, arena.minY, arena.minZ};
+        int[] size = {arena.sizeX, arena.sizeY, arena.sizeZ};
+        String[][] names = {{"west", "east"}, {"bottom", "top"}, {"north", "south"}};
+        List<String> found = new ArrayList<>();
+        for (int axis = 0; axis < 3; axis++) {
+            int u = (axis + 1) % 3;
+            int v = (axis + 2) % 3;
+            for (int side = 0; side < 2; side++) {
+                int[] at = new int[3];
+                at[axis] = side == 0 ? low[axis] - 1 : low[axis] + size[axis];
+                boolean solid = false;
+                for (int i = 0; i < size[u] && !solid; i++) {
+                    for (int j = 0; j < size[v] && !solid; j++) {
+                        at[u] = low[u] + i;
+                        at[v] = low[v] + j;
+                        solid = !world.getBlockAt(at[0], at[1], at[2]).getType().isAir();
+                    }
+                }
+                if (solid) {
+                    found.add(names[axis][side]);
+                }
+            }
+        }
+        return String.join(", ", found);
     }
 
     private void create(Player player, String name, List<String> bosses) {
@@ -103,6 +187,13 @@ final class ArenaCommand implements TabExecutor {
             manager.arenas().put(arena);
             ok(player, "Saved " + name + " (" + arena.sizeX + " x " + arena.sizeY + " x " + arena.sizeZ
                     + "). Now stand inside and use /arena player " + name + " and /arena bossspawn " + name + ".");
+            String outside = cutOff(a.getWorld(), arena);
+            if (!outside.isEmpty()) {
+                player.sendMessage(Component.text("Note: there are blocks just outside these sides, which were not "
+                        + "saved: " + outside + ". Ground under the floor is fine. If a floor or wall is part of "
+                        + "the arena, use /arena delete " + name + " and pick the corners again.",
+                        NamedTextColor.YELLOW));
+            }
         }
     }
 
