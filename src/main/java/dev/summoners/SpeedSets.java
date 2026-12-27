@@ -320,17 +320,29 @@ final class SpeedSets implements Listener, Runnable {
         if (worn.startsWith("speed_") && SPEEDS.containsKey(worn)) {
             int percent = SPEEDS.get(worn) + (buff == null ? 0 : buff.speed);
             float speed = (float) Math.min(1.0, 0.2 * (1 + percent / 100.0));
-            if (Math.abs(player.getWalkSpeed() - speed) > 0.001f) {
-                player.setWalkSpeed(speed);
-            }
+            setSpeed(player, speed);
             data.set(WALK, PersistentDataType.BYTE, (byte) 1);
         } else if (data.has(WALK)) {
             resetSpeed(player);
         }
     }
 
+    /**
+     * The movement attribute is what moves the player, and walking speed is what the view is compared
+     * against. Both are set, in step, so that the player is faster and the view stays as it was.
+     */
+    private static void setSpeed(Player player, float speed) {
+        if (Math.abs(player.getWalkSpeed() - speed) > 0.001f) {
+            player.setWalkSpeed(speed);
+        }
+        AttributeInstance move = player.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (move != null && Math.abs(move.getBaseValue() - speed / 2) > 0.0005) {
+            move.setBaseValue(speed / 2);
+        }
+    }
+
     private static void resetSpeed(Player player) {
-        player.setWalkSpeed(0.2f);
+        setSpeed(player, 0.2f);
         player.getPersistentDataContainer().remove(WALK);
     }
 

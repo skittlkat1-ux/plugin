@@ -93,6 +93,7 @@ public final class Store {
         to.damage = from.damage;
         to.size = from.size;
         to.speed = from.speed;
+        to.sight = from.sight;
         to.bossBar = from.bossBar;
         to.aggressive = from.aggressive;
         to.item = from.item == null ? null : from.item.clone();
@@ -172,6 +173,7 @@ public final class Store {
                 type.damage = s.getDouble("damage", 0);
                 type.size = s.getDouble("size", 0);
                 type.speed = s.getDouble("speed", 0);
+                type.sight = s.getInt("sight", 0);
                 type.bossBar = s.getBoolean("boss-bar");
                 type.aggressive = s.getBoolean("aggressive");
                 ConfigurationSection equipment = s.getConfigurationSection("equipment");
@@ -265,6 +267,7 @@ public final class Store {
             s.set("damage", type.damage);
             s.set("size", type.size);
             s.set("speed", type.speed);
+            s.set("sight", type.sight);
             s.set("boss-bar", type.bossBar);
             s.set("aggressive", type.aggressive);
             type.equipment.forEach((slot, item) -> s.set("equipment." + slot.name(),

@@ -47,6 +47,7 @@ final class Catalogue {
     /** The thirty damage sets, which replace the old damage style. */
     static final List<ArmourSet> DAMAGE_SETS = new ArrayList<>();
     static final List<ArmourSet> SPEED_SETS = new ArrayList<>();
+    static final List<ArmourSet> TANK_SETS = new ArrayList<>();
     static final List<ArmourSet> MINER_SETS = new ArrayList<>();
     static final List<ItemStack> MINER_PICKS = new ArrayList<>();
     static final List<ItemStack> MINER_DRILLS = new ArrayList<>();
@@ -112,6 +113,39 @@ final class Catalogue {
                 Abyss Executioner:0A1433:QUARTZ:WARD;
                 Titanbane:596273:GOLD:BOLT;
                 Ragnarok:1C0C0A:RESIN:SILENCE""");
+
+        // Name, colour, trim material, trim pattern, then armour, toughness and hearts for the full set.
+        tankSets("""
+                Mossback:5B7A3A:EMERALD:WILD:14:0:1;
+                Shellhide:C8AD8A:QUARTZ:COAST:16:0:2;
+                Mudguard:6B4A2F:COPPER:DUNE:18:0:3;
+                Stonehide:8A8A8A:IRON:SENTRY:20:0:4;
+                Cave Crab:C2603A:COPPER:TIDE:22:0:5;
+                Boulder:5C5F63:IRON:RAISER:24:0:6;
+                Grotto Guard:2F6B66:LAPIS:SHAPER:26:0:7;
+                Thick Hide:9C6B3C:NETHERITE:RIB:28:0:8;
+                Burrower:4A3324:GOLD:WAYFINDER:30:0:9;
+                Troll Skin:6F8F5A:NETHERITE:WILD:30:1:10;
+                Iron Golem:D8D3CB:REDSTONE:SENTRY:30:2:11;
+                Rock Tortoise:6E6B2E:EMERALD:COAST:30:3:12;
+                Crypt Sentinel:3F4A5C:QUARTZ:WARD:30:4:13;
+                Frostshell:9FD6E8:DIAMOND:SPIRE:30:5:14;
+                Obsidian Guardian:1E1330:AMETHYST:VEX:30:6:15;
+                Cyclops:A8765A:GOLD:EYE:30:7:16;
+                Magma Carapace:B8400F:NETHERITE:SNOUT:30:8:17;
+                Tomb Colossus:B59B66:LAPIS:DUNE:30:9:18;
+                Runebound:32377A:DIAMOND:FLOW:30:10:19;
+                Ancient Bulwark:8C6A2F:GOLD:RAISER:30:11:20;
+                Deep Warden:0B3540:DIAMOND:WARD:30:12:21;
+                Granite Titan:96665A:QUARTZ:BOLT:30:13:22;
+                Dragonscale:7A1320:NETHERITE:VEX:30:14:23;
+                Crystal Behemoth:5FD3D8:AMETHYST:SPIRE:30:15:24;
+                Abyssal Fortress:08112B:DIAMOND:SILENCE:30:16:25;
+                Molten Juggernaut:D9360B:GOLD:SNOUT:30:17:26;
+                Void Colossus:160826:AMETHYST:EYE:30:18:27;
+                Eternal Sentinel:E6CF7A:NETHERITE:SILENCE:30:19:28;
+                World Turtle:1F5C45:EMERALD:TIDE:30:20:29;
+                Mountain King:19D3C5:GOLD:FLOW:30:21:30""");
 
         minerGear();
 
@@ -279,6 +313,51 @@ final class Catalogue {
                 pieces.add(stack);
             }
             DAMAGE_SETS.add(new ArmourSet(parts[0], "damage", pieces));
+        }
+    }
+
+    private static void tankSets(String data) {
+        String[] entries = Arrays.stream(data.split("[;\n]")).map(String::trim).filter(e -> !e.isEmpty())
+                .toArray(String[]::new);
+        Material[] armour = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE, Material.LEATHER_LEGGINGS,
+                Material.LEATHER_BOOTS};
+        String[] pieceNames = {"Helmet", "Chestplate", "Leggings", "Boots"};
+        EquipmentSlotGroup[] slots = {EquipmentSlotGroup.HEAD, EquipmentSlotGroup.CHEST,
+                EquipmentSlotGroup.LEGS, EquipmentSlotGroup.FEET};
+        for (int i = 0; i < entries.length; i++) {
+            String[] parts = entries[i].split(":");
+            int tier = i < 4 ? 1 : i == entries.length - 1 ? 7 : 2 + (i - 4) / 5;
+            int points = Integer.parseInt(parts[4]);
+            int toughness = Integer.parseInt(parts[5]);
+            int hearts = Integer.parseInt(parts[6]);
+            int[] armourSplit = new int[4];
+            armourSplit[0] = (int) Math.round(points * 0.15);
+            armourSplit[1] = (int) Math.round(points * 0.4);
+            armourSplit[2] = (int) Math.round(points * 0.3);
+            armourSplit[3] = points - armourSplit[0] - armourSplit[1] - armourSplit[2];
+            String set = "tank_" + slug(parts[0]);
+            List<ItemStack> pieces = new ArrayList<>();
+            for (int p = 0; p < 4; p++) {
+                String id = set + "_" + slug(pieceNames[p]);
+                ItemStack stack = new ItemStack(armour[p]);
+                ItemMeta meta = stack.getItemMeta();
+                ((LeatherArmorMeta) meta).setColor(Color.fromRGB(Integer.parseInt(parts[1], 16)));
+                ((ArmorMeta) meta).setTrim(new ArmorTrim(trimMaterial(parts[2]), trimPattern(parts[3])));
+                modifier(meta, Attribute.ARMOR, id + "_armor", armourSplit[p], slots[p]);
+                modifier(meta, Attribute.ARMOR_TOUGHNESS, id + "_tough",
+                        toughness / 4 + (p < toughness % 4 ? 1 : 0), slots[p]);
+                // Health is in half hearts.
+                modifier(meta, Attribute.MAX_HEALTH, id + "_health",
+                        hearts * 2 / 4 + (p < hearts * 2 % 4 ? 1 : 0), slots[p]);
+                List<String> details = new ArrayList<>();
+                details.add("Full set: " + points + " armour, +" + hearts + " hearts"
+                        + (toughness > 0 ? ", +" + toughness + " toughness" : ""));
+                finish(stack, meta, id, parts[0] + " " + pieceNames[p], parts[1], tier,
+                        details.toArray(String[]::new));
+                addWrappedBonus(stack, TankSets.describe(set));
+                pieces.add(stack);
+            }
+            TANK_SETS.add(new ArmourSet(parts[0], "tank", pieces));
         }
     }
 

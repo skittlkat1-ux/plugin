@@ -52,6 +52,8 @@ public final class SummonerType {
     /** Size and speed as multiples of normal, or 0 for normal. */
     double size;
     double speed;
+    /** How many blocks away the mob notices players, or 0 for normal. */
+    int sight;
     /** True to show a health bar at the top of the screen to nearby players. */
     boolean bossBar;
     /** True to make the mob chase and hit players, even if it is normally harmless. */

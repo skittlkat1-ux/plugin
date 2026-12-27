@@ -201,6 +201,48 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 - Sneak + right-click with a full armour set on uses the set's ability, not the weapon.
 - Armour damage boosts and Strength count. Vanilla enchantments cannot be added at `/etable`.
 
+## Tank sets
+
+`/allgear` → Tank sets has 30 sets. All four pieces must be worn. "Sneak for 1.5s" means hold sneak; "sneak + right-click" needs something in your hand. Commons recharge in 1 minute, the rest in 1.5 minutes.
+
+| Set | Armour | Toughness | Extra hearts | Ability |
+|---|---|---|---|---|
+| Mossback | 14 | 0 | 1 | Take 10% less damage |
+| Shellhide | 16 | 0 | 2 | Sneak + right-click: a woodlouse rolls 10 blocks for 15 damage |
+| Mudguard | 18 | 0 | 3 | Sneak for 1.5s: a 5s shield keeps mobs off and heals a heart a second, but you cannot move |
+| Stonehide | 20 | 0 | 4 | Sneak + right-click: a homing stone ball for 30 damage |
+| Cave Crab | 22 | 0 | 5 | Sneak for 1.5s: dash back, leap, slam and fire a wide arrow for 45 damage |
+| Boulder | 24 | 0 | 6 | Sneak for 1.5s: roll into the closest mob for 30, then 5 shards for 4 each |
+| Grotto Guard | 26 | 0 | 7 | Sneak + right-click: a spear at the closest mob for 55 damage |
+| Thick Hide | 28 | 0 | 8 | Sneak for 1.5s: push a shield into the closest mob for 60 and stop it for 5s |
+| Burrower | 30 | 0 | 9 | Sneak in mid-air: boost up, then 5 dirt shards burst up for 13 damage each |
+| Troll Skin | 30 | 1 | 10 | Sneak for 1.5s: ram the closest mob up, stopped for 5s and taking 30% more damage |
+| Iron Golem | 30 | 2 | 11 | Sneak + right-click: golem arms swing up for 100 damage and launch mobs |
+| Rock Tortoise | 30 | 3 | 12 | Sneak + right-click: 2 discs at the closest mob for 55 damage each |
+| Crypt Sentinel | 30 | 4 | 13 | Sneak for 1.5s: leap, slam and raise spikes in front for 120 damage |
+| Frostshell | 30 | 5 | 14 | Sneak + right-click: 10 ice spikes for 13 each that freeze for 3s |
+| Obsidian Guardian | 30 | 6 | 15 | Sneak for 1.5s: pillars burst under mobs within 10 blocks for 180 damage |
+| Cyclops | 30 | 7 | 16 | Sneak for 1.5s: a beam for 10s where you look, 19 damage a second |
+| Magma Carapace | 30 | 8 | 17 | Sneak for 1.5s: a fire shockwave, 8 blocks, 200 damage |
+| Tomb Colossus | 30 | 9 | 18 | Sneak for 1.5s: 3 massive rocks drop on the closest mob for 70 each |
+| Runebound | 30 | 10 | 19 | Sneak + right-click: 10 curving beams for 22 damage each |
+| Ancient Bulwark | 30 | 11 | 20 | Sneak for 1.5s: heal half your health, then burst for 330 damage |
+| Deep Warden | 30 | 12 | 21 | Sneak + right-click: a sculk beam for 230, then a sonic boom for 120 |
+| Granite Titan | 30 | 13 | 22 | Sneak for 1.5s: slabs slam together on nearby mobs for 370 damage |
+| Dragonscale | 30 | 14 | 23 | Sneak for 1.5s: breathe fire for 10s, 10 blocks, 39 damage a second |
+| Crystal Behemoth | 30 | 15 | 24 | Hold sneak up to 5s and let go: a bigger smash the longer you charge, up to 400 damage |
+| Abyssal Fortress | 30 | 16 | 25 | Sneak for 1.5s: a black hole pulls mobs in, 48 damage a second for 12.5s |
+| Molten Juggernaut | 30 | 17 | 26 | Sneak for 1.5s: dash into a wall or mob for 500, leaving fire that deals 26 a second |
+| Void Colossus | 30 | 18 | 27 | Sneak for 1.5s: leap 10 blocks and slam for 660 damage, blinding mobs |
+| Eternal Sentinel | 30 | 19 | 28 | Sneak + right-click: a huge swipe for 69, ten swipes before it recharges |
+| World Turtle | 30 | 20 | 29 | Sneak for 1.5s: a giant foot stomps the closest mob for 720 and slows mobs |
+| Mountain King | 30 | 21 | 30 | Sneak for 1.5s: a storm for 10s, 10 blocks, 120 damage a second |
+
+## Spawner mobs
+
+- Mobs appear up to 5 blocks from the spawner's spawn spot, on solid ground.
+- **Attributes** → **View distance** sets how close a player gets before the mob notices them (1 to 128 blocks, or `none`). A mob that is hit still fights back. It applies to newly spawned mobs.
+
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

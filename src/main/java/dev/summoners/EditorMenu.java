@@ -68,7 +68,7 @@ final class EditorMenu extends Menu {
                 "Boss bar: " + (type.bossBar ? "on" : "off"),
                 "Health bar in the name's colour", "Click to toggle"));
         inventory.setItem(ATTRIBUTES, icon(Material.BLAZE_POWDER, "Attributes",
-                "Damage, size and speed", "Click to edit"));
+                "Damage, size, speed and view distance", "Click to edit"));
         inventory.setItem(ORB_XP, icon(Material.EXPERIENCE_BOTTLE,
                 "XP dropped: " + (type.orbXp < 0 ? "normal" : type.orbXp),
                 "Green experience orbs", "Click to change"));

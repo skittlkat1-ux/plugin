@@ -70,16 +70,13 @@ final class AllGearMenu extends Menu {
     private List<Catalogue.ArmourSet> sets() {
         return switch (category) {
             case 0 -> Catalogue.MINER_SETS;
-            case 1 -> Catalogue.COMBAT_SETS.stream().filter(entry -> !entry.style().equals("damage") && !entry.style().equals("speed")).toList();
+            case 1 -> Catalogue.COMBAT_SETS.stream().filter(entry -> !entry.style().equals("damage") && !entry.style().equals("speed")
+                    && !entry.style().equals("tank")).toList();
             case 7 -> Catalogue.SPEED_SETS;
             case 8 -> Catalogue.DAMAGE_SETS;
-            case 9 -> style("tank");
+            case 9 -> Catalogue.TANK_SETS;
             default -> null;
         };
-    }
-
-    private static List<Catalogue.ArmourSet> style(String style) {
-        return Catalogue.COMBAT_SETS.stream().filter(entry -> entry.style().equals(style)).toList();
     }
 
     /** What fills the list: one icon per armour set, or the items themselves. */

@@ -72,7 +72,7 @@ public final class MobSpawning implements Listener {
         boolean announced = false;
         for (long i = 0; i < Math.min(type.amount, type.maxMobs - existing); i++) {
             // No random extras, which would add riders and random equipment.
-            Mob spawned = block.getWorld().spawn(target, mobClass, false, mob -> {
+            Mob spawned = block.getWorld().spawn(scatter(target), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
             });
@@ -85,6 +85,53 @@ public final class MobSpawning implements Listener {
                 }
             }
         }
+    }
+
+    /** How far from the spawner's spot a mob can appear, in blocks. */
+    private static final int SPREAD = 5;
+
+    /**
+     * A random spot near the target with ground underneath and room to stand, not through a wall.
+     * The target itself if none turns up.
+     */
+    private static Location scatter(Location target) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        org.bukkit.World world = target.getWorld();
+        for (int attempt = 0; attempt < 20; attempt++) {
+            double angle = random.nextDouble(Math.PI * 2);
+            double distance = 1 + random.nextDouble(SPREAD - 1);
+            int x = (int) Math.floor(target.getX() + Math.cos(angle) * distance);
+            int z = (int) Math.floor(target.getZ() + Math.sin(angle) * distance);
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+                continue;
+            }
+            for (int y = target.getBlockY() + 2; y >= target.getBlockY() - 4; y--) {
+                if (y <= world.getMinHeight() || y >= world.getMaxHeight() - 2) {
+                    continue;
+                }
+                Block floor = world.getBlockAt(x, y - 1, z);
+                if (!floor.isSolid() || !world.getBlockAt(x, y, z).isPassable()
+                        || !world.getBlockAt(x, y + 1, z).isPassable() || world.getBlockAt(x, y, z).isLiquid()) {
+                    continue;
+                }
+                Location spot = new Location(world, x + 0.5, y, z + 0.5, random.nextFloat(360), 0);
+                if (clear(target, spot.clone().add(0, 1, 0))) {
+                    return spot;
+                }
+            }
+        }
+        return target;
+    }
+
+    /** True if no wall stands between the two spots. The spawner block itself does not count. */
+    private static boolean clear(Location from, Location to) {
+        org.bukkit.util.Vector way = to.toVector().subtract(from.toVector().add(new org.bukkit.util.Vector(0, 1, 0)));
+        double length = way.length();
+        if (length < 0.5) {
+            return true;
+        }
+        return from.getWorld().rayTraceBlocks(from.clone().add(0, 1, 0), way.normalize(), length,
+                org.bukkit.FluidCollisionMode.NEVER, true) == null;
     }
 
     /** One mob of a spawner type for an arena. It never despawns while the player is away from it. */
@@ -108,7 +155,7 @@ public final class MobSpawning implements Listener {
             if (type == null || !type.aggressive) {
                 continue;
             }
-            Player target = nearestPlayer(mob);
+            Player target = nearestPlayer(mob, type.sight > 0 ? type.sight : SIGHT);
             if (target == null) {
                 continue;
             }
@@ -131,9 +178,9 @@ public final class MobSpawning implements Listener {
     }
 
     /** The closest player who can be hurt, or null if none is in sight range. */
-    private static Player nearestPlayer(Mob mob) {
+    private static Player nearestPlayer(Mob mob, double sight) {
         Player nearest = null;
-        double best = SIGHT * SIGHT;
+        double best = sight * sight;
         for (Player player : mob.getWorld().getPlayers()) {
             if (player.isDead() || player.getGameMode() != GameMode.SURVIVAL
                     && player.getGameMode() != GameMode.ADVENTURE) {
@@ -146,6 +193,24 @@ public final class MobSpawning implements Listener {
             }
         }
         return nearest;
+    }
+
+    /** Stops a mob with a set view distance noticing players further off. Being hit still angers it. */
+    @EventHandler(ignoreCancelled = true)
+    public void onNotice(org.bukkit.event.entity.EntityTargetEvent event) {
+        if (!(event.getTarget() instanceof Player player) || !(event.getEntity() instanceof Mob mob)) {
+            return;
+        }
+        org.bukkit.event.entity.EntityTargetEvent.TargetReason reason = event.getReason();
+        if (reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER
+                && reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY) {
+            return;
+        }
+        SummonerType type = typeOf(mob);
+        if (type != null && type.sight > 0 && player.getWorld() == mob.getWorld()
+                && player.getLocation().distanceSquared(mob.getLocation()) > (double) type.sight * type.sight) {
+            event.setCancelled(true);
+        }
     }
 
     /** Shows, updates and removes boss bars. Run a few times a second. */
@@ -248,6 +313,12 @@ public final class MobSpawning implements Listener {
         AttributeInstance speed = mob.getAttribute(Attribute.MOVEMENT_SPEED);
         if (type.speed > 0 && speed != null) {
             speed.setBaseValue(speed.getBaseValue() * type.speed);
+        }
+        AttributeInstance sight = mob.getAttribute(Attribute.FOLLOW_RANGE);
+        if (type.sight > 0 && sight != null) {
+            // Zombies and others add their own random bonus, which would blur the distance asked for.
+            sight.getModifiers().forEach(sight::removeModifier);
+            sight.setBaseValue(type.sight);
         }
     }
 
