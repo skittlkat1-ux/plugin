@@ -50,13 +50,6 @@ final class Catalogue {
     static final List<ArmourSet> MINER_SETS = new ArrayList<>();
     static final List<ItemStack> MINER_PICKS = new ArrayList<>();
     static final List<ItemStack> MINER_DRILLS = new ArrayList<>();
-    /** How quickly each bow reaches full power, "fast", "mid" or "slow", by catalogue id. */
-    static final java.util.Map<String, String> BOW_SPEEDS = new java.util.HashMap<>();
-    /** Damage a second for each rarity. Change these to rebalance every weapon. */
-    private static final double[] DPS = {5, 10, 18, 30, 52, 65};
-    /** Rarity of each bow, by catalogue id. */
-    static final java.util.Map<String, Integer> BOW_TIERS = new java.util.HashMap<>();
-    static final List<ItemStack> WEAPONS = new ArrayList<>();
     static final List<ItemStack> PICKAXES = new ArrayList<>();
     static final List<ItemStack> DRILLS = new ArrayList<>();
     static final List<ItemStack> TOOLS = new ArrayList<>();
@@ -154,20 +147,6 @@ final class Catalogue {
                 Umbral Monarch:2A0E3F:GOLD:SILENCE:46:8:10:234;
                 Phoenix:F2661B:GOLD:FLOW:48:11:11:242""");
 
-        weapons(1, "Sword:Ironfang:C9D1D9;Spear:Ironspike:AEB8C2;Hammer:Stonebreaker:9A9A9A;Gauntlets:Iron Fists:BCC4CC;"
-                + "Dagger:Shadowfang:6C6C8A;Axe:Iron Reaver:B0A8A0;Battlestaff:Apprentice Staff:C49A6C");
-        weapons(2, "Sword:Bloodmoon Blade:D1203A;Spear:Venom Javelin:5FD13A;Hammer:Earthshatter:A87B45;"
-                + "Gauntlets:Emberclaws:FF6A2B;Dagger:Venomfang:7BE04A;Axe:Frostbite Axe:8FD8F2;Battlestaff:Emberstaff:FF8C32");
-        weapons(3, "Sword:Frostmourne Shard:7FDBFF;Spear:Thunder Lance:FFE23A;Hammer:Magma Maul:E8481C;"
-                + "Gauntlets:Stormfists:6C8CFF;Dagger:Bloodletter:B3122E;Axe:Executioner:8A8F99;"
-                + "Battlestaff:Frostweaver:A6ECFF;Bow:Hunter's Longbow:6E8B3D");
-        weapons(4, "Sword:Void Edge:8A4FFF;Spear:Glacial Spear:B8F0FF;Hammer:Bonecrusher:E5DFC8;"
-                + "Gauntlets:Soul Grips:3FE0C5;Dagger:Phantom Edge:9AA0E8;Axe:Thundercleaver:FFD93A;"
-                + "Battlestaff:Voidcaller:7A3BD1;Bow:Venomstring:66CC33");
-        weapons(5, "Sword:Dragon's Wrath:E0245E;Spear:Titan's Impaler:D4A84B;Hammer:Worldender:FF3B1F;"
-                + "Gauntlets:Titan Hands:E0B45C;Dagger:Soulpiercer:2FE6B0;Axe:Dragonbone Axe:EFE3C0;"
-                + "Battlestaff:Celestial Staff:BFE0FF;Bow:Stormbow:5A8CFF");
-        weapons(6, "Bow:Frostpiercer:9FEFFF;Bow:Dragonheart Bow:FF2D55");
 
         picks(PICKAXES, false, "Copper Pickaxe:D98A55:1;Ironbreaker:C9D1D9:2;Golden Fortune:FFD23A:2;"
                 + "Amethyst Shard:B87BFF:3;Obsidian Cleaver:6A4C93:3;Cobalt Crusher:2F7BFF:3;"
@@ -537,69 +516,6 @@ final class Catalogue {
         }
     }
 
-    private static void weapons(int tier, String data) {
-        for (String entry : data.split(";")) {
-            String[] parts = entry.split(":");
-            String kind = parts[0];
-            String id = "weapon_" + slug(kind) + "_" + slug(parts[1]);
-            Material spear = Material.getMaterial("NETHERITE_SPEAR");
-            Material material = switch (kind) {
-                case "Spear" -> spear != null ? spear : Material.TRIDENT;
-                case "Hammer" -> Material.MACE;
-                case "Gauntlets" -> Material.NETHERITE_HOE;
-                case "Axe" -> Material.NETHERITE_AXE;
-                case "Battlestaff" -> Material.NETHERITE_SHOVEL;
-                case "Bow" -> Material.BOW;
-                default -> Material.NETHERITE_SWORD;
-            };
-            ItemStack stack = new ItemStack(material);
-            ItemMeta meta = stack.getItemMeta();
-            String stats;
-            if (kind.equals("Bow")) {
-                meta.addEnchant(Enchantment.POWER, tier, true);
-                if (tier >= 5) {
-                    meta.addEnchant(Enchantment.FLAME, 1, true);
-                }
-                String pace = switch (parts[1]) {
-                    case "Stormbow", "Venomstring" -> "fast";
-                    case "Frostpiercer" -> "mid";
-                    default -> "slow";
-                };
-                BOW_SPEEDS.put(id, pace);
-                BOW_TIERS.put(id, tier);
-                stats = "No arrows needed, Power " + tier + (tier >= 5 ? ", Flame" : "") + ", " + (int) DPS[tier - 1] + " damage a second" + switch (pace) {
-                    case "fast" -> ", fast shots";
-                    case "mid" -> ", medium shots";
-                    default -> ", slow shots, big hits";
-                };
-            } else {
-                double speed = switch (kind) {
-                    case "Spear", "Axe" -> 1.0;
-                    case "Hammer" -> 0.8;
-                    case "Gauntlets" -> 3.0;
-                    case "Dagger" -> 2.6;
-                    case "Battlestaff" -> 2.4;
-                    default -> 1.6;
-                };
-                // Slow weapons hit much harder, so every type of one rarity does the same damage a second.
-                double damage = Math.round(10 * DPS[tier - 1] / speed) / 10.0;
-                // Players already have 1 damage and 4 attack speed without any item.
-                modifier(meta, Attribute.ATTACK_DAMAGE, id + "_damage", damage - 1, EquipmentSlotGroup.MAINHAND);
-                meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(
-                        new NamespacedKey("summoners", id + "_speed"), speed - 4,
-                        AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-                stats = damage + " damage, " + speed + " attack speed, " + (int) DPS[tier - 1] + " a second";
-            }
-            finish(stack, meta, id, parts[1], parts[2], tier, kind, stats);
-            WEAPONS.add(stack);
-        }
-    }
-
-    /** Damage one full-power arrow from this bow should deal. */
-    static double arrowDamage(String id, double drawSeconds) {
-        return DPS[BOW_TIERS.get(id) - 1] * drawSeconds;
-    }
-
     private static void picks(List<ItemStack> into, boolean drill, String data) {
         for (String entry : data.split(";")) {
             String[] parts = entry.split(":");
@@ -647,7 +563,7 @@ final class Catalogue {
         stack.setItemMeta(meta);
     }
 
-    private static void finish(ItemStack stack, ItemMeta meta, String id, String name, String colour, int tier,
+    static void finish(ItemStack stack, ItemMeta meta, String id, String name, String colour, int tier,
                                String... details) {
         meta.customName(Component.text(name, TextColor.fromHexString("#" + colour))
                 .decoration(TextDecoration.BOLD, true)

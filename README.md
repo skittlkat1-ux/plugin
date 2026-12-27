@@ -125,12 +125,11 @@ Mining a block placed by a summoner puts the drop straight into your inventory; 
 
 ## Equipment catalogue
 
-`/allgear` (admins) holds 320 items. In the armour categories, left-click gives a full set and right-click shows the pieces.
+`/allgear` (admins) holds all the gear, with a tab for each weapon type. In the armour categories, left-click gives a full set and right-click shows the pieces.
 
 - Mining armour: +5% mining speed per tier, per piece. Combat armour: toughness and health by tier.
-- Hammers are maces, gauntlets are netherite hoes, battlestaffs are netherite shovels, daggers are netherite swords. They are melee weapons with no special powers.
 - Drills mine 3x3 (5x5 from Legendary); sneak to mine one block.
-- Each item has a custom model data string (its id, such as `weapon_sword_ironfang`) for a resource pack to select textures with.
+- Each item has a custom model data string (its id, such as `sword_mossy_shiv`) for a resource pack to select textures with.
 
 ## Mob attributes
 
@@ -143,14 +142,64 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 - Clashing enchantments, such as Sharpness and Smite, cannot be combined.
 - Get shards from `/allgear` → Enchant shards. They can also be added to a spawner's drops.
 
-## Combat armour styles and weapon speeds
+## Combat armour styles
 
 - `/allgear` has 40 combat sets: 10 tank, 10 damage, 10 balanced and 10 speed. Combat armour lists all of them; Speed, Damage and Tank sets list one style each.
-- Weapon damage a second by rarity: Common 5, Uncommon 10, Rare 18, Epic 30, Legendary 52, Mythic 65 (bows). Slow weapons deal more per hit. Raise mob health to match.
-- Attack speed: gauntlets 3.0, daggers 2.6, battlestaffs 2.4, swords 1.6, spears and axes 1.0, hammers 0.8.
-- Bows need no arrows: right-click shoots at once and holding it keeps shooting. Stormbow and Venomstring are fast, Frostpiercer is medium, Hunter's Longbow and Dragonheart Bow are slow with bigger hits. Punch has no effect on them.
 - Required levels can be up to 10000, and mob health up to 10000. Above 1024 health, the mob has 1024 and takes proportionally less damage, which works the same.
 - Items taken before an update keep their old stats, so take fresh ones.
+
+## Particle bows
+
+`/allgear` → Bows has 13 bows. Old weapons from before this version are gone from the menu, so take new ones.
+
+- Right-click shoots at once, holding keeps shooting, and no arrows are needed. The arrow is a trail of coloured particles, flies straight for 30 blocks and homes in if your aim is very nearly on a mob. It passes through players and pets.
+- Speeds: fast 0.5s, medium 1s, slow 1.5s between shots. Slower bows have bigger particles and more knockback.
+- Your armour's damage boost and arrow abilities count.
+
+| Bow | Damage | Speed | On hit |
+|---|---|---|---|
+| Twig Bow | 8 | medium | poison 2 a second, 3s |
+| Sinew Shortbow | 5 | fast | burning 1 a second, 3s |
+| Bat Wing Bow | 7 | fast | blindness 2s |
+| Marauder's Longbow | 23 | slow | poison 4 a second, 4s |
+| Widow's Sting | 11 | fast | poison 5 a second, 4s |
+| Echo Bow | 24 | medium | blindness 3s |
+| Stormcaller | 30 | medium | freezing 1.5s |
+| Emberstring | 21 | fast | burning 6 a second, 4s |
+| Wraithwood Bow | 72 | slow | withering 14 a second, 5s |
+| Eclipse Arc | 60 | medium | blindness 4s |
+| Astral Longbow | 113 | slow | freezing 3s |
+| Riftpiercer | 53 | fast | withering 18 a second, 4s |
+| Sunfall | 67 | fast | burning 25 a second for 5s, blindness 3s |
+
+- Effects do not stack: a new hit restarts the timer. They work on undead too.
+- Blind mobs lose sight of players. Freezing holds a mob still; arena mobs and mobs with 200 health or more are only slowed. A mob cannot be frozen or blinded again until 5s after it wears off.
+- Vanilla enchantments cannot be added to these bows at `/etable`.
+
+## Melee weapons
+
+`/allgear` has a tab each for swords, axes, hammers and spears, 13 of each. Attacks are particle shapes that hit every mob inside them, never players, and not through walls. Each weapon's description lists its damage, attacks and effect.
+
+| Weapon | Left-click | Every |
+|---|---|---|
+| Sword | swipe, 2.5 to 5 blocks | 0.6s |
+| Axe | wide swipe, 3 blocks | 1s |
+| Hammer | slam in front, 2.5 or 3.5 block radius | 2s |
+| Spear | thrust, 5 blocks | 0.8s |
+
+| Rarity | Right-click | Hold right-click |
+|---|---|---|
+| Sword, rare and epic | stab | |
+| Sword, legendary | double slash | full circle |
+| Sword, mythic | double slash | wave |
+| Worldsplitter | double slash | giant rock |
+| Axe, rare and above | vertical strike | legendary and above: spin; Minotaur's Labrys: throw |
+| Hammer, rare and above | throw | legendary: earthquake; mythic and fabled: leap and crash |
+| Spear, rare and above | throw | legendary and mythic: charge; Skyrender: spear rain |
+
+- On weapons with a hold attack, a quick right-click happens when you let go; hold for about a second for the other.
+- Sneak + right-click with a full armour set on uses the set's ability, not the weapon.
+- Armour damage boosts and Strength count. Vanilla enchantments cannot be added at `/etable`.
 
 ## Magic items
 

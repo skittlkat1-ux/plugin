@@ -61,7 +61,9 @@ final class EtableMenu extends Menu {
         List<Enchantment> found = new ArrayList<>();
         if (item != null && !item.isEmpty()) {
             RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).forEach(enchant -> {
-                if (enchant.getKey().getNamespace().equals("minecraft") && enchant.canEnchantItem(item)) {
+                // The particle weapons ignore the game's own enchantments, so none are offered.
+                if (!particleWeapon(item) && enchant.getKey().getNamespace().equals("minecraft")
+                        && enchant.canEnchantItem(item)) {
                     found.add(enchant);
                 }
             });
@@ -90,6 +92,12 @@ final class EtableMenu extends Menu {
         inventory.setItem(HELP, icon(Material.WRITABLE_BOOK, "How it works",
                 "Click your item to put it in,", "choose a shard tier,", "then click an enchantment.",
                 "One shard is used each time."));
+    }
+
+    private static boolean particleWeapon(ItemStack item) {
+        return item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer()
+                .getOrDefault(Catalogue.ID_KEY, org.bukkit.persistence.PersistentDataType.STRING, "")
+                .matches("(sword|bow|hammer|axe|spear)_.*");
     }
 
     /** The level a shard of the chosen tier gives. */

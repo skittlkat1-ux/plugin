@@ -174,6 +174,9 @@ final class SpeedSets implements Listener, Runnable {
     private static final NamespacedKey WALK = new NamespacedKey("summoners", "speed_set_walk");
     private static final NamespacedKey SCALE = new NamespacedKey("summoners", "speed_set_scale");
     private static final NamespacedKey ATTACK = new NamespacedKey("summoners", "speed_set_attack");
+    /** Set once the plugin starts. */
+    Bows bows;
+
     private static final NamespacedKey EXTRA = new NamespacedKey("summoners", "speed_set_arrow");
 
     private final SummonersPlugin plugin;
@@ -1235,6 +1238,9 @@ final class SpeedSets implements Listener, Runnable {
             }
             copying = true;
             try {
+                if (bows.again(player, arrow, velocity)) {
+                    return;
+                }
                 Arrow second = player.launchProjectile(Arrow.class, velocity);
                 second.setDamage(arrow.getDamage());
                 second.setCritical(arrow.isCritical());

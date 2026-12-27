@@ -12,13 +12,14 @@ import java.util.List;
 final class AllGearMenu extends Menu {
 
     private static final int PER_PAGE = 45;
-    private static final int[] CATEGORY_SLOTS = {10, 11, 12, 13, 14, 15, 16, 20, 21, 22, 23};
-    private static final String[] TITLES = {"Mining armour", "Combat armour", "Weapons", "Pickaxes", "Drills",
+    private static final int[] CATEGORY_SLOTS = {10, 11, 20, 15, 16, 30, 31, 12, 13, 14, 32, 21, 22, 23, 24};
+    private static final String[] TITLES = {"Mining armour", "Combat armour", "Swords", "Pickaxes", "Drills",
             "Mining tools", "Enchant shards",
-            "Speed sets", "Damage sets", "Tank sets", "Magic items"};
+            "Speed sets", "Damage sets", "Tank sets", "Magic items", "Bows", "Hammers", "Axes", "Spears"};
     private static final Material[] ICONS = {Material.LEATHER_HELMET, Material.LEATHER_CHESTPLATE,
             Material.NETHERITE_SWORD, Material.NETHERITE_PICKAXE, Material.PISTON, Material.LANTERN, Material.AMETHYST_SHARD,
-            Material.FEATHER, Material.BLAZE_POWDER, Material.SHIELD, Material.HEART_POTTERY_SHERD};
+            Material.FEATHER, Material.BLAZE_POWDER, Material.SHIELD, Material.HEART_POTTERY_SHERD,
+            Material.BOW, Material.MACE, Material.NETHERITE_AXE, Material.TRIDENT};
 
     /** -1 for the category list. */
     private final int category;
@@ -40,7 +41,7 @@ final class AllGearMenu extends Menu {
         this.page = Math.clamp(requestedPage, 0, pages - 1);
 
         if (category < 0) {
-            createInventory(27, "All gear");
+            createInventory(45, "All gear");
             for (int i = 0; i < TITLES.length; i++) {
                 inventory.setItem(CATEGORY_SLOTS[i], icon(ICONS[i], TITLES[i], "Click to open"));
             }
@@ -97,7 +98,11 @@ final class AllGearMenu extends Menu {
             return icons;
         }
         return switch (category) {
-            case 2 -> Catalogue.WEAPONS;
+            case 2 -> Melee.items(Melee.Kind.SWORD);
+            case 11 -> Bows.items();
+            case 12 -> Melee.items(Melee.Kind.HAMMER);
+            case 13 -> Melee.items(Melee.Kind.AXE);
+            case 14 -> Melee.items(Melee.Kind.SPEAR);
             case 3 -> Catalogue.MINER_PICKS;
             case 4 -> Catalogue.MINER_DRILLS;
             case 6 -> java.util.stream.IntStream.rangeClosed(1, Shards.TIERS).mapToObj(Shards::create).toList();

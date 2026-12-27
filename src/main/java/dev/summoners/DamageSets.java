@@ -289,7 +289,10 @@ final class DamageSets implements Listener, Runnable {
                 continue;
             }
             mob.getWorld().spawnParticle(dot.particle, mob.getLocation().add(0, 1, 0), 8, 0.3, 0.5, 0.3, 0.01);
+            Vector motion = mob.getVelocity();
             hurt(dot.source, mob, dot.damage);
+            // Poison and burning do not knock mobs back.
+            mob.setVelocity(motion);
             if (--dot.left <= 0) {
                 dots.remove(key);
             }
