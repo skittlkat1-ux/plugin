@@ -139,7 +139,7 @@ final class MiningGear implements Listener, Runnable {
                 "Netherite Maw", "Crystal Cataclysm", "Worldcore Drill", "The Deep Engine"};
         for (int i = 0; i < drills.length; i++) {
             int tier = i < 3 ? 5 : i < 6 ? 6 : 7;
-            tool(drills[i], tier, 200 + 10 * i, tier == 7 ? 3 : 2, tier - 4);
+            tool(drills[i], tier, 200 + 10 * i, tier == 7 ? 3 : 2, 1);
         }
     }
 

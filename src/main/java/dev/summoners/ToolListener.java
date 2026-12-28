@@ -300,8 +300,7 @@ final class ToolListener implements Listener, Runnable {
             return;
         }
         Block centre = event.getBlock();
-        int radius = Catalogue.DRILLS.stream().anyMatch(d -> idOf(d).equals(id)
-                && d.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.EFFICIENCY) >= 5) ? 2 : 1;
+        int radius = 1;
         // One tick later, so the middle block has finished breaking.
         Bukkit.getScheduler().runTask(plugin, () -> {
             drilling.add(player.getUniqueId());

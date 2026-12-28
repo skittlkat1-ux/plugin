@@ -128,7 +128,7 @@ Mining a block placed by a summoner puts the drop straight into your inventory; 
 `/allgear` (admins) holds all the gear, with a tab for each weapon type. In the armour categories, left-click gives a full set and right-click shows the pieces.
 
 - Mining armour: +5% mining speed per tier, per piece. Combat armour: toughness and health by tier.
-- Drills mine 3x3 (5x5 from Legendary); sneak to mine one block.
+- Drills mine at most 3x3x3; sneak to mine one block.
 - Each item has a custom model data string (its id, such as `sword_mossy_shiv`) for a resource pack to select textures with.
 
 ## Mob attributes
@@ -137,8 +137,8 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 
 ## Enchant table and shards
 
-- `/etable` (all players): click an item in your inventory to put it in, choose a shard tier with the bookshelf, then click an enchantment. It uses one shard.
-- A tier 1 to 5 shard gives level 1 to 5, even above the usual maximum. Single-level enchantments such as Mending stay at 1, and Lure stops at 3.
+- `/etable` (all players): click an item in your inventory to put it in, then click an enchantment. It raises that enchantment by one level and uses one shard.
+- Level 1 takes a tier 1 shard, level 2 a tier 2 shard, and so on to 5, even above the usual maximum. Single-level enchantments such as Mending take your lowest shard, and Lure stops at 3.
 - Clashing enchantments, such as Sharpness and Smite, cannot be combined.
 - Get shards from `/allgear` → Enchant shards. They can also be added to a spawner's drops.
 
@@ -262,8 +262,7 @@ named `mossgolem` spawns the golem, including one picked for a boss arena.
 
 ## Weapon enchants
 
-Put a sword, axe, hammer, spear or bow in `/etable`, pick a shard tier and click an enchant. A shard
-of tier 1 to 5 gives that level. Levels go in order: an item needs the level below first, so reaching
+Put a sword, axe, hammer, spear or bow in `/etable`, and click an enchant. Each level takes the shard of that tier, so
 level 5 takes one shard of every tier. This applies to the game's own enchantments too. An item can have several, and they work while it is in your main hand.
 
 | Enchant | Weapons | Level 1 | Level 5 |

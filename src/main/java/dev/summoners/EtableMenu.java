@@ -26,7 +26,7 @@ final class EtableMenu extends Menu {
     private static final int TABLE = 28;
     private static final int PREVIOUS = 26;
     private static final int NEXT = 35;
-    private static final int TIER = 48;
+    private static final int SHARDS = 48;
     private static final int CLOSE = 49;
     private static final int HELP = 50;
     private static final int[] BOOKS = {12, 13, 14, 15, 16, 21, 22, 23, 24, 25, 30, 31, 32, 33, 34};
@@ -36,19 +36,11 @@ final class EtableMenu extends Menu {
     /** Our own enchants, offered for particle weapons instead of the game's. */
     private List<Enchants.Type> custom = List.of();
     private int page;
-    private int tier = 1;
 
     EtableMenu(SummonersPlugin plugin, Player owner) {
         super(plugin);
         this.owner = owner;
         createInventory(54, "Enchant Item");
-        // Start on the best shard the player is carrying.
-        for (int t = Shards.TIERS; t >= 1; t--) {
-            if (Shards.count(owner, t) > 0) {
-                tier = t;
-                break;
-            }
-        }
         ItemStack filler = icon(Material.GRAY_STAINED_GLASS_PANE, " ");
         for (int slot = 0; slot < 54; slot++) {
             if (slot != ITEM) {
@@ -88,15 +80,15 @@ final class EtableMenu extends Menu {
                         : count == 0 ? "Nothing can enchant this item" : "Click a book to enchant"));
         inventory.setItem(PREVIOUS, page > 0 ? icon(Material.ARROW, "Previous page") : filler);
         inventory.setItem(NEXT, page < pages - 1 ? icon(Material.ARROW, "Next page") : filler);
-        ItemStack selector = icon(Material.BOOKSHELF, "Shard tier " + tier,
-                "You have " + Shards.count(owner, tier),
-                "Left click: higher tier", "Right click: lower tier");
-        selector.setAmount(tier);
-        inventory.setItem(TIER, selector);
+        String[] held = new String[Shards.TIERS];
+        for (int t = 1; t <= Shards.TIERS; t++) {
+            held[t - 1] = "Tier " + t + ": " + Shards.count(owner, t);
+        }
+        inventory.setItem(SHARDS, icon(Material.BOOKSHELF, "Your shards", held));
         inventory.setItem(CLOSE, icon(Material.BARRIER, "Close"));
         inventory.setItem(HELP, icon(Material.WRITABLE_BOOK, "How it works",
-                "Click your item to put it in,", "choose a shard tier,", "then click an enchantment.",
-                "One shard is used each time."));
+                "Click your item to put it in,", "then click an enchantment.",
+                "Level 1 takes a tier 1 shard,", "level 2 a tier 2 shard, and so on."));
     }
 
     private static boolean particleWeapon(ItemStack item) {
@@ -105,23 +97,40 @@ final class EtableMenu extends Menu {
                 .matches("(sword|bow|hammer|axe|spear)_.*");
     }
 
-    /** The level a shard of the chosen tier gives. */
-    private int level(Enchantment enchant) {
+    /** The level this enchantment would be raised to: always one more than the item has. */
+    private int next(ItemStack item, Enchantment enchant) {
+        return item.getEnchantmentLevel(enchant) + 1;
+    }
+
+    /** The highest level the table goes to. */
+    private static int highest(Enchantment enchant) {
         // Some only have one level, and Lure above 3 stops fish biting.
         if (enchant.getMaxLevel() == 1) {
             return 1;
         }
-        return enchant.getKey().getKey().equals("lure") ? Math.min(tier, 3) : tier;
+        return enchant.getKey().getKey().equals("lure") ? 3 : Shards.TIERS;
+    }
+
+    /**
+     * The shard that pays for the next level: the one of that level. An enchantment with only one level
+     * takes the lowest shard the player has.
+     */
+    private int shard(ItemStack item, Enchantment enchant) {
+        if (enchant.getMaxLevel() == 1) {
+            for (int t = 1; t <= Shards.TIERS; t++) {
+                if (Shards.count(owner, t) > 0) {
+                    return t;
+                }
+            }
+            return 1;
+        }
+        return Math.min(next(item, enchant), Shards.TIERS);
     }
 
     /** Why this can't be added, or null if it can. */
     private String problem(ItemStack item, Enchantment enchant) {
-        if (item.getEnchantmentLevel(enchant) >= level(enchant)) {
-            return "Already on this item";
-        }
-        // Levels are bought one at a time, in order.
-        if (item.getEnchantmentLevel(enchant) < level(enchant) - 1) {
-            return "Needs level " + (level(enchant) - 1) + " first";
+        if (item.getEnchantmentLevel(enchant) >= highest(enchant)) {
+            return "Already at its highest level";
         }
         for (Enchantment other : item.getEnchantments().keySet()) {
             if (!other.equals(enchant) && enchant.conflictsWith(other)) {
@@ -131,37 +140,40 @@ final class EtableMenu extends Menu {
         return null;
     }
 
+    /** The last line of a book: the price, or what stands in the way. */
+    private String cost(String problem, int shard) {
+        if (problem != null) {
+            return problem;
+        }
+        return "Costs 1 tier " + shard + " shard" + (Shards.count(owner, shard) > 0 ? "" : " (you have none)");
+    }
+
     private ItemStack book(ItemStack item, Enchantment enchant) {
         String problem = problem(item, enchant);
-        ItemStack stack = new ItemStack(problem == null ? Material.ENCHANTED_BOOK : Material.BOOK);
+        int shard = shard(item, enchant);
+        ItemStack stack = new ItemStack(problem == null && Shards.count(owner, shard) > 0
+                ? Material.ENCHANTED_BOOK : Material.BOOK);
         ItemMeta meta = stack.getItemMeta();
         meta.customName(enchant.description().color(NamedTextColor.YELLOW)
                 .decoration(TextDecoration.ITALIC, false));
         int has = item.getEnchantmentLevel(enchant);
-        meta.lore(lines("Gives level " + level(enchant), "On your item: " + (has == 0 ? "none" : has),
-                problem != null ? problem : "Costs 1 tier " + tier + " shard"));
+        meta.lore(lines(problem == null ? "Gives level " + next(item, enchant) : "Nothing left to add",
+                "On your item: " + (has == 0 ? "none" : has), cost(problem, shard)));
         stack.setItemMeta(meta);
         return stack;
     }
 
-    /** Why this level can't be added, or null if it can. Levels are bought one at a time, in order. */
-    private String problem(ItemStack item, Enchants.Type type) {
-        int has = Enchants.level(item, type);
-        if (has >= tier) {
-            return "Already on this item";
-        }
-        return has < tier - 1 ? "Needs " + Enchants.name(type, tier - 1) + " first" : null;
-    }
-
     private ItemStack book(ItemStack item, Enchants.Type type) {
         int has = Enchants.level(item, type);
-        String problem = problem(item, type);
-        ItemStack stack = new ItemStack(problem == null ? Material.ENCHANTED_BOOK : Material.BOOK);
+        String problem = has >= Shards.TIERS ? "Already at its highest level" : null;
+        int level = Math.min(has + 1, Shards.TIERS);
+        ItemStack stack = new ItemStack(problem == null && Shards.count(owner, level) > 0
+                ? Material.ENCHANTED_BOOK : Material.BOOK);
         ItemMeta meta = stack.getItemMeta();
-        meta.customName(Component.text(Enchants.name(type, tier), NamedTextColor.AQUA)
+        meta.customName(Component.text(Enchants.name(type, level), NamedTextColor.AQUA)
                 .decoration(TextDecoration.ITALIC, false));
-        meta.lore(lines(type.describe(tier), "On your item: " + (has == 0 ? "none" : "level " + has),
-                problem != null ? problem : "Costs 1 tier " + tier + " shard"));
+        meta.lore(lines(type.describe(level), "On your item: " + (has == 0 ? "none" : "level " + has),
+                cost(problem, level)));
         stack.setItemMeta(meta);
         return stack;
     }
@@ -171,17 +183,17 @@ final class EtableMenu extends Menu {
         if (item == null || item.isEmpty()) {
             return;
         }
-        String problem = problem(item, type);
-        if (problem != null) {
-            player.sendMessage(line(problem + ".", NamedTextColor.RED));
+        int level = Enchants.level(item, type) + 1;
+        if (level > Shards.TIERS) {
+            player.sendMessage(line("Already at its highest level.", NamedTextColor.RED));
             return;
         }
-        if (!Shards.take(player, tier)) {
-            player.sendMessage(line("You need a tier " + tier + " enchant shard.", NamedTextColor.RED));
+        if (!Shards.take(player, level)) {
+            player.sendMessage(line("You need a tier " + level + " enchant shard.", NamedTextColor.RED));
             return;
         }
-        inventory.setItem(ITEM, Enchants.with(item, type, tier));
-        player.sendMessage(Component.text("Added " + Enchants.name(type, tier), NamedTextColor.GREEN));
+        inventory.setItem(ITEM, Enchants.with(item, type, level));
+        player.sendMessage(Component.text("Added " + Enchants.name(type, level), NamedTextColor.GREEN));
     }
 
     @Override
@@ -225,19 +237,8 @@ final class EtableMenu extends Menu {
 
     @Override
     void click(Player player, int slot, ItemStack cursor) {
-        click(player, slot, 1);
-    }
-
-    @Override
-    void rightClick(Player player, int slot, ItemStack cursor) {
-        click(player, slot, -1);
-    }
-
-    private void click(Player player, int slot, int step) {
         if (slot == ITEM) {
             returnItem(player, false);
-        } else if (slot == TIER) {
-            tier = Math.floorMod(tier - 1 + step, Shards.TIERS) + 1;
         } else if (slot == PREVIOUS) {
             page--;
         } else if (slot == NEXT) {
@@ -271,18 +272,20 @@ final class EtableMenu extends Menu {
             player.sendMessage(line(problem + ".", NamedTextColor.RED));
             return;
         }
-        if (!Shards.take(player, tier)) {
-            player.sendMessage(line("You need a tier " + tier + " enchant shard.", NamedTextColor.RED));
+        int level = next(item, enchant);
+        int shard = shard(item, enchant);
+        if (!Shards.take(player, shard)) {
+            player.sendMessage(line("You need a tier " + shard + " enchant shard.", NamedTextColor.RED));
             return;
         }
         ItemStack result = item.clone();
-        result.addUnsafeEnchantment(enchant, level(enchant));
+        result.addUnsafeEnchantment(enchant, level);
         ItemMeta meta = result.getItemMeta();
         meta.removeItemFlags(ItemFlag.HIDE_ENCHANTS);
         result.setItemMeta(meta);
         inventory.setItem(ITEM, result);
         player.sendMessage(Component.text("Added ", NamedTextColor.GREEN)
-                .append(enchant.displayName(level(enchant))));
+                .append(enchant.displayName(level)));
     }
 
     static final class Events implements Listener {

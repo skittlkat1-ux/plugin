@@ -609,7 +609,7 @@ final class Catalogue {
                 meta.addEnchant(Enchantment.FORTUNE, fortune, true);
             }
             String stats = "Efficiency " + efficiency + (fortune > 0 ? ", Fortune " + fortune : "");
-            String area = tier >= 5 ? "5x5" : "3x3";
+            String area = "3x3";
             finish(stack, meta, id, parts[0], parts[1], tier, stats,
                     drill ? "Mines " + area + " (sneak for one block)" : "Pickaxe");
             into.add(stack);
