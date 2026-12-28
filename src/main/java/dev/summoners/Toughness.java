@@ -1,10 +1,12 @@
 package dev.summoners;
 
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -13,10 +15,11 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDamageAbortEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
 
 /**
- * Makes tough summoner-placed blocks slower to mine by lowering the player's break speed
- * while they are mining one. The player's tool and bonuses still count.
+ * Summoner-placed blocks mine as quickly as stone with whatever the player is holding, then slower by
+ * the spawner's toughness. Done by changing the player's break speed while they are mining one.
  */
 public final class Toughness implements Listener {
 
@@ -38,12 +41,29 @@ public final class Toughness implements Listener {
         }
         SummonerType type = store.byId(record.typeId);
         AttributeInstance speed = event.getPlayer().getAttribute(Attribute.BLOCK_BREAK_SPEED);
-        if (type == null || type.toughness <= 1 || speed == null) {
+        float hardness = block.getType().getHardness();
+        // Blocks that break at once, or never, are left alone.
+        if (type == null || speed == null || hardness <= 0) {
             return;
         }
+        double change = likeStone(block, event.getPlayer().getInventory().getItemInMainHand(), hardness)
+                / Math.max(1, type.toughness) - 1;
         // Transient, so it is never saved with the player.
-        speed.addTransientModifier(new AttributeModifier(KEY, 1 / type.toughness - 1,
+        speed.addTransientModifier(new AttributeModifier(KEY, change,
                 AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+    }
+
+    private static final float STONE_HARDNESS = 1.5f;
+
+    /** How much faster this block has to be mined to take as long as stone would with the same item. */
+    private static double likeStone(Block block, ItemStack held, float hardness) {
+        BlockData here = block.getBlockData();
+        BlockData stone = Material.STONE.createBlockData();
+        // The game mines at a third of the speed or less when the tool cannot collect the block.
+        double asStone = stone.getDestroySpeed(held, true) / STONE_HARDNESS / (stone.isPreferredTool(held) ? 30 : 100);
+        boolean collects = !here.requiresCorrectToolForDrops() || here.isPreferredTool(held);
+        double asItIs = here.getDestroySpeed(held, true) / hardness / (collects ? 30 : 100);
+        return asItIs > 0 ? asStone / asItIs : 1;
     }
 
     @EventHandler

@@ -1,5 +1,6 @@
 package dev.summoners;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -80,7 +81,8 @@ public final class SummonerEngine implements Listener, Runnable {
     }
 
     private void spawn(Block block, SummonerType type) {
-        if (type.spawner ? type.mob == null : type.item == null) {
+        // A drop list stands in for the single item, except that block mode still needs a block to place.
+        if (type.spawner ? type.mob == null : type.item == null && (type.placeBlock || type.loot.isEmpty())) {
             return;
         }
         World world = block.getWorld();
@@ -103,16 +105,27 @@ public final class SummonerEngine implements Listener, Runnable {
                 orb.getPersistentDataContainer().set(spawnedAt, PersistentDataType.LONG, world.getGameTime());
             }));
         }
-        ItemStack template = type.createStack();
-        for (int left = type.amount; left > 0; ) {
-            ItemStack stack = template.clone();
-            stack.setAmount(Math.min(left, stack.getMaxStackSize()));
-            left -= stack.getAmount();
+        List<ItemStack> stacks;
+        if (type.loot.isEmpty()) {
+            stacks = new ArrayList<>();
+            ItemStack template = type.createStack();
+            for (int left = type.amount; left > 0; ) {
+                ItemStack stack = template.clone();
+                stack.setAmount(Math.min(left, stack.getMaxStackSize()));
+                left -= stack.getAmount();
+                stacks.add(stack);
+            }
+        } else {
+            stacks = type.rollDrops(type.amount);
+        }
+        for (ItemStack stack : stacks) {
+            Component name = !type.isStyled() ? null : type.loot.isEmpty() ? type.displayName()
+                    : type.loot.size() == 1 ? stack.getItemMeta().customName() : null;
             Item dropped = world.dropItem(target, stack, item -> {
                 item.setVelocity(new Vector(0, 0, 0));
                 item.getPersistentDataContainer().set(spawnedAt, PersistentDataType.LONG, world.getGameTime());
-                if (type.isStyled()) {
-                    item.customName(type.displayName());
+                if (name != null) {
+                    item.customName(name);
                     item.setCustomNameVisible(true);
                 }
             });

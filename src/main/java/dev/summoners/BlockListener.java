@@ -3,6 +3,7 @@ package dev.summoners;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
 import org.bukkit.entity.Player;
@@ -125,7 +126,7 @@ public final class BlockListener implements Listener {
             event.setExpToDrop(type.orbXp);
         }
         if (creative) {
-            if (type.minedDrop != null) {
+            if (!type.loot.isEmpty()) {
                 event.setDropItems(false);
             }
             return;
@@ -138,8 +139,8 @@ public final class BlockListener implements Listener {
             block.setType(record.original, false);
         }
         List<ItemStack> drops;
-        if (type.minedDrop != null) {
-            drops = List.of(type.createMinedDrop());
+        if (!type.loot.isEmpty()) {
+            drops = type.rollDrops(1);
         } else if (block.getState() instanceof TileState) {
             // Blocks holding data, such as shulker boxes, keep their normal drops so nothing is lost.
             // They are never multiplied, which would copy their contents.
@@ -147,6 +148,10 @@ public final class BlockListener implements Listener {
         } else {
             // Normal drops for the tool in hand, so the right tool, fortune and silk touch still count.
             drops = List.copyOf(block.getDrops(tool, player));
+            // These blocks mine like stone, so any pickaxe collects them, as it would stone.
+            if (drops.isEmpty() && tool.getType().name().endsWith("_PICKAXE")) {
+                drops = List.copyOf(block.getDrops(tool.withType(Material.NETHERITE_PICKAXE), player));
+            }
         }
         event.setDropItems(false);
         for (int i = 0; i < times; i++) {

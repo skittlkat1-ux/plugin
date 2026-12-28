@@ -93,22 +93,13 @@ final class EditorMenu extends Menu {
                 "Green experience orbs", "Click to change"));
         inventory.setItem(MODE, icon(type.placeBlock ? Material.BRICKS : Material.CHEST,
                 "Mode: " + (type.placeBlock ? "place blocks" : "drop items"), "Click to switch"));
-        if (!type.placeBlock) {
-            inventory.setItem(DROP, null);
-        } else if (type.minedDrop == null) {
-            inventory.setItem(DROP, icon(Material.IRON_PICKAXE, "Mined drop: normal",
-                    "Click to choose from a list,", "or click here holding an item."));
-        } else {
-            ItemStack preview = type.createMinedDrop();
-            ItemMeta meta = preview.getItemMeta();
-            meta.lore(lines("Dropped when the placed block is mined", "Click to change",
-                    "Right-click to restore normal drops"));
-            preview.setItemMeta(meta);
-            inventory.setItem(DROP, preview);
-        }
+        int drops = type.loot.size();
+        inventory.setItem(DROP, icon(Material.BUNDLE, "Drops: " + (drops == 0 ? "normal" : drops + " in the list"),
+                type.placeBlock ? "What a mined block gives" : "What appears each time",
+                "Pick items and their chances", "Click to edit"));
         inventory.setItem(ATTRIBUTES, !type.placeBlock ? null : icon(Material.OBSIDIAN,
-                "Block toughness: " + (type.toughness == 1 ? "normal" : "x" + type.toughness),
-                "How many times longer it takes to mine", "Click to change"));
+                "Block toughness: " + (type.toughness == 1 ? "same as stone" : "x" + type.toughness),
+                "How many times longer than stone it takes", "Click to change"));
         inventory.setItem(PRICE, icon(Material.GOLD_INGOT,
                 "Sell price: " + (type.price == 0 ? "not sellable" : type.price + " coins each"), "Click to change"));
         if (type.item == null) {
@@ -117,7 +108,8 @@ final class EditorMenu extends Menu {
         } else {
             ItemStack preview = type.createStack();
             ItemMeta meta = preview.getItemMeta();
-            meta.lore(lines("Item to spawn", "Click to choose from a list,", "or click here holding an item."));
+            meta.lore(lines(!type.placeBlock && !type.loot.isEmpty() ? "Not used: the drops list replaces it"
+                    : "Item to spawn", "Click to choose from a list,", "or click here holding an item."));
             preview.setItemMeta(meta);
             inventory.setItem(ITEM, preview);
         }
@@ -211,19 +203,8 @@ final class EditorMenu extends Menu {
                     type.announce = !type.announce;
                     plugin.store().save();
                     render();
-                    return;
-                }
-                if (!type.placeBlock) {
-                    return;
-                }
-                if (!holding) {
-                    openNextTick(player, new PickerMenu(plugin, type, false, true, 0));
-                } else if (plugin.blocks().typeId(cursor) != null) {
-                    player.sendMessage(line("Summoner and spawner blocks cannot be a drop.", NamedTextColor.RED));
                 } else {
-                    type.minedDrop = cursor.clone();
-                    plugin.store().save();
-                    render();
+                    openNextTick(player, new LootMenu(plugin, type));
                 }
             }
             case BOLD -> {
@@ -240,13 +221,7 @@ final class EditorMenu extends Menu {
 
     @Override
     void rightClick(Player player, int slot, ItemStack cursor) {
-        if (slot == DROP && cursor.isEmpty() && type.placeBlock && stillExists(player)) {
-            type.minedDrop = null;
-            plugin.store().save();
-            render();
-        } else {
-            click(player, slot, cursor);
-        }
+        click(player, slot, cursor);
     }
 
     @Override

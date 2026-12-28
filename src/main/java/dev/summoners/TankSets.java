@@ -301,7 +301,7 @@ final class TankSets implements Listener, Runnable {
             sentinel(player, worn);
             return;
         }
-        readyAt.put(worn + " " + player.getUniqueId(), now() + kit.cooldown() * 20);
+        readyAt.put(worn + " " + player.getUniqueId(), now() + Enchants.cooldown(player, kit.cooldown() * 20));
         switch (set) {
             case "shellhide" -> woodlouse(player);
             case "mudguard" -> mudShield(player);
@@ -1082,7 +1082,7 @@ final class TankSets implements Listener, Runnable {
     private void release(Player player, int held) {
         double seconds = Math.min(100, held) / 20.0;
         String worn = Abilities.worn(player);
-        readyAt.put(worn + " " + player.getUniqueId(), now() + SETS.get(worn).cooldown() * 20);
+        readyAt.put(worn + " " + player.getUniqueId(), now() + Enchants.cooldown(player, SETS.get(worn).cooldown() * 20));
         player.sendActionBar(Component.text("Crystal Crash!", NamedTextColor.GOLD));
         double damage = 80 * seconds;
         int range = (int) Math.max(2, Math.round(2 * seconds));
@@ -1253,7 +1253,7 @@ final class TankSets implements Listener, Runnable {
         });
         if (count >= SWIPES) {
             swipes.remove(id);
-            readyAt.put(worn + " " + id, now() + SETS.get(worn).cooldown() * 20);
+            readyAt.put(worn + " " + id, now() + Enchants.cooldown(player, SETS.get(worn).cooldown() * 20));
         } else {
             player.sendActionBar(Component.text("Swipe " + count + " of " + SWIPES, NamedTextColor.GOLD));
         }

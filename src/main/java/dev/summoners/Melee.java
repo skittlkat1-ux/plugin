@@ -215,7 +215,7 @@ final class Melee implements Listener, Runnable {
         Bows.Effect bleed = Bows.Effect.BLEEDING;
         Weapon w;
 
-        sword("Mossy Shiv", 1, 5, 0x6A8F3C).reach(2.5);
+        sword("Mossy Shiv", 1, 5, 0x6A8F3C);
         w = sword("Cave Cutlass", 1, 6, 0x8A8A8A).reach(3.5).note("5% chance of bleeding, 3 a second for 4s");
         w.bleed = 5;
         w = sword("Goblin Cleaver", 2, 8, 0x5E7D35).reach(3.5).note("Kills with it drop 10 extra coins");
@@ -593,7 +593,7 @@ final class Melee implements Listener, Runnable {
     /** The armour's damage boost and Strength, as for an ordinary weapon. */
     private static double powered(Player player, double damage) {
         PotionEffect strength = player.getPotionEffect(PotionEffectType.STRENGTH);
-        return damage * Bows.boost(player) + (strength == null ? 0 : 3 * (strength.getAmplifier() + 1));
+        return damage * Bows.boost(player) * Enchants.keen(player) + (strength == null ? 0 : 3 * (strength.getAmplifier() + 1));
     }
 
     private void basic(Player player, Weapon weapon) {
@@ -605,7 +605,7 @@ final class Melee implements Listener, Runnable {
         if (now < Math.floor(next)) {
             return;
         }
-        double gap = weapon.kind.seconds * 20 / SpeedSets.haste(player);
+        double gap = weapon.kind.seconds * 20 / (SpeedSets.haste(player) * Enchants.speed(player));
         basicReady.put(player.getUniqueId(), (now - next < 2 ? next : now) + gap);
         double damage = swung(player, weapon, weapon.damage);
         strikeBasic(player, weapon, damage);
@@ -629,18 +629,22 @@ final class Melee implements Listener, Runnable {
     private void strikeBasic(Player player, Weapon weapon, double damage) {
         switch (weapon.kind) {
             case SWORD -> {
-                arc(player, weapon, weapon.reach, 90);
-                hitAll(player, weapon, inArc(player, weapon.reach, 90), damage);
+                double range = reach(player, weapon.reach);
+                double width = width(player, 90);
+                arc(player, weapon, range, width, 0.5, 1.1f);
+                hitAll(player, weapon, inArc(player, range, width), damage);
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.3f);
             }
             case AXE -> {
-                arc(player, weapon, weapon.reach, 120);
-                hitAll(player, weapon, inArc(player, weapon.reach, 120), damage);
+                double width = width(player, 120);
+                arc(player, weapon, weapon.reach, width, 1.3, 1.5f);
+                hitAll(player, weapon, inArc(player, weapon.reach, width), damage);
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f);
             }
             case SPEAR -> {
-                line(player, weapon, weapon.reach, 1.2f);
-                hitAll(player, weapon, inLine(player, weapon.reach, 1.0), damage);
+                double range = reach(player, weapon.reach);
+                spearShape(player, weapon, range);
+                hitAll(player, weapon, inLine(player, range, 1.0), damage);
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1.3f);
             }
             case HAMMER -> slam(player, weapon, damage);
@@ -649,26 +653,27 @@ final class Melee implements Listener, Runnable {
 
     private void slam(Player player, Weapon weapon, double damage) {
         Location centre = player.getLocation().add(DamageSets.flat(player.getLocation().getDirection()).multiply(2));
-        ring(centre, weapon.colour, weapon.reach, 2.0f);
+        double radius = weapon.reach + 0.3 * Enchants.level(player, Enchants.Type.SHOCKWAVE);
+        ring(centre, weapon.colour, radius, 2.0f);
         centre.getWorld().spawnParticle(Particle.EXPLOSION, centre.clone().add(0, 0.3, 0), 1);
         centre.getWorld().playSound(centre, Sound.ITEM_MACE_SMASH_GROUND, 1f, 0.9f);
-        List<Mob> found = near(player, centre, weapon.reach);
+        List<Mob> found = near(player, centre, radius);
         if (weapon.vortex) {
             for (Mob mob : found) {
                 if (mob.hasAI()) {
                     mob.setVelocity(centre.toVector().subtract(mob.getLocation().toVector()).multiply(0.35).setY(0.2));
                 }
             }
-            ring(centre, weapon.colour, weapon.reach * 0.5, 1.5f);
+            ring(centre, weapon.colour, radius * 0.5, 1.5f);
         }
         combat.later(weapon.vortex ? 5 : 0, () -> {
-            hitAll(player, weapon, weapon.vortex ? near(player, centre, weapon.reach) : found, damage);
+            hitAll(player, weapon, weapon.vortex ? near(player, centre, radius) : found, damage);
             if (weapon.firePatch) {
-                firePatch(player, centre, weapon.reach);
+                firePatch(player, centre, radius);
             }
             if (weapon.rocks) {
                 for (int i = 0; i < 3; i++) {
-                    Location spot = centre.clone().add(DamageSets.turn(new Vector(0, 0, weapon.reach), i * 120));
+                    Location spot = centre.clone().add(DamageSets.turn(new Vector(0, 0, radius), i * 120));
                     boulder(player, spot, weapon.colour, 0.8f,
                             () -> hurtAll(player, near(player, spot, 2), powered(player, 60)));
                 }
@@ -687,7 +692,7 @@ final class Melee implements Listener, Runnable {
             if (now < Math.floor(basicReady.getOrDefault(player.getUniqueId(), 0.0))) {
                 return;
             }
-            basicReady.put(player.getUniqueId(), now + weapon.kind.seconds * 20 / SpeedSets.haste(player));
+            basicReady.put(player.getUniqueId(), now + weapon.kind.seconds * 20 / (SpeedSets.haste(player) * Enchants.speed(player)));
         } else {
             int seconds = switch (move) {
                 case STRIKE -> 3;
@@ -708,12 +713,13 @@ final class Melee implements Listener, Runnable {
                 player.sendActionBar(Component.text("No mob in range.", NamedTextColor.YELLOW));
                 return;
             }
-            ready.put(key, now() + seconds * 20);
+            ready.put(key, now() + Enchants.cooldown(player, seconds * 20));
         }
         switch (move) {
             case STAB -> {
-                line(player, weapon, 4.5, 1.2f);
-                hitAll(player, weapon, inLine(player, 4.5, 1.0), swung(player, weapon, weapon.damage * 1.2));
+                double range = reach(player, 4.5);
+                line(player, weapon, range, 1.2f);
+                hitAll(player, weapon, inLine(player, range, 1.0), swung(player, weapon, weapon.damage * 1.2));
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1.2f);
             }
             case DOUBLE_SLASH -> {
@@ -731,17 +737,22 @@ final class Melee implements Listener, Runnable {
                     Vector offset = forward.clone().multiply(Math.cos(radians) * 4).setY(Math.sin(radians) * 2.2);
                     dust(player.getLocation().add(0, 1.2, 0).add(offset), weapon.colour, 1.6f);
                 }
-                hitAll(player, weapon, inLine(player, 4.5, 1.2), swung(player, weapon, weapon.damage * 1.5));
+                hitAll(player, weapon, inLine(player, 4.5, 1.2), swung(player, weapon, weapon.damage * 1.5 * Enchants.overcharge(player)));
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.7f);
             }
-            case THROW -> throwWeapon(player, weapon, weapon.kind == Kind.HAMMER ? 12 : 20,
-                    weapon.kind == Kind.HAMMER ? weapon.damage * 0.75 : weapon.damage * weapon.thrownBonus,
-                    weapon.kind == Kind.HAMMER);
-            case AXE_THROW -> throwWeapon(player, weapon, 10, weapon.heavy, true);
+            case THROW -> {
+                boolean hammer = weapon.kind == Kind.HAMMER;
+                double bonus = 1 + 0.1 * Enchants.level(player,
+                        hammer ? Enchants.Type.HEAVY_THROW : Enchants.Type.JAVELIN);
+                throwWeapon(player, weapon, hammer ? 12 : 20,
+                        weapon.damage * (hammer ? 0.75 : weapon.thrownBonus) * bonus * Enchants.overcharge(player),
+                        hammer);
+            }
+            case AXE_THROW -> throwWeapon(player, weapon, 10, heavy(player, weapon), true);
             case SPIN -> {
                 ring(player.getLocation().add(0, 1, 0), weapon.colour, 3.5, 1.6f);
                 ring(player.getLocation().add(0, 1, 0), weapon.colour, 2.3, 1.2f);
-                hitAll(player, weapon, near(player, player.getLocation(), 3.5), weapon.heavy);
+                hitAll(player, weapon, near(player, player.getLocation(), 3.5), heavy(player, weapon));
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.5f);
             }
             case WAVE -> wave(player, weapon);
@@ -749,7 +760,7 @@ final class Melee implements Listener, Runnable {
                 Mob mob = target(player);
                 Location spot = mob.getLocation();
                 boulder(player, spot, weapon.colour, 3f, () -> {
-                    hitAll(player, weapon, near(player, spot, 4), weapon.heavy);
+                    hitAll(player, weapon, near(player, spot, 4), heavy(player, weapon));
                     ring(spot, weapon.colour, 4, 2.2f);
                 });
             }
@@ -762,7 +773,7 @@ final class Melee implements Listener, Runnable {
                         centre.getWorld().playSound(centre, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 0.6f);
                     });
                 }
-                hitAll(player, weapon, near(player, centre, 7), weapon.heavy);
+                hitAll(player, weapon, near(player, centre, 7), heavy(player, weapon));
             }
             case LEAP -> leap(player, weapon);
             case CHARGE -> charge(player, weapon);
@@ -772,13 +783,26 @@ final class Melee implements Listener, Runnable {
         }
     }
 
+    private static double reach(Player player, double range) {
+        return range + 0.3 * Enchants.level(player, Enchants.Type.REACH);
+    }
+
+    private static double width(Player player, double degrees) {
+        return degrees + 12 * Enchants.level(player, Enchants.Type.WIDE_ARC);
+    }
+
+    /** The damage of a weapon's held attack, with Overcharge. */
+    private static double heavy(Player player, Weapon weapon) {
+        return weapon.heavy * Enchants.overcharge(player);
+    }
+
     private void slash(Player player, Weapon weapon, int side) {
         Vector forward = DamageSets.flat(player.getLocation().getDirection());
         for (double angle = -45; angle <= 45; angle += 6) {
             Vector offset = DamageSets.turn(forward, angle).multiply(2.6);
             dust(player.getLocation().add(0, 1.1 + side * angle / 60.0, 0).add(offset), weapon.colour, 1.2f);
         }
-        hitAll(player, weapon, inArc(player, 3, 90), swung(player, weapon, weapon.damage * 0.66));
+        hitAll(player, weapon, inArc(player, reach(player, 3), width(player, 90)), swung(player, weapon, weapon.damage * 0.66));
         sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, side > 0 ? 1.5f : 1.7f);
     }
 
@@ -806,7 +830,7 @@ final class Melee implements Listener, Runnable {
                     found.add(mob);
                 }
             }
-            hitAll(player, weapon, found, weapon.heavy);
+            hitAll(player, weapon, found, heavy(player, weapon));
             return true;
         });
     }
@@ -829,7 +853,7 @@ final class Melee implements Listener, Runnable {
             ring(centre, weapon.colour, 3, 2.0f);
             centre.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, centre, 1);
             centre.getWorld().playSound(centre, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1f, 0.7f);
-            hitAll(player, weapon, near(player, centre, 5), weapon.heavy);
+            hitAll(player, weapon, near(player, centre, 5), heavy(player, weapon));
             return false;
         });
     }
@@ -857,7 +881,7 @@ final class Melee implements Listener, Runnable {
                     found.add(mob);
                 }
             }
-            hitAll(player, weapon, found, weapon.heavy);
+            hitAll(player, weapon, found, heavy(player, weapon));
             return true;
         });
     }
@@ -878,7 +902,7 @@ final class Melee implements Listener, Runnable {
         });
         combat.later(10, () -> {
             if (usable(player)) {
-                hitAll(player, weapon, near(player, spot, 4), weapon.heavy);
+                hitAll(player, weapon, near(player, spot, 4), heavy(player, weapon));
             }
         });
     }
@@ -938,6 +962,14 @@ final class Melee implements Listener, Runnable {
             display.setItemStack(copy);
             display.setPersistent(false);
             display.setTeleportDuration(1);
+            if (weapon.kind == Kind.SPEAR) {
+                // The flat picture of the spear has its tip in the top corner. Turn it to lie along the
+                // way the display faces, so the tip leads.
+                display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
+                display.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(),
+                        new org.joml.Quaternionf().rotateY((float) Math.PI / 2).rotateZ((float) Math.PI / 4),
+                        new org.joml.Vector3f(1.6f), new org.joml.Quaternionf()));
+            }
         });
         thrown.put(player.getUniqueId(), flying);
         sound(player, Sound.ITEM_TRIDENT_THROW, 1f);
@@ -1068,7 +1100,7 @@ final class Melee implements Listener, Runnable {
 
     /** Extra hits from explosions, sparks and the like, which do not set off anything else. */
     private void hurtAll(Player player, List<Mob> mobs, double amount) {
-        mobs.forEach(mob -> combat.hurt(player, mob, amount));
+        mobs.forEach(mob -> combat.strike(player, mob, amount));
     }
 
     private void hitAll(Player player, Weapon weapon, List<Mob> mobs, double base) {
@@ -1086,7 +1118,27 @@ final class Melee implements Listener, Runnable {
             amount *= weapon.extraFactor;
             mob.getWorld().spawnParticle(Particle.CRIT, mob.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0.1);
         }
+        if (mob.getHealth() < 0.3 * maxHealth(mob)) {
+            amount *= 1 + 0.1 * Enchants.level(player, Enchants.Type.EXECUTE);
+        }
+        if (Bows.boss(mob)) {
+            amount *= 1 + 0.08 * Enchants.level(player, Enchants.Type.GIANT_SLAYER);
+        }
+        if (player.isSprinting()) {
+            amount *= 1 + 0.08 * Enchants.level(player, Enchants.Type.MOMENTUM);
+        }
         damage(player, mob, amount);
+        Enchants.lifesteal(player);
+        if (mob.isValid() && !mob.isDead() && mob.getHealth() > 0) {
+            int rend = Enchants.level(player, Enchants.Type.REND);
+            if (rend > 0) {
+                // Its own kind, so a weaker Rend does not replace the weapon's own bleeding.
+                combat.dot(player, mob, "bow_rend", 4 * rend, 3, Bows.Effect.BLEEDING.particle);
+            }
+            if (Enchants.chance(4 * Enchants.level(player, Enchants.Type.CONCUSSION))) {
+                bows.apply(player, mob, new Bows.OnHit(Bows.Effect.FREEZING, 0, 1));
+            }
+        }
         if (weapon.heal > 0 && now() >= healReady.getOrDefault(player.getUniqueId(), 0)) {
             healReady.put(player.getUniqueId(), now() + (int) (weapon.healWait * 20));
             DamageSets.heal(player, weapon.heal);
@@ -1116,7 +1168,7 @@ final class Melee implements Listener, Runnable {
                 if (other != mob) {
                     other.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, other.getLocation().add(0, 1, 0), 20,
                             0.3, 0.5, 0.3, 0.05);
-                    combat.hurt(player, other, amount / 2);
+                    combat.strike(player, other, amount / 2);
                     break;
                 }
             }
@@ -1131,11 +1183,16 @@ final class Melee implements Listener, Runnable {
             // Thunderlance and Skyrender strike one mob; the axes' explosions catch those around it.
             double extra = powered(player, weapon.blastDamage);
             if (weapon.kind == Kind.SPEAR) {
-                combat.hurt(player, mob, extra);
+                combat.strike(player, mob, extra);
             } else {
                 hurtAll(player, combat.mobs(at, 3), extra);
             }
         }
+    }
+
+    private static double maxHealth(Mob mob) {
+        AttributeInstance max = mob.getAttribute(Attribute.MAX_HEALTH);
+        return max == null ? mob.getHealth() : max.getValue();
     }
 
     private void move(Player player, Weapon weapon, Mob mob) {
@@ -1175,15 +1232,44 @@ final class Melee implements Listener, Runnable {
         }
     }
 
-    private static void arc(Player player, Weapon weapon, double range, double degrees) {
+    private static void arc(Player player, Weapon weapon, double range, double degrees, double depth,
+                            float size) {
         Vector forward = DamageSets.flat(player.getLocation().getDirection());
         // Tilted to follow where the player looks up or down.
         double slope = Math.clamp(player.getLocation().getDirection().getY(), -0.7, 0.7);
         for (double angle = -degrees / 2; angle <= degrees / 2; angle += 5) {
             Vector offset = DamageSets.turn(forward, angle);
-            for (double reach = range - 0.5; reach <= range; reach += 0.5) {
+            // The depth is how thick the band of the swipe is, from its outer edge inwards.
+            for (double in = 0; in <= depth + 0.01; in += depth > 0.5 ? 0.26 : 0.5) {
+                double reach = range - in;
                 Vector out = offset.clone().multiply(reach).setY(slope * reach);
-                dust(player.getLocation().add(0, 1.1, 0).add(out), weapon.colour, 1.1f);
+                dust(player.getLocation().add(0, 1.1, 0).add(out), weapon.colour, size);
+            }
+        }
+    }
+
+    /** A thin shaft ending in a broad pointed head, so that a thrust looks like a spear. */
+    private static void spearShape(Player player, Weapon weapon, double range) {
+        Location eye = player.getEyeLocation().subtract(0, 0.35, 0);
+        Vector direction = eye.getDirection().normalize();
+        Vector side = direction.clone().crossProduct(new Vector(0, 1, 0));
+        if (side.lengthSquared() < 0.001) {
+            side = new Vector(1, 0, 0);
+        }
+        side.normalize();
+        Vector up = side.clone().crossProduct(direction).normalize();
+        double head = 1.4;
+        for (double along = 0.8; along < range - head; along += 0.2) {
+            dust(eye.clone().add(direction.clone().multiply(along)), weapon.colour, 0.7f);
+        }
+        for (double into = 0; into <= head; into += 0.1) {
+            // Widens quickly from the shaft, then tapers to the point.
+            double wide = 0.4 * (into < 0.45 ? into / 0.45 : (head - into) / (head - 0.45));
+            Location middle = eye.clone().add(direction.clone().multiply(range - head + into));
+            dust(middle, weapon.colour, 0.9f);
+            for (Vector edge : new Vector[] {side, up}) {
+                dust(middle.clone().add(edge.clone().multiply(wide)), weapon.colour, 0.8f);
+                dust(middle.clone().subtract(edge.clone().multiply(wide)), weapon.colour, 0.8f);
             }
         }
     }

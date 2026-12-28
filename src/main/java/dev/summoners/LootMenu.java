@@ -10,7 +10,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The items a spawner's mob can drop. Adding copies the item, so nothing leaves the player's inventory. */
+/** The items a spawner's mob, or a summoner, can drop. Adding copies the item, so nothing leaves the player's inventory. */
 final class LootMenu extends Menu {
 
     private static final int MAX = 18;
@@ -50,9 +50,9 @@ final class LootMenu extends Menu {
             return;
         }
         if (plugin.blocks().typeId(stack) != null) {
-            player.sendMessage(line("Mobs cannot drop summoner or spawner blocks.", NamedTextColor.RED));
+            player.sendMessage(line("Summoner and spawner blocks cannot be drops.", NamedTextColor.RED));
         } else if (type.loot.size() >= MAX) {
-            player.sendMessage(line("A mob can have at most " + MAX + " items.", NamedTextColor.RED));
+            player.sendMessage(line("You can add at most " + MAX + " items.", NamedTextColor.RED));
         } else {
             type.loot.add(new Loot(stack.clone(), 100));
             plugin.store().save();
@@ -63,11 +63,11 @@ final class LootMenu extends Menu {
     @Override
     void click(Player player, int slot, ItemStack cursor) {
         if (plugin.store().byId(type.id) == null) {
-            openNextTick(player, new MainMenu(plugin, true, 0));
+            openNextTick(player, new MainMenu(plugin, type.spawner, 0));
         } else if (!cursor.isEmpty()) {
             addItem(player, cursor);
         } else if (slot == BACK) {
-            openNextTick(player, new EquipmentMenu(plugin, type));
+            openNextTick(player, type.spawner ? new EquipmentMenu(plugin, type) : new EditorMenu(plugin, type));
         } else if (slot < type.loot.size()) {
             plugin.input().askChance(player, type, type.loot.get(slot));
         }

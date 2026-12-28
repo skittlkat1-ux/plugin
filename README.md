@@ -260,6 +260,43 @@ Place the block and a golem appears within 30 seconds. One at a time.
 A damage setting on the spawner changes the smash damage, and the rock does 80% of it. Any spawner
 named `mossgolem` spawns the golem, including one picked for a boss arena.
 
+## Weapon enchants
+
+Put a sword, axe, hammer, spear or bow in `/etable`, pick a shard tier and click an enchant. A shard
+of tier 1 to 5 gives that level. An item can have several, and they work while it is in your main hand.
+
+| Enchant | Weapons | Level 1 | Level 5 |
+|---|---|---|---|
+| Keen | all | +8% damage | +40% |
+| Swiftness | all | 5% faster attacks | 25% |
+| Overcharge | all | +8% ability damage | +40% |
+| Quickcast | all | 5% shorter cooldowns | 25% |
+| Lifesteal | all | half a heart on hit, every 3s | every 1s |
+| Prosperity | all | +2 coins per kill (then 5, 10, 18) | +30 |
+| Wide Arc | swords, axes | +12 degrees | +60 |
+| Reach | swords, spears | +0.3 blocks | +1.5 |
+| Execute | swords | +10% below 30% health | +50% |
+| Rend | axes | bleeding, 4 a second for 3s | 20 a second |
+| Giant Slayer | axes | +8% against bosses | +40% |
+| Shockwave | hammers | +0.3 slam radius | +1.5 |
+| Concussion | hammers | 4% stun | 20% |
+| Heavy Throw | hammers | +10% throw damage | +50% |
+| Momentum | spears | +8% while sprinting | +40% |
+| Javelin | spears | +10% throw damage | +50% |
+| Multishot | bows | 6% second arrow | 30% |
+| Ricochet | bows | 10% bounce for half damage | 50% |
+| Lingering | bows | effects last 10% longer | 50% |
+
+## Summoner blocks and drops
+
+Blocks placed by a summoner mine as quickly as stone with whatever you hold, and any pickaxe collects
+them. **Block toughness** makes them take that many times longer.
+
+**Drops** in `/summoner gui` is a list of items, each with its own chance. Click items in your
+inventory to add them, left-click one to set its chance and right-click to remove it. In block mode the
+list is what a mined block gives; in item mode it is what appears each interval. With an empty list the
+summoner behaves as normal.
+
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

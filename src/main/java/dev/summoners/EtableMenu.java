@@ -33,6 +33,8 @@ final class EtableMenu extends Menu {
 
     private final Player owner;
     private List<Enchantment> options = List.of();
+    /** Our own enchants, offered for particle weapons instead of the game's. */
+    private List<Enchants.Type> custom = List.of();
     private int page;
     private int tier = 1;
 
@@ -70,17 +72,20 @@ final class EtableMenu extends Menu {
             found.sort(Comparator.comparing((Enchantment e) -> e.getKey().getKey()));
         }
         options = found;
-        int pages = pageCount(options.size(), BOOKS.length);
+        custom = item == null || item.isEmpty() ? List.of() : Enchants.forItem(item);
+        int count = custom.isEmpty() ? options.size() : custom.size();
+        int pages = pageCount(count, BOOKS.length);
         page = Math.clamp(page, 0, pages - 1);
 
         ItemStack filler = icon(Material.GRAY_STAINED_GLASS_PANE, " ");
         for (int i = 0; i < BOOKS.length; i++) {
             int index = page * BOOKS.length + i;
-            inventory.setItem(BOOKS[i], index < options.size() ? book(item, options.get(index)) : filler);
+            inventory.setItem(BOOKS[i], index >= count ? filler
+                    : custom.isEmpty() ? book(item, options.get(index)) : book(item, custom.get(index)));
         }
         inventory.setItem(TABLE, icon(Material.ENCHANTING_TABLE, "Enchant Item",
                 item == null || item.isEmpty() ? "Click an item in your inventory"
-                        : options.isEmpty() ? "Nothing can enchant this item" : "Click a book to enchant"));
+                        : count == 0 ? "Nothing can enchant this item" : "Click a book to enchant"));
         inventory.setItem(PREVIOUS, page > 0 ? icon(Material.ARROW, "Previous page") : filler);
         inventory.setItem(NEXT, page < pages - 1 ? icon(Material.ARROW, "Next page") : filler);
         ItemStack selector = icon(Material.BOOKSHELF, "Shard tier " + tier,
@@ -133,6 +138,35 @@ final class EtableMenu extends Menu {
                 problem != null ? problem : "Costs 1 tier " + tier + " shard"));
         stack.setItemMeta(meta);
         return stack;
+    }
+
+    private ItemStack book(ItemStack item, Enchants.Type type) {
+        int has = Enchants.level(item, type);
+        ItemStack stack = new ItemStack(has >= tier ? Material.BOOK : Material.ENCHANTED_BOOK);
+        ItemMeta meta = stack.getItemMeta();
+        meta.customName(Component.text(Enchants.name(type, tier), NamedTextColor.AQUA)
+                .decoration(TextDecoration.ITALIC, false));
+        meta.lore(lines(type.describe(tier), "On your item: " + (has == 0 ? "none" : "level " + has),
+                has >= tier ? "Already on this item" : "Costs 1 tier " + tier + " shard"));
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    private void enchant(Player player, Enchants.Type type) {
+        ItemStack item = inventory.getItem(ITEM);
+        if (item == null || item.isEmpty()) {
+            return;
+        }
+        if (Enchants.level(item, type) >= tier) {
+            player.sendMessage(line("Already on this item.", NamedTextColor.RED));
+            return;
+        }
+        if (!Shards.take(player, tier)) {
+            player.sendMessage(line("You need a tier " + tier + " enchant shard.", NamedTextColor.RED));
+            return;
+        }
+        inventory.setItem(ITEM, Enchants.with(item, type, tier));
+        player.sendMessage(Component.text("Added " + Enchants.name(type, tier), NamedTextColor.GREEN));
     }
 
     @Override
@@ -199,7 +233,12 @@ final class EtableMenu extends Menu {
         } else {
             for (int i = 0; i < BOOKS.length; i++) {
                 int index = page * BOOKS.length + i;
-                if (slot == BOOKS[i] && index < options.size()) {
+                if (slot != BOOKS[i]) {
+                    continue;
+                }
+                if (index < custom.size()) {
+                    enchant(player, custom.get(index));
+                } else if (custom.isEmpty() && index < options.size()) {
                     enchant(player, options.get(index));
                 }
             }

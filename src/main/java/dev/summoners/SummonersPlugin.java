@@ -179,6 +179,7 @@ public final class SummonersPlugin extends JavaPlugin {
         melee = new Melee(damageSets, economy, bows);
         Bukkit.getPluginManager().registerEvents(melee, this);
         Bukkit.getScheduler().runTaskTimer(this, melee, 1L, 1L);
+        Bukkit.getPluginManager().registerEvents(new Impacts(damageSets), this);
         tankSets = new TankSets(damageSets);
         Bukkit.getPluginManager().registerEvents(tankSets, this);
         Bukkit.getScheduler().runTaskTimer(this, tankSets, 1L, 1L);
@@ -208,6 +209,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs::updateAggression, 5L, 5L);
 
         Bukkit.getPluginManager().registerEvents(new Shards(), this);
+        Bukkit.getPluginManager().registerEvents(new Enchants(economy), this);
         Bukkit.getPluginManager().registerEvents(new Healing(this), this);
         Bukkit.getPluginManager().registerEvents(new Hunger(), this);
         Bukkit.getOnlinePlayers().forEach(Hunger::fill);

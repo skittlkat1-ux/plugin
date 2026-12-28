@@ -194,6 +194,8 @@ final class DamageSets implements Listener, Runnable {
     private final Set<UUID> counting = new HashSet<>();
     /** True while an ability is dealing damage, so that it cannot set off passives. */
     private boolean dealing;
+    /** True while damage over time is being dealt, which is not shown as a fresh hit. */
+    boolean overTime;
 
     DamageSets(SummonersPlugin plugin, Economy economy) {
         this.plugin = plugin;
@@ -252,7 +254,13 @@ final class DamageSets implements Listener, Runnable {
         return best;
     }
 
+    /** Damage from an armour set ability, which Overcharge adds to. */
     void hurt(Player player, LivingEntity target, double amount) {
+        strike(player, target, amount * Enchants.overcharge(player));
+    }
+
+    /** Extra damage that is not an ability, such as a weapon's own effects. */
+    void strike(Player player, LivingEntity target, double amount) {
         if (!target.isValid() || target.isDead() || !player.isOnline() || player.getWorld() != target.getWorld()) {
             return;
         }
@@ -290,7 +298,13 @@ final class DamageSets implements Listener, Runnable {
             }
             mob.getWorld().spawnParticle(dot.particle, mob.getLocation().add(0, 1, 0), 8, 0.3, 0.5, 0.3, 0.01);
             Vector motion = mob.getVelocity();
-            hurt(dot.source, mob, dot.damage);
+            overTime = true;
+            if (key.contains(" bow_")) {
+                strike(dot.source, mob, dot.damage);
+            } else {
+                hurt(dot.source, mob, dot.damage);
+            }
+            overTime = false;
             // Poison and burning do not knock mobs back.
             mob.setVelocity(motion);
             if (--dot.left <= 0) {
@@ -333,7 +347,7 @@ final class DamageSets implements Listener, Runnable {
     }
 
     private void startWait(Player player, String what, int seconds) {
-        readyAt.put(what + " " + player.getUniqueId(), now() + seconds * 20);
+        readyAt.put(what + " " + player.getUniqueId(), now() + Enchants.cooldown(player, seconds * 20));
     }
 
     /** Runs every tick. */

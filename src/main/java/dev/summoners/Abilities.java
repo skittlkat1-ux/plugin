@@ -202,7 +202,7 @@ final class Abilities implements Listener, Runnable {
         if (now < timers.getOrDefault(key, 0)) {
             return false;
         }
-        timers.put(key, now + ticks);
+        timers.put(key, now + Enchants.cooldown(player, ticks));
         return true;
     }
 
@@ -798,7 +798,7 @@ final class Abilities implements Listener, Runnable {
                 target.setNoDamageTicks(0);
                 dealing = true;
                 try {
-                    target.damage(amount, player);
+                    target.damage(amount * Enchants.overcharge(player), player);
                 } finally {
                     dealing = false;
                 }

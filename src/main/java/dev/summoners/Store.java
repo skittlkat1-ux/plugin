@@ -185,6 +185,11 @@ public final class Store {
                 } else if (!s.contains("health")) {
                     wearLoot(type);
                 }
+                // The single mined drop of older versions is now the first entry of the drop list.
+                if (!type.spawner && type.minedDrop != null && type.loot.isEmpty()) {
+                    type.loot.add(new Loot(type.minedDrop, 100));
+                    type.minedDrop = null;
+                }
                 types.put(key(type.spawner, type.name), type);
             }
         }

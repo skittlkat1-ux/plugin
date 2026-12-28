@@ -159,6 +159,9 @@ final class Bows implements Listener, Runnable {
         Location last;
         double travelled;
         int age;
+        /** The enchant levels of the bow when it was fired. */
+        int ricochet;
+        int lingering;
     }
 
     private final DamageSets combat;
@@ -223,12 +226,19 @@ final class Bows implements Listener, Runnable {
             return;
         }
         // Held clicks arrive every 4 ticks, so part ticks carry over while the button stays held.
-        double gap = bow.pace().ticks / SpeedSets.haste(player);
+        double gap = bow.pace().ticks / (SpeedSets.haste(player) * Enchants.speed(player));
         nextShot.put(player.getUniqueId(), (now - next < 4 ? next : now) + gap);
 
         Vector velocity = aim(player).multiply(bow.pace().speed);
-        double damage = bow.damage() * boost(player);
+        double damage = bow.damage() * boost(player) * Enchants.keen(player);
         launch(player, bow, velocity, damage);
+        if (Enchants.chance(6 * Enchants.level(player, Enchants.Type.MULTISHOT))) {
+            combat.later(3, () -> {
+                if (DamageSets.playing(player)) {
+                    launch(player, bow, aim(player).multiply(bow.pace().speed), damage);
+                }
+            });
+        }
         // Fletcher's armour has no arrows to save, so it sometimes fires a second one instead.
         if (Abilities.worn(player).equals("combat_fletchers") && Math.random() < 0.1) {
             combat.later(6, () -> {
@@ -292,6 +302,8 @@ final class Bows implements Listener, Runnable {
         Flight flight = new Flight();
         flight.bow = bow;
         flight.damage = damage;
+        flight.ricochet = Enchants.level(player, Enchants.Type.RICOCHET);
+        flight.lingering = Enchants.level(player, Enchants.Type.LINGERING);
         flight.last = player.getEyeLocation().add(velocity.clone().normalize()).subtract(0, 0.15, 0);
         flights.put(arrow, flight);
     }
@@ -384,8 +396,8 @@ final class Bows implements Listener, Runnable {
             // Endermen dodge every arrow, so this one is dealt by hand.
             if (mob instanceof Enderman && flight != null && arrow.getShooter() instanceof Player player) {
                 event.setCancelled(true);
-                combat.hurt(player, mob, flight.damage);
-                afterHit(player, mob, bow, arrow.getVelocity());
+                combat.strike(player, mob, flight.damage);
+                afterHit(player, mob, bow, arrow.getVelocity(), flight);
                 flights.remove(arrow);
                 arrow.remove();
             }
@@ -412,13 +424,17 @@ final class Bows implements Listener, Runnable {
         Vector direction = arrow.getVelocity().clone();
         // A tick later, to replace the game's own arrow knockback.
         combat.later(1, () -> {
-            afterHit(player, mob, bow, direction);
+            afterHit(player, mob, bow, direction, flight);
             flights.remove(arrow);
             arrow.remove();
         });
     }
 
-    private void afterHit(Player player, Mob mob, Bow bow, Vector direction) {
+    private void afterHit(Player player, Mob mob, Bow bow, Vector direction, Flight flight) {
+        Enchants.lifesteal(player);
+        if (flight != null && Enchants.chance(10 * flight.ricochet)) {
+            ricochet(player, mob, bow, flight.damage / 2);
+        }
         if (!mob.isValid() || mob.isDead()) {
             return;
         }
@@ -428,13 +444,37 @@ final class Bows implements Listener, Runnable {
             Vector away = DamageSets.flat(direction).multiply(push).setY(Math.min(0.45, 0.1 + push * 0.25));
             mob.setVelocity(away);
         }
+        int lingering = flight == null ? 0 : flight.lingering;
         for (OnHit hit : bow.effects()) {
-            apply(player, mob, hit);
+            double seconds = hit.seconds() * (1 + 0.1 * lingering);
+            // Damage over time ticks once a second, so it rounds up to whole seconds.
+            if (lingering > 0 && hit.damage() > 0) {
+                seconds = Math.ceil(seconds - 0.001);
+            }
+            apply(player, mob, new OnHit(hit.effect(), hit.damage(), seconds));
+        }
+    }
+
+    private void ricochet(Player player, Mob from, Bow bow, double damage) {
+        Location start = from.getLocation().add(0, from.getHeight() / 2, 0);
+        for (Mob other : combat.mobs(start, 6)) {
+            if (other == from || !from.hasLineOfSight(other)) {
+                continue;
+            }
+            Vector step = other.getLocation().add(0, other.getHeight() / 2, 0).subtract(start).toVector();
+            double length = step.length();
+            step.normalize();
+            for (double along = 0; along < length; along += 0.3) {
+                start.getWorld().spawnParticle(Particle.DUST, start.clone().add(step.clone().multiply(along)), 1,
+                        0, 0, 0, 0, new Particle.DustOptions(bow.colour(), bow.pace().size));
+            }
+            combat.strike(player, other, damage);
+            return;
         }
     }
 
     /** Arena mobs and anything very tough. */
-    private static boolean boss(Mob mob) {
+    static boolean boss(Mob mob) {
         AttributeInstance max = mob.getAttribute(Attribute.MAX_HEALTH);
         return mob.getWorld().getName().equals("summoners_arenas") || max != null && max.getValue() >= 200;
     }

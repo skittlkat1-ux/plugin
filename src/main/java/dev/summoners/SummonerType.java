@@ -18,6 +18,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** The settings shared by every placed copy of one summoner. */
 public final class SummonerType {
@@ -152,10 +153,37 @@ public final class SummonerType {
         return stack;
     }
 
+    /**
+     * Rolls the drop list, each entry on its own chance. An entry that comes up gives its stack this
+     * many times over.
+     */
+    List<ItemStack> rollDrops(int times) {
+        List<ItemStack> drops = new ArrayList<>();
+        // The spawner's name only makes sense when there is one thing to give it to.
+        boolean rename = isStyled() && loot.size() == 1;
+        for (Loot entry : loot) {
+            if (ThreadLocalRandom.current().nextDouble(100) >= entry.chance) {
+                continue;
+            }
+            ItemStack stack = price == 0 && !rename ? entry.item.clone() : finish(entry.item, rename);
+            for (int left = entry.item.getAmount() * times; left > 0; ) {
+                ItemStack part = stack.clone();
+                part.setAmount(Math.min(left, part.getMaxStackSize()));
+                left -= part.getAmount();
+                drops.add(part);
+            }
+        }
+        return drops;
+    }
+
     private ItemStack finish(ItemStack template) {
+        return finish(template, true);
+    }
+
+    private ItemStack finish(ItemStack template, boolean rename) {
         ItemStack stack = template.clone();
         ItemMeta meta = stack.getItemMeta();
-        Component display = styledName(template);
+        Component display = rename ? styledName(template) : null;
         if (display != null) {
             meta.customName(display);
         }
