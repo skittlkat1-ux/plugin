@@ -66,6 +66,34 @@ commands:
     description: Pay coins to give your weapon a new title.
     usage: "/reforge"
     permission: summoners.reforge
+  npc:
+    description: Create and edit NPCs.
+    usage: "/npc <create|edit|remove>"
+    permission: summoners.admin
+  pouch:
+    description: Open your pouch.
+    usage: "/pouch"
+    permission: summoners.pouch
+  quests:
+    description: See your quests.
+    usage: "/quests [edit]"
+    permission: summoners.quests
+  party:
+    description: Team up with other players.
+    usage: "/party"
+    permission: summoners.party
+  trade:
+    description: Trade with a player.
+    usage: "/trade <player>"
+    permission: summoners.trade
+  settings:
+    description: Your settings.
+    usage: "/settings"
+    permission: summoners.settings
+  starterkit:
+    description: Choose your starter kit.
+    usage: "/starterkit"
+    permission: summoners.starterkit
   visible:
     description: Show spawner blocks as redstone.
     usage: "/visible"
@@ -108,6 +136,24 @@ commands:
     permission: summoners.shop
 
 permissions:
+  summoners.pouch:
+    description: Open your pouch.
+    default: true
+  summoners.quests:
+    description: See your quests.
+    default: true
+  summoners.party:
+    description: Team up with other players.
+    default: true
+  summoners.trade:
+    description: Trade with a player.
+    default: true
+  summoners.settings:
+    description: Your settings.
+    default: true
+  summoners.starterkit:
+    description: Choose your starter kit.
+    default: true
   summoners.reforge:
     description: Allows reforging weapons.
     default: true

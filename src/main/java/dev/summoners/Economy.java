@@ -223,7 +223,7 @@ public final class Economy implements Listener {
         }
     }
 
-    private long blocksMined(UUID player) {
+    long blocksMined(UUID player) {
         return yaml.getLong("blocks." + player, 0);
     }
 

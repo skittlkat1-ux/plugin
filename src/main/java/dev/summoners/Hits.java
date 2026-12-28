@@ -89,7 +89,9 @@ final class Hits implements Listener {
         if (event.isCancelled() || damage <= 0) {
             return;
         }
-        show(player, mob, damage, crit);
+        if (Settings.on(player, Settings.Option.DAMAGE_NUMBERS)) {
+            show(player, mob, damage, crit);
+        }
     }
 
     private void show(Player player, Mob mob, double damage, boolean crit) {

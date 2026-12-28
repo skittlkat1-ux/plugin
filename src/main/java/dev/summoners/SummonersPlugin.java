@@ -27,6 +27,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private DamageSets damageSets;
     private Melee melee;
     private Hits hits;
+    private Features features;
     private TankSets tankSets;
     private SpeedSets speedSets;
     /** What each admin is currently building in /gear. */
@@ -55,8 +56,10 @@ public final class SummonersPlugin extends JavaPlugin {
             spawnStore.load();
             shopStore.load();
             craftStore.load();
+            features = new Features(this);
+            features.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml, areas.yml, spawn.yml, shop.yml or crafting.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml, areas.yml, spawn.yml, shop.yml, crafting.yml, pouch.yml or quests.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -128,6 +131,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, economy::updateAll, 1L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, economy::save, 1200L, 1200L);
 
+        features.enable(this, economy, rankStore);
         economy.recordMissing();
         Holograms holograms = new Holograms(this, economy);
         LeaderboardCommand leaderboards = new LeaderboardCommand(this, economy, holograms);
@@ -293,6 +297,9 @@ public final class SummonersPlugin extends JavaPlugin {
         if (tankSets != null) {
             tankSets.shutdown();
         }
+        if (features != null) {
+            features.disable();
+        }
         if (hits != null) {
             hits.shutdown();
         }
@@ -338,6 +345,10 @@ public final class SummonersPlugin extends JavaPlugin {
     /** The creator showing what this player was last working on. */
     GearMenu gearMenu(Player player) {
         return new GearMenu(this, drafts.computeIfAbsent(player.getUniqueId(), id -> new GearDraft()));
+    }
+
+    Features features() {
+        return features;
     }
 
     RankStore rankStore() {

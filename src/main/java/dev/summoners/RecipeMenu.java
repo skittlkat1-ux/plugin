@@ -63,7 +63,8 @@ final class RecipeMenu extends Menu {
                 lore.add(line("Left-click: change amount", NamedTextColor.GRAY));
                 lore.add(line("Right-click: remove", NamedTextColor.GRAY));
             } else {
-                int has = count(viewer, ingredient.item);
+                long has = count(viewer, ingredient.item)
+                        + plugin.features().pouch.count(viewer.getUniqueId(), ingredient.item);
                 lore.add(line("Needed: " + Economy.number(ingredient.count) + " (you have " + Economy.number(has) + ")",
                         has >= ingredient.count ? NamedTextColor.GREEN : NamedTextColor.RED));
             }
@@ -205,7 +206,8 @@ final class RecipeMenu extends Menu {
             return;
         }
         for (CraftStore.Ingredient ingredient : recipe.ingredients) {
-            int short_ = ingredient.count - count(player, ingredient.item);
+            long short_ = ingredient.count - count(player, ingredient.item)
+                    - plugin.features().pouch.count(player.getUniqueId(), ingredient.item);
             if (short_ > 0) {
                 player.sendMessage(line("You need " + Economy.number(short_) + " more ", NamedTextColor.RED)
                         .append(Component.translatable(ingredient.item.getType().translationKey())
@@ -226,11 +228,16 @@ final class RecipeMenu extends Menu {
                     left -= take;
                 }
             }
+            // Whatever the inventory did not have comes out of the pouch.
+            if (left > 0) {
+                plugin.features().pouch.remove(player.getUniqueId(), ingredient.item, left);
+            }
         }
         inventory.setStorageContents(contents);
         inventory.addItem(recipe.result.clone()).values()
                 .forEach(over -> player.getWorld().dropItem(player.getLocation(), over));
         player.playSound(player.getLocation(), Sound.BLOCK_SMITHING_TABLE_USE, 0.8f, 1.2f);
         economy.addCraftingXp(player.getUniqueId(), recipe.xp);
+        plugin.features().quests.crafted(player.getUniqueId());
     }
 }

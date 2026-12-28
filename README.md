@@ -334,6 +334,20 @@ Weapons have a 1% critical hit chance (hammers 5%), dealing 1.5x damage. The **C
 a level. Damage numbers float up from mobs you hit, seen only by you: white for a hit, yellow for a
 critical hit, grey for damage over time.
 
+## NPCs, pouch, quests, parties, trading, settings and the starter kit
+
+- `/npc create <name>` (admins) makes a player-shaped NPC where you stand. Sneak and right-click it to set
+  its command, skin (any Minecraft username), name or position.
+- `/pouch` holds stackable items. Kinds already in it are picked up into it, and `/craft` uses what is in it.
+  `/sell` does not.
+- `/quests` shows quests; `/quests edit` (admins) writes them: kill, mine or craft, with coin and shard rewards.
+- `/party invite|accept|leave|kick|chat`: up to 5. Members within 30 blocks get half a kill's combat XP.
+- `/trade <player>` when within 15 blocks; the other types the same back. Both confirm.
+- `/settings`: damage numbers, night vision, pouch pickup, party invites, trade requests.
+- New players choose speed, damage or tank armour and two weapons, and get the Chipped Pick.
+  `/starterkit reset <player>` (admins) lets someone choose again.
+- Anyone without a rank is given **Member**.
+
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

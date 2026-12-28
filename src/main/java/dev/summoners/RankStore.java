@@ -98,10 +98,30 @@ final class RankStore {
         }
     }
 
-    /** Gives a player a rank, or removes theirs when rank is null. */
+    /** Gives a player with no rank the Member rank, making that rank the first time. */
+    void giveMember(UUID player) {
+        if (of(player) != null) {
+            return;
+        }
+        Rank member = byName("Member");
+        if (member == null) {
+            if (ranks.size() >= MAX_RANKS) {
+                return;
+            }
+            member = new Rank(UUID.randomUUID(), "Member");
+            member.colour = "#707382";
+            member.bold = true;
+            ranks.add(member);
+        }
+        members.put(player, member.id);
+        changed();
+    }
+
+    /** Gives a player a rank, or puts them back to Member when rank is null. */
     void assign(UUID player, Rank rank) {
         if (rank == null) {
             members.remove(player);
+            giveMember(player);
         } else {
             members.put(player, rank.id);
         }
