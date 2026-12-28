@@ -348,6 +348,12 @@ critical hit, grey for damage over time.
   `/starterkit reset <player>` (admins) lets someone choose again.
 - Anyone without a rank is given **Member**.
 
+## Menu
+
+Every player carries a **Menu** nether star (last hotbar slot). Right-click it, or type `/menu`, for
+buttons to quests, daily rewards, pouch, levels, crafting, reforging, enchanting, shop, sell, warps, spawn,
+bosses, leaderboards, settings, parties and trading. It cannot be dropped or lost on death.
+
 ## Daily rewards
 
 `/daily` is a 30 day track with one claim a day. Missing a day keeps your place, and it starts again after

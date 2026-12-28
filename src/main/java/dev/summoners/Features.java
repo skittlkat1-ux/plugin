@@ -38,13 +38,15 @@ final class Features {
         Npcs npcs = new Npcs(plugin);
         StarterKit kit = new StarterKit(plugin, ranks);
         Daily daily = new Daily(dailyFile, economy, ranks);
+        Hub hub = new Hub(plugin);
+        register(plugin, "menu", (player, args) -> hub.open(player));
         register(plugin, "daily", (player, args) -> {
             boolean edit = args.length == 1 && args[0].equalsIgnoreCase("edit")
                     && player.hasPermission(SummonersPlugin.PERMISSION);
             player.openInventory(new Daily.DailyMenu(plugin, daily, player, edit).getInventory());
         });
         for (org.bukkit.event.Listener listener : new org.bukkit.event.Listener[] {pouch, quests, trading, parties,
-                npcs, kit, daily}) {
+                npcs, kit, daily, hub}) {
             Bukkit.getPluginManager().registerEvents(listener, plugin);
         }
         register(plugin, "npc", (player, args) -> {

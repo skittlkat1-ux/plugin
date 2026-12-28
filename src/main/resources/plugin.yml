@@ -98,6 +98,10 @@ commands:
     description: Claim your daily reward.
     usage: "/daily [edit]"
     permission: summoners.daily
+  menu:
+    description: Open the main menu.
+    usage: "/menu"
+    permission: summoners.menu
   visible:
     description: Show spawner blocks as redstone.
     usage: "/visible"
@@ -140,6 +144,9 @@ commands:
     permission: summoners.shop
 
 permissions:
+  summoners.menu:
+    description: Allows opening the main menu.
+    default: true
   summoners.daily:
     description: Allows claiming daily rewards.
     default: true
