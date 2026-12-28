@@ -65,6 +65,10 @@ public final class SummonersPlugin extends JavaPlugin {
         engine = new SummonerEngine(this, store, mobs);
         Bukkit.getPluginManager().registerEvents(mobs, this);
         Bukkit.getPluginManager().registerEvents(mobs.golem, this);
+        VisibleCommand visible = new VisibleCommand(store);
+        getCommand("visible").setExecutor(visible);
+        Bukkit.getPluginManager().registerEvents(visible, this);
+        Bukkit.getScheduler().runTaskTimer(this, visible, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.golem, 1L, 1L);
         input = new ChatInput(this);
 

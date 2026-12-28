@@ -39,6 +39,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Spawns mobs for spawner blocks and controls what they hold and drop. */
 public final class MobSpawning implements Listener {
@@ -169,8 +171,80 @@ public final class MobSpawning implements Listener {
         return boss;
     }
 
+    /** The furthest a mob wanders from its spawner block unless a player has hit it. */
+    private static final double LEASH = 15;
+    /** A returning mob is left alone again once this close to home. */
+    private static final double HOME = 8;
+    /** How long a mob stays angry after a player last hit it. */
+    private static final int ANGRY_TICKS = 20 * 20;
+    private final Map<Mob, Integer> angryUntil = new HashMap<>();
+    private final Set<Mob> returning = new HashSet<>();
+    private static final Pattern SOURCE = Pattern.compile("world=([^,]+), x=(-?\\d+), y=(-?\\d+), z=(-?\\d+)");
+
+    private boolean angry(Mob mob) {
+        return angryUntil.getOrDefault(mob, 0) > Bukkit.getCurrentTick();
+    }
+
+    /** The middle of the spawner block a mob came from, or null for an arena boss or another world. */
+    private Location home(Mob mob) {
+        String source = mob.getPersistentDataContainer().get(sourceKey, PersistentDataType.STRING);
+        Matcher found = source == null ? null : SOURCE.matcher(source);
+        if (found == null || !found.find() || !mob.getWorld().getUID().toString().equals(found.group(1))) {
+            return null;
+        }
+        return new Location(mob.getWorld(), Integer.parseInt(found.group(2)) + 0.5,
+                Integer.parseInt(found.group(3)) + 1, Integer.parseInt(found.group(4)) + 0.5);
+    }
+
+    /** Walks mobs that have strayed back towards their spawner. */
+    private void leash() {
+        angryUntil.keySet().removeIf(mob -> !mob.isValid() || mob.isDead());
+        returning.removeIf(mob -> !mob.isValid() || mob.isDead());
+        for (Mob mob : alive) {
+            // A boss in the middle of an attack is not aware; it is moved on a later run.
+            Location home = mob.isValid() && !mob.isDead() && mob.isAware() ? home(mob) : null;
+            if (home == null) {
+                continue;
+            }
+            double distance = mob.getLocation().distance(home);
+            if (angry(mob) || distance <= HOME) {
+                returning.remove(mob);
+                continue;
+            }
+            if (distance > LEASH) {
+                returning.add(mob);
+            }
+            if (!returning.contains(mob)) {
+                continue;
+            }
+            mob.setTarget(null);
+            // If there is no way to walk back from a long way off, it is brought back instead.
+            if (!mob.getPathfinder().moveTo(home, 1.0) && distance > LEASH * 1.5) {
+                mob.teleport(scatter(home, 2));
+                returning.remove(mob);
+            }
+        }
+    }
+
+    /** True if a calm mob should ignore this player, who is too far from the mob's spawner. */
+    private boolean outOfBounds(Mob mob, Player player) {
+        Location home = angry(mob) ? null : home(mob);
+        return home != null && (returning.contains(mob) || player.getWorld() != home.getWorld()
+                || player.getLocation().distanceSquared(home) > LEASH * LEASH);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onAnger(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        Object source = event.getDamager() instanceof org.bukkit.entity.Projectile shot
+                ? shot.getShooter() : event.getDamager();
+        if (source instanceof Player && event.getEntity() instanceof Mob mob && isOurs(mob)) {
+            angryUntil.put(mob, Bukkit.getCurrentTick() + ANGRY_TICKS);
+        }
+    }
+
     /** Sends aggressive mobs after the nearest player. Run a few times a second. */
     void updateAggression() {
+        leash();
         nextHit.keySet().removeIf(mob -> !mob.isValid() || mob.isDead());
         for (Mob mob : alive) {
             SummonerType type = mob.isValid() && !mob.isDead() ? typeOf(mob) : null;
@@ -178,7 +252,7 @@ public final class MobSpawning implements Listener {
                 continue;
             }
             Player target = nearestPlayer(mob, type.sight > 0 ? type.sight : SIGHT);
-            if (target == null) {
+            if (target == null || outOfBounds(mob, target)) {
                 continue;
             }
             mob.setTarget(target);
@@ -226,6 +300,10 @@ public final class MobSpawning implements Listener {
         org.bukkit.event.entity.EntityTargetEvent.TargetReason reason = event.getReason();
         if (reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER
                 && reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY) {
+            return;
+        }
+        if (isOurs(mob) && outOfBounds(mob, player)) {
+            event.setCancelled(true);
             return;
         }
         SummonerType type = typeOf(mob);

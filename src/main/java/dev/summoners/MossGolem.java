@@ -10,6 +10,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.LivingEntity;
@@ -99,10 +100,18 @@ final class MossGolem implements Listener, Runnable {
         int rockTicks;
         int nextSmash;
         int nextThrow;
+        /** How far through its stride it is, and how far the legs are swinging. */
         double walked;
+        double reach;
+        double pace;
+        Location last;
+        /** Walking does not take over until the last attack frame has finished gliding. */
+        int settled;
 
         Golem(Mob mob) {
             this.mob = mob;
+            this.yaw = mob.getLocation().getYaw();
+            this.last = mob.getLocation();
         }
     }
 
@@ -140,7 +149,7 @@ final class MossGolem implements Listener, Runnable {
         for (Part part : PARTS) {
             golem.parts.add(at.getWorld().spawn(at, BlockDisplay.class, display -> {
                 display.setPersistent(false);
-                display.setBlock(part.block().createBlockData());
+                display.setBlock(shownAs(part, golem.pose));
                 display.setTeleportDuration(2);
                 if (part.block() == Material.VERDANT_FROGLIGHT) {
                     display.setBrightness(new Display.Brightness(15, 15));
@@ -148,6 +157,12 @@ final class MossGolem implements Listener, Runnable {
                 display.setTransformation(place(part, golem.pose, 0));
             }));
         }
+    }
+
+    /** The boulder is only there while the golem is holding it. Air draws nothing at all. */
+    private static BlockData shownAs(Part part, Pose pose) {
+        Material material = part.group() == Group.ROCK && !pose.rock() ? Material.AIR : part.block();
+        return material.createBlockData();
     }
 
     /** Where one block sits for a pose. swing is the walking swing of the left leg, in degrees. */
@@ -175,8 +190,7 @@ final class MossGolem implements Listener, Runnable {
             lean.transform(corner.sub(hip)).add(hip);
             turn = lean.mul(turn);
         }
-        Vector3f size = part.group() == Group.ROCK && !pose.rock()
-                ? new Vector3f() : new Vector3f(part.wide(), part.tall(), part.deep());
+        Vector3f size = new Vector3f(part.wide(), part.tall(), part.deep());
         return new Transformation(corner, turn, size, new Quaternionf());
     }
 
@@ -188,6 +202,9 @@ final class MossGolem implements Listener, Runnable {
             display.setInterpolationDelay(0);
             display.setInterpolationDuration(glide);
             display.setTransformation(place(PARTS.get(i), pose, swing));
+            if (PARTS.get(i).group() == Group.ROCK) {
+                display.setBlock(shownAs(PARTS.get(i), pose));
+            }
         }
     }
 
@@ -225,22 +242,52 @@ final class MossGolem implements Listener, Runnable {
 
     private void follow(Golem golem) {
         Location at = golem.mob.getLocation();
-        at.setYaw(golem.ticks >= 0 ? golem.yaw : golem.mob.getBodyYaw());
+        at.setYaw(golem.yaw);
         at.setPitch(0);
         golem.parts.forEach(part -> part.teleport(at));
     }
 
+    /**
+     * Animates walking from how far the golem has really moved, and turns it a little at a time. The
+     * game's own path and body direction stop and start too much next to a player to be used directly.
+     */
     private void walk(Golem golem) {
-        Vector velocity = golem.mob.getVelocity();
-        boolean moving = golem.mob.getPathfinder().hasPath() || Math.hypot(velocity.getX(), velocity.getZ()) > 0.05;
-        if (Bukkit.getCurrentTick() % 4 != 0) {
+        Mob mob = golem.mob;
+        Location here = mob.getLocation();
+        boolean same = here.getWorld() == golem.last.getWorld();
+        double dx = same ? here.getX() - golem.last.getX() : 0;
+        double dz = same ? here.getZ() - golem.last.getZ() : 0;
+        golem.last = here;
+        golem.pace = golem.pace * 0.8 + Math.min(0.4, Math.hypot(dx, dz)) * 0.2;
+        turn(golem, here, dx, dz);
+        // The swing grows and shrinks gradually, so a moment's pause does not snap the legs straight.
+        double wanted = golem.pace > 0.025 ? 26 : 0;
+        golem.reach += Math.clamp(wanted - golem.reach, -2.0, 2.0);
+        double before = golem.walked;
+        golem.walked += golem.pace * 2.2;
+        if (Bukkit.getCurrentTick() < golem.settled) {
             return;
         }
-        golem.walked = moving ? golem.walked + 1.2 : 0;
-        float swing = (float) (Math.sin(golem.walked) * 25);
-        frame(golem, STAND, 4, swing);
-        if (moving && swing != 0 && Math.abs(swing) > 20) {
-            golem.mob.getWorld().playSound(golem.mob.getLocation(), Sound.ENTITY_IRON_GOLEM_STEP, 1, 0.6f);
+        frame(golem, STAND, 2, (float) (Math.sin(golem.walked) * golem.reach));
+        // A footfall each time the legs cross.
+        if (golem.reach > 15 && Math.floor(golem.walked / Math.PI) != Math.floor(before / Math.PI)) {
+            mob.getWorld().playSound(here, Sound.ENTITY_IRON_GOLEM_STEP, 1, 0.6f);
+        }
+    }
+
+    private void turn(Golem golem, Location here, double dx, double dz) {
+        float wanted;
+        if (golem.mob.getTarget() instanceof Player target && target.getWorld() == golem.mob.getWorld()) {
+            wanted = yawTo(here, target.getLocation());
+        } else if (golem.pace > 0.025 && (dx != 0 || dz != 0)) {
+            wanted = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        } else {
+            return;
+        }
+        // The shorter way round.
+        float off = ((wanted - golem.yaw) % 360 + 540) % 360 - 180;
+        if (Math.abs(off) > 3) {
+            golem.yaw += Math.clamp(off, -8f, 8f);
         }
     }
 
@@ -277,6 +324,11 @@ final class MossGolem implements Listener, Runnable {
     private void finish(Golem golem) {
         golem.ticks = -1;
         golem.mob.setAware(true);
+        golem.walked = 0;
+        golem.reach = 0;
+        golem.pace = 0;
+        golem.last = golem.mob.getLocation();
+        golem.settled = Bukkit.getCurrentTick() + 8;
         frame(golem, STAND, 6, 0);
     }
 

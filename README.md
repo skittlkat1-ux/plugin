@@ -263,7 +263,8 @@ named `mossgolem` spawns the golem, including one picked for a boss arena.
 ## Weapon enchants
 
 Put a sword, axe, hammer, spear or bow in `/etable`, pick a shard tier and click an enchant. A shard
-of tier 1 to 5 gives that level. An item can have several, and they work while it is in your main hand.
+of tier 1 to 5 gives that level. Levels go in order: an item needs the level below first, so reaching
+level 5 takes one shard of every tier. This applies to the game's own enchantments too. An item can have several, and they work while it is in your main hand.
 
 | Enchant | Weapons | Level 1 | Level 5 |
 |---|---|---|---|
@@ -296,6 +297,15 @@ them. **Block toughness** makes them take that many times longer.
 inventory to add them, left-click one to set its chance and right-click to remove it. In block mode the
 list is what a mined block gives; in item mode it is what appears each interval. With an empty list the
 summoner behaves as normal.
+
+## Spawner leash and finding spawners
+
+A mob that no player has hit stays within 15 blocks of its spawner block: it ignores players further
+out and walks back if it strays. Hitting it lets it chase for as long as you keep fighting, and for 20
+seconds after the last hit.
+
+`/visible` (admins) shows spawner blocks near you as redstone blocks, to you only. Type it again to
+stop.
 
 ## Magic items
 

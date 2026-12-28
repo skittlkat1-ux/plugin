@@ -54,6 +54,10 @@ commands:
     description: Create custom items.
     usage: "/gear [saved]"
     permission: summoners.admin
+  visible:
+    description: Show spawner blocks as redstone.
+    usage: "/visible"
+    permission: summoners.admin
   spawners:
     description: Manage mob spawners.
     usage: "/spawners <create|give|delete|gui>"

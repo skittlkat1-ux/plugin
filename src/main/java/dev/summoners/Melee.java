@@ -631,7 +631,7 @@ final class Melee implements Listener, Runnable {
             case SWORD -> {
                 double range = reach(player, weapon.reach);
                 double width = width(player, 90);
-                arc(player, weapon, range, width, 0.5, 1.1f);
+                swipe(player, weapon, range, width);
                 hitAll(player, weapon, inArc(player, range, width), damage);
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.3f);
             }
@@ -1246,6 +1246,65 @@ final class Melee implements Listener, Runnable {
                 dust(player.getLocation().add(0, 1.1, 0).add(out), weapon.colour, size);
             }
         }
+    }
+
+    /**
+     * A sword's swipe: a curved blade shape, thick in the middle and pointed at both ends, that sweeps
+     * across over a few ticks. It has a pale cutting edge and fades to the weapon's colour behind.
+     * Swipes take turns going each way.
+     */
+    private void swipe(Player player, Weapon weapon, double range, double degrees) {
+        Location centre = player.getLocation().add(0, 1.15, 0);
+        Vector look = player.getLocation().getDirection();
+        Vector forward = DamageSets.flat(look);
+        double slope = Math.clamp(look.getY(), -0.7, 0.7);
+        int side = swipeSide.merge(player.getUniqueId(), 1, Integer::sum) % 2 == 0 ? 1 : -1;
+        int edge = blend(weapon.colour, 0xFFFFFF, 0.65);
+        int middle = blend(weapon.colour, 0xFFFFFF, 0.2);
+        int steps = (int) Math.ceil(degrees / 3);
+        int parts = 3;
+        for (int part = 0; part < parts; part++) {
+            int from = steps * part / parts;
+            int to = steps * (part + 1) / parts;
+            boolean last = part == parts - 1;
+            Runnable draw = () -> {
+                for (int i = from; i < to || last && i == to; i++) {
+                    double along = i / (double) steps;
+                    // Nothing at the tips, fullest in the middle.
+                    double body = Math.sin(Math.PI * along);
+                    Vector out = DamageSets.turn(forward, side * (along - 0.5) * degrees);
+                    double tilt = side * (along - 0.5) * 0.6;
+                    swipeDot(centre, out, range, slope, tilt, edge, (float) (0.5 + 0.6 * body));
+                    swipeDot(centre, out, range - 0.22 * body, slope, tilt, middle, (float) (0.5 + 0.5 * body));
+                    swipeDot(centre, out, range - 0.48 * body, slope, tilt, weapon.colour,
+                            (float) (0.4 + 0.5 * body));
+                }
+            };
+            if (part == 0) {
+                draw.run();
+            } else {
+                combat.later(part, draw);
+            }
+        }
+        centre.getWorld().spawnParticle(Particle.SWEEP_ATTACK,
+                centre.clone().add(forward.clone().multiply(range * 0.6)).add(0, slope * range * 0.6, 0), 1);
+    }
+
+    private final Map<UUID, Integer> swipeSide = new HashMap<>();
+
+    private static void swipeDot(Location centre, Vector out, double reach, double slope, double tilt, int colour,
+                                 float size) {
+        dust(centre.clone().add(out.getX() * reach, slope * reach + tilt, out.getZ() * reach), colour, size);
+    }
+
+    private static int blend(int colour, int with, double amount) {
+        int result = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int from = colour >> shift & 0xFF;
+            int to = with >> shift & 0xFF;
+            result |= (int) Math.round(from + (to - from) * amount) << shift;
+        }
+        return result;
     }
 
     /** A thin shaft ending in a broad pointed head, so that a thrust looks like a spear. */

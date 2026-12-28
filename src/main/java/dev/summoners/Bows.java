@@ -1,5 +1,8 @@
 package dev.summoners;
 
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.block.Block;
+import org.bukkit.World;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
@@ -387,10 +390,12 @@ final class Bows implements Listener, Runnable {
             event.setCancelled(true);
             return;
         }
+        Location landed = hit instanceof Mob mob ? mob.getLocation().add(0, mob.getHeight() / 2, 0)
+                : landing(arrow);
         if (flight != null) {
-            trail(flight, hit instanceof Mob mob ? mob.getLocation().add(0, mob.getHeight() / 2, 0)
-                    : arrow.getLocation());
+            trail(flight, landed);
         }
+        burst(bow, landed, event.getHitBlock());
         if (hit instanceof Mob mob) {
             mob.setNoDamageTicks(0);
             // Endermen dodge every arrow, so this one is dealt by hand.
@@ -405,6 +410,29 @@ final class Bows implements Listener, Runnable {
         }
         flights.remove(arrow);
         combat.later(1, arrow::remove);
+    }
+
+    /** Where an arrow is about to strike a block; its own position is still short of it. */
+    private static Location landing(Arrow arrow) {
+        Location from = arrow.getLocation();
+        Vector speed = arrow.getVelocity();
+        if (speed.lengthSquared() < 0.01) {
+            return from;
+        }
+        RayTraceResult found = from.getWorld().rayTraceBlocks(from, speed.clone().normalize(), speed.length() + 1);
+        return found == null ? from : found.getHitPosition().toLocation(from.getWorld());
+    }
+
+    /** The splash where an arrow lands: bigger for the heavier bows, with chips off a block it hits. */
+    private static void burst(Bow bow, Location at, Block block) {
+        float size = bow.pace().size;
+        World world = at.getWorld();
+        world.spawnParticle(Particle.DUST, at, (int) (14 * size), 0.15 * size, 0.15 * size, 0.15 * size, 0,
+                new Particle.DustOptions(bow.colour(), size * 1.2f));
+        world.spawnParticle(Particle.CRIT, at, (int) (8 * size), 0.05, 0.05, 0.05, 0.3);
+        if (block != null) {
+            world.spawnParticle(Particle.BLOCK, at, (int) (12 * size), 0.1, 0.1, 0.1, 0, block.getBlockData());
+        }
     }
 
     /** Before the armour bonuses, which multiply the bow's own damage. */

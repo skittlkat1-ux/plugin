@@ -119,6 +119,10 @@ final class EtableMenu extends Menu {
         if (item.getEnchantmentLevel(enchant) >= level(enchant)) {
             return "Already on this item";
         }
+        // Levels are bought one at a time, in order.
+        if (item.getEnchantmentLevel(enchant) < level(enchant) - 1) {
+            return "Needs level " + (level(enchant) - 1) + " first";
+        }
         for (Enchantment other : item.getEnchantments().keySet()) {
             if (!other.equals(enchant) && enchant.conflictsWith(other)) {
                 return "Clashes with another enchantment";
@@ -140,14 +144,24 @@ final class EtableMenu extends Menu {
         return stack;
     }
 
+    /** Why this level can't be added, or null if it can. Levels are bought one at a time, in order. */
+    private String problem(ItemStack item, Enchants.Type type) {
+        int has = Enchants.level(item, type);
+        if (has >= tier) {
+            return "Already on this item";
+        }
+        return has < tier - 1 ? "Needs " + Enchants.name(type, tier - 1) + " first" : null;
+    }
+
     private ItemStack book(ItemStack item, Enchants.Type type) {
         int has = Enchants.level(item, type);
-        ItemStack stack = new ItemStack(has >= tier ? Material.BOOK : Material.ENCHANTED_BOOK);
+        String problem = problem(item, type);
+        ItemStack stack = new ItemStack(problem == null ? Material.ENCHANTED_BOOK : Material.BOOK);
         ItemMeta meta = stack.getItemMeta();
         meta.customName(Component.text(Enchants.name(type, tier), NamedTextColor.AQUA)
                 .decoration(TextDecoration.ITALIC, false));
         meta.lore(lines(type.describe(tier), "On your item: " + (has == 0 ? "none" : "level " + has),
-                has >= tier ? "Already on this item" : "Costs 1 tier " + tier + " shard"));
+                problem != null ? problem : "Costs 1 tier " + tier + " shard"));
         stack.setItemMeta(meta);
         return stack;
     }
@@ -157,8 +171,9 @@ final class EtableMenu extends Menu {
         if (item == null || item.isEmpty()) {
             return;
         }
-        if (Enchants.level(item, type) >= tier) {
-            player.sendMessage(line("Already on this item.", NamedTextColor.RED));
+        String problem = problem(item, type);
+        if (problem != null) {
+            player.sendMessage(line(problem + ".", NamedTextColor.RED));
             return;
         }
         if (!Shards.take(player, tier)) {
