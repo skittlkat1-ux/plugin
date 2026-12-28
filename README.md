@@ -307,6 +307,22 @@ seconds after the last hit.
 `/visible` (admins) shows spawner blocks near you as redstone blocks, to you only. Type it again to
 stop.
 
+## Crafting
+
+`/craft` opens the crafting menu: pick a section, left-click an item to craft it or right-click to see
+what it needs.
+
+`/craft edit` (admins) changes it. **New section** adds a section. Inside one, click an item in your
+inventory to make it craftable, then click the ingredients to add; the stack size is the amount needed.
+Each recipe has its own crafting XP (10 to start) and how many it makes. Ingredients have to be exactly
+the same item, taken from the main inventory. Saved in `crafting.yml`.
+
+## Levels
+
+Combat, mining and crafting each have a level, and the overall level is their average. `/levels` shows
+them and the XP needed for the next. The panel on the right shows only the overall level.
+`/lead place crafting` adds a crafting leaderboard.
+
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

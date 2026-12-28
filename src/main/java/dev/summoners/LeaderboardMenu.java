@@ -14,7 +14,7 @@ final class LeaderboardMenu extends Menu {
 
     /** First place sits alone at the top; places 2 to 10 fill the middle row. */
     private static final int[] RANK_SLOTS = {4, 9, 10, 11, 12, 13, 14, 15, 16, 17};
-    private static final int[] TAB_SLOTS = {19, 20, 21, 22, 23, 24, 25};
+    private static final int[] TAB_SLOTS = {19, 20, 21, 22, 23, 24, 25, 26};
 
     private final Economy economy;
 
@@ -36,6 +36,7 @@ final class LeaderboardMenu extends Menu {
                     "★ Overall: Lv " + stats.overall(),
                     "✦ Combat: Lv " + Economy.level(stats.combatXp()),
                     "⛏ Mining: Lv " + Economy.level(stats.miningXp()),
+                    "⚒ Crafting: Lv " + Economy.level(stats.craftingXp()),
                     "⚔ Mob kills: " + Economy.number(stats.kills()),
                     "▣ Blocks mined: " + Economy.number(stats.blocks())));
             head.setItemMeta(meta);

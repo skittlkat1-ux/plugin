@@ -44,16 +44,24 @@ commands:
     permission: summoners.admin
   level:
     description: Set a player's levels.
-    usage: "/level <player> <combat|mining|overall> <level>"
+    usage: "/level <player> <combat|mining|crafting|overall> <level>"
     permission: summoners.admin
   levelxp:
     description: Give a player combat or mining XP.
-    usage: "/levelxp <player> <combat|mining> <amount>"
+    usage: "/levelxp <player> <combat|mining|crafting> <amount>"
     permission: summoners.admin
   gear:
     description: Create custom items.
     usage: "/gear [saved]"
     permission: summoners.admin
+  craft:
+    description: Craft custom items, or edit the recipes.
+    usage: "/craft [edit]"
+    permission: summoners.craft
+  levels:
+    description: See your levels.
+    usage: "/levels"
+    permission: summoners.levels
   visible:
     description: Show spawner blocks as redstone.
     usage: "/visible"
@@ -68,7 +76,7 @@ commands:
     permission: summoners.leaderboard
   lead:
     description: Place or remove floating leaderboards.
-    usage: "/lead <place <coins|playtime|kills|combat|mining|overall|blocks>|remove>"
+    usage: "/lead <place <coins|playtime|kills|combat|mining|crafting|overall|blocks>|remove>"
     permission: summoners.admin
   coins:
     description: Give or set a player's coins.
@@ -96,6 +104,12 @@ commands:
     permission: summoners.shop
 
 permissions:
+  summoners.craft:
+    description: Allows using the crafting menu.
+    default: true
+  summoners.levels:
+    description: Allows viewing your levels.
+    default: true
   summoners.pay:
     description: Allows paying other players.
     default: true

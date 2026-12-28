@@ -12,9 +12,11 @@ enum Category {
     KILLS("Mob Kills", Material.IRON_SWORD, Economy.Stats::kills),
     COMBAT("Combat Level", Material.DIAMOND_SWORD, Economy.Stats::combatXp),
     MINING("Mining Level", Material.DIAMOND_PICKAXE, Economy.Stats::miningXp),
-    /** Ranked by both levels added together, which separates players with the same rounded average. */
+    CRAFTING("Crafting Level", Material.CRAFTING_TABLE, Economy.Stats::craftingXp),
+    /** Ranked by the levels added together, which separates players with the same rounded average. */
     OVERALL("Overall Level", Material.NETHER_STAR,
-            stats -> Economy.level(stats.combatXp()) + Economy.level(stats.miningXp())),
+            stats -> Economy.level(stats.combatXp()) + Economy.level(stats.miningXp())
+                    + Economy.level(stats.craftingXp())),
     BLOCKS("Blocks Mined", Material.IRON_PICKAXE, Economy.Stats::blocks);
 
     final String title;
@@ -37,6 +39,9 @@ enum Category {
         }
         if (this == MINING) {
             return "Lv " + Economy.level(stats.miningXp());
+        }
+        if (this == CRAFTING) {
+            return "Lv " + Economy.level(stats.craftingXp());
         }
         if (this == OVERALL) {
             return "Lv " + stats.overall();

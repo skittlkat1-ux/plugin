@@ -66,10 +66,10 @@ public final class Economy implements Listener {
 
     /** Everything shown about one player. Playtime is in ticks. */
     record Stats(UUID id, String name, long coins, long playtime, long kills,
-                 long combatXp, long miningXp, long blocks) {
-        /** The average of the combat and mining levels, rounded down. */
+                 long combatXp, long miningXp, long craftingXp, long blocks) {
+        /** The average of the combat, mining and crafting levels, rounded down. */
         long overall() {
-            return (level(combatXp) + level(miningXp)) / 2;
+            return (level(combatXp) + level(miningXp) + level(craftingXp)) / 3;
         }
     }
 
@@ -103,7 +103,7 @@ public final class Economy implements Listener {
                 .map(UUID::fromString)
                 .map(id -> new Stats(id, yaml.getString("names." + id), balance(id),
                         yaml.getLong("playtime." + id),
-                        yaml.getLong("kills." + id), combatXp(id), miningXp(id), blocksMined(id)))
+                        yaml.getLong("kills." + id), combatXp(id), miningXp(id), craftingXp(id), blocksMined(id)))
                 .sorted(Comparator.comparingLong(category.value).reversed()
                         .thenComparing(Stats::name))
                 .limit(10)
@@ -139,25 +139,23 @@ public final class Economy implements Listener {
         long before = combatXp(player);
         yaml.set("combatxp." + player, before + xp);
         unsaved = true;
-        gained(player, true, before, before + xp);
+        gained(player, "Combat", NamedTextColor.LIGHT_PURPLE, before, before + xp);
     }
 
     void addMiningXp(UUID player, long xp) {
         long before = miningXp(player);
         yaml.set("miningxp." + player, before + xp);
         unsaved = true;
-        gained(player, false, before, before + xp);
+        gained(player, "Mining", NamedTextColor.AQUA, before, before + xp);
     }
 
     /** Shows progress above the hotbar, and celebrates a new level. */
-    private void gained(UUID id, boolean combat, long before, long after) {
+    private void gained(UUID id, String skill, NamedTextColor colour, long before, long after) {
         Player player = Bukkit.getPlayer(id);
         if (player == null || after <= before) {
             return;
         }
         long level = level(after);
-        NamedTextColor colour = combat ? NamedTextColor.LIGHT_PURPLE : NamedTextColor.AQUA;
-        String skill = combat ? "Combat" : "Mining";
         int filled = (int) ((after - xpForLevel(level)) * 10 / (xpForLevel(level + 1) - xpForLevel(level)));
         Hud.xp(player, Component.text(skill + " Lv " + level + " ", colour)
                 .append(Component.text("\u25a0".repeat(filled), colour))
@@ -188,8 +186,30 @@ public final class Economy implements Listener {
         return yaml.contains("miningxp." + player) ? yaml.getLong("miningxp." + player) : blocksMined(player);
     }
 
+    long craftingXp(UUID player) {
+        return yaml.getLong("craftingxp." + player, 0);
+    }
+
+    void addCraftingXp(UUID player, long xp) {
+        long before = craftingXp(player);
+        yaml.set("craftingxp." + player, before + xp);
+        unsaved = true;
+        gained(player, "Crafting", NamedTextColor.GREEN, before, before + xp);
+    }
+
+    /** Sets total crafting experience, for the admin commands. */
+    void setCraftingXp(UUID player, long xp) {
+        yaml.set("craftingxp." + player, Math.max(0, xp));
+        unsaved = true;
+        save();
+        Player online = Bukkit.getPlayer(player);
+        if (online != null) {
+            update(online);
+        }
+    }
+
     long overallLevel(UUID player) {
-        return (level(combatXp(player)) + level(miningXp(player))) / 2;
+        return (level(combatXp(player)) + level(miningXp(player)) + level(craftingXp(player))) / 3;
     }
 
     /** Sets total mining experience, for the admin commands. */
@@ -260,24 +280,19 @@ public final class Economy implements Listener {
             player.setScoreboard(board);
         }
 
+        for (int old = 10; old <= 13; old++) {
+            board.resetScores("line" + old);
+        }
         Component divider = Component.text("                    ", NamedTextColor.DARK_GRAY)
                 .decorate(TextDecoration.STRIKETHROUGH);
-        long xp = combatXp(player.getUniqueId());
-        long level = level(xp);
-        long mining = miningXp(player.getUniqueId());
-        line(objective, 13, divider);
-        line(objective, 12, entry("☻", NamedTextColor.AQUA, "", player.getName()));
-        line(objective, 11, Component.empty());
-        line(objective, 10, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
-        line(objective, 9, entry("⌚", NamedTextColor.GREEN, "Playtime: ",
+        line(objective, 9, divider);
+        line(objective, 8, entry("☻", NamedTextColor.AQUA, "", player.getName()));
+        line(objective, 7, Component.empty());
+        line(objective, 6, entry("⛃", NamedTextColor.YELLOW, "Coins: ", number(balance(player.getUniqueId()))));
+        line(objective, 5, entry("⌚", NamedTextColor.GREEN, "Playtime: ",
                 formatTime(player.getStatistic(Statistic.PLAY_ONE_MINUTE))));
-        line(objective, 8, entry("★", NamedTextColor.GOLD, "Overall: ",
-                "Lv " + overallLevel(player.getUniqueId())));
-        line(objective, 7, entry("✦", NamedTextColor.LIGHT_PURPLE, "Combat: ", "Lv " + level));
-        // Progress through the current level.
-        line(objective, 6, entry("  ", NamedTextColor.GRAY, "XP: ", progress(xp)));
-        line(objective, 5, entry("⛏", NamedTextColor.AQUA, "Mining: ", "Lv " + level(mining)));
-        line(objective, 4, entry("  ", NamedTextColor.GRAY, "XP: ", progress(mining)));
+        line(objective, 4, entry("★", NamedTextColor.GOLD, "Level: ",
+                String.valueOf(overallLevel(player.getUniqueId()))));
         line(objective, 3, entry("⚔", NamedTextColor.RED, "Mob kills: ",
                 number(player.getStatistic(Statistic.MOB_KILLS))));
         line(objective, 2, entry("▣", NamedTextColor.GRAY, "Blocks mined: ",
@@ -347,7 +362,7 @@ public final class Economy implements Listener {
         long before = combatXp(killer.getUniqueId());
         yaml.set("combatxp." + killer.getUniqueId(), before + gained);
         unsaved = true;
-        gained(killer.getUniqueId(), true, before, before + gained);
+        gained(killer.getUniqueId(), "Combat", NamedTextColor.LIGHT_PURPLE, before, before + gained);
     }
 
     /** Counts blocks mined outside creative. Instantly broken things such as grass do not count. */
@@ -364,7 +379,7 @@ public final class Economy implements Listener {
             yaml.set("miningxp." + id, before + gained);
             yaml.set("blocks." + id, blocksMined(id) + 1);
             unsaved = true;
-            gained(id, false, before, before + gained);
+            gained(id, "Mining", NamedTextColor.AQUA, before, before + gained);
         }
     }
 }

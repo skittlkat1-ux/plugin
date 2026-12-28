@@ -39,6 +39,7 @@ public final class SummonersPlugin extends JavaPlugin {
         AreaStore areaStore = new AreaStore(getDataFolder(), getLogger());
         SpawnStore spawnStore = new SpawnStore(getDataFolder(), getLogger());
         ShopStore shopStore = new ShopStore(getDataFolder(), getLogger());
+        CraftStore craftStore = new CraftStore(getDataFolder(), getLogger());
         try {
             loaded.load();
             economy = new Economy(getDataFolder(), getLogger());
@@ -52,8 +53,9 @@ public final class SummonersPlugin extends JavaPlugin {
             areaStore.load();
             spawnStore.load();
             shopStore.load();
+            craftStore.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml, areas.yml, spawn.yml or shop.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml, areas.yml, spawn.yml, shop.yml or crafting.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -113,6 +115,11 @@ public final class SummonersPlugin extends JavaPlugin {
         ShopCommand shop = new ShopCommand(this, shopStore, economy);
         getCommand("shop").setExecutor(shop);
         getCommand("shop").setTabCompleter(shop);
+        CraftCommand crafting = new CraftCommand(this, craftStore, economy);
+        getCommand("craft").setExecutor(crafting);
+        getCommand("craft").setTabCompleter(crafting);
+        getCommand("levels").setExecutor(crafting);
+        getCommand("levels").setTabCompleter(crafting);
         CoinsCommand coins = new CoinsCommand(economy);
         getCommand("coins").setExecutor(coins);
         getCommand("coins").setTabCompleter(coins);

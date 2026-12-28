@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/** /level sets a combat, mining or overall level; /levelxp adds combat or mining XP. */
+/** /level sets a combat, mining, crafting or overall level; /levelxp adds XP. */
 final class LevelCommand implements TabExecutor {
 
     private static final long MAX_LEVEL = 10000;
@@ -35,8 +35,8 @@ final class LevelCommand implements TabExecutor {
         }
         String kind = args.length == 3 ? args[1].toLowerCase(Locale.ROOT) : "";
         if (!kinds(setLevel).contains(kind)) {
-            error(sender, setLevel ? "Usage: /level <player> <combat|mining|overall> <level>"
-                    : "Usage: /levelxp <player> <combat|mining> <amount>");
+            error(sender, setLevel ? "Usage: /level <player> <combat|mining|crafting|overall> <level>"
+                    : "Usage: /levelxp <player> <combat|mining|crafting> <amount>");
             return true;
         }
         Player online = Bukkit.getPlayerExact(args[0]);
@@ -58,21 +58,26 @@ final class LevelCommand implements TabExecutor {
             return true;
         }
         UUID id = target.getUniqueId();
-        // Overall is the average of the other two, so setting it sets both.
-        if (!kind.equals("mining")) {
+        // Overall is the average of the other three, so setting it sets them all.
+        boolean all = kind.equals("overall");
+        if (all || kind.equals("combat")) {
             economy.setCombatXp(id, setLevel ? Economy.xpForLevel(value) : economy.combatXp(id) + value);
         }
-        if (!kind.equals("combat")) {
+        if (all || kind.equals("mining")) {
             economy.setMiningXp(id, setLevel ? Economy.xpForLevel(value) : economy.miningXp(id) + value);
+        }
+        if (all || kind.equals("crafting")) {
+            economy.setCraftingXp(id, setLevel ? Economy.xpForLevel(value) : economy.craftingXp(id) + value);
         }
         sender.sendMessage(Component.text(args[0] + " is now combat level " + Economy.level(economy.combatXp(id))
                 + ", mining level " + Economy.level(economy.miningXp(id))
+                + ", crafting level " + Economy.level(economy.craftingXp(id))
                 + " and overall level " + economy.overallLevel(id) + ".", NamedTextColor.GREEN));
         return true;
     }
 
     private static List<String> kinds(boolean setLevel) {
-        return setLevel ? List.of("combat", "mining", "overall") : List.of("combat", "mining");
+        return setLevel ? List.of("combat", "mining", "crafting", "overall") : List.of("combat", "mining", "crafting");
     }
 
     @Override
