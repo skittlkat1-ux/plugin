@@ -26,6 +26,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private Protection protection;
     private DamageSets damageSets;
     private Melee melee;
+    private Hits hits;
     private TankSets tankSets;
     private SpeedSets speedSets;
     /** What each admin is currently building in /gear. */
@@ -191,6 +192,16 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(melee, this);
         Bukkit.getScheduler().runTaskTimer(this, melee, 1L, 1L);
         Bukkit.getPluginManager().registerEvents(new Impacts(damageSets), this);
+        hits = new Hits(this, damageSets);
+        Bukkit.getPluginManager().registerEvents(hits, this);
+        getCommand("reforge").setExecutor((sender, cmd, label, args) -> {
+            if (sender instanceof Player player) {
+                player.openInventory(new ReforgeMenu(this, economy, player).getInventory());
+            } else {
+                sender.sendMessage("Only players can reforge.");
+            }
+            return true;
+        });
         tankSets = new TankSets(damageSets);
         Bukkit.getPluginManager().registerEvents(tankSets, this);
         Bukkit.getScheduler().runTaskTimer(this, tankSets, 1L, 1L);
@@ -281,6 +292,9 @@ public final class SummonersPlugin extends JavaPlugin {
         engine.shutdown();
         if (tankSets != null) {
             tankSets.shutdown();
+        }
+        if (hits != null) {
+            hits.shutdown();
         }
         if (melee != null) {
             melee.shutdown();

@@ -125,6 +125,16 @@ final class Bows implements Listener, Runnable {
                 new Bow(name, tier, damage, pace, Color.fromRGB(colour), List.of(effects)));
     }
 
+    /** The rarity of a bow, 1 to 7, or 0 if there is no such bow. */
+    static int tier(String id) {
+        Bow bow = BOWS.get(id);
+        return bow == null ? 0 : bow.tier();
+    }
+
+    static String name(String id) {
+        return BOWS.get(id).name();
+    }
+
     /** The bows for /allgear, weakest first. */
     static List<ItemStack> items() {
         List<ItemStack> items = new ArrayList<>();
@@ -165,6 +175,8 @@ final class Bows implements Listener, Runnable {
         /** The enchant levels of the bow when it was fired. */
         int ricochet;
         int lingering;
+        double critChance;
+        double chain;
     }
 
     private final DamageSets combat;
@@ -229,11 +241,11 @@ final class Bows implements Listener, Runnable {
             return;
         }
         // Held clicks arrive every 4 ticks, so part ticks carry over while the button stays held.
-        double gap = bow.pace().ticks / (SpeedSets.haste(player) * Enchants.speed(player));
+        double gap = bow.pace().ticks / (SpeedSets.haste(player) * Enchants.speed(player) * Reforge.speed(player));
         nextShot.put(player.getUniqueId(), (now - next < 4 ? next : now) + gap);
 
         Vector velocity = aim(player).multiply(bow.pace().speed);
-        double damage = bow.damage() * boost(player) * Enchants.keen(player);
+        double damage = bow.damage() * boost(player) * Enchants.keen(player) * Reforge.damage(player);
         launch(player, bow, velocity, damage);
         if (Enchants.chance(6 * Enchants.level(player, Enchants.Type.MULTISHOT))) {
             combat.later(3, () -> {
@@ -307,6 +319,8 @@ final class Bows implements Listener, Runnable {
         flight.damage = damage;
         flight.ricochet = Enchants.level(player, Enchants.Type.RICOCHET);
         flight.lingering = Enchants.level(player, Enchants.Type.LINGERING);
+        flight.critChance = Hits.critChance(player);
+        flight.chain = Reforge.chain(player);
         flight.last = player.getEyeLocation().add(velocity.clone().normalize()).subtract(0, 0.15, 0);
         flights.put(arrow, flight);
     }
@@ -401,7 +415,9 @@ final class Bows implements Listener, Runnable {
             // Endermen dodge every arrow, so this one is dealt by hand.
             if (mob instanceof Enderman && flight != null && arrow.getShooter() instanceof Player player) {
                 event.setCancelled(true);
-                combat.strike(player, mob, flight.damage);
+                double dealt = critical(mob, flight);
+                combat.strike(player, mob, dealt);
+                Hits.critOn = null;
                 afterHit(player, mob, bow, arrow.getVelocity(), flight);
                 flights.remove(arrow);
                 arrow.remove();
@@ -448,7 +464,7 @@ final class Bows implements Listener, Runnable {
             event.setCancelled(true);
             return;
         }
-        event.setDamage(flight != null ? flight.damage : bow.damage());
+        event.setDamage(flight != null ? critical(mob, flight) : bow.damage());
         Vector direction = arrow.getVelocity().clone();
         // A tick later, to replace the game's own arrow knockback.
         combat.later(1, () -> {
@@ -458,10 +474,20 @@ final class Bows implements Listener, Runnable {
         });
     }
 
+    /** The arrow's damage for this hit, rolling for a critical one. */
+    private static double critical(Mob mob, Flight flight) {
+        boolean crit = Enchants.chance(flight.critChance);
+        Hits.critOn = crit ? mob.getUniqueId() : null;
+        return crit ? flight.damage * Hits.CRIT_DAMAGE : flight.damage;
+    }
+
     private void afterHit(Player player, Mob mob, Bow bow, Vector direction, Flight flight) {
         Enchants.lifesteal(player);
         if (flight != null && Enchants.chance(10 * flight.ricochet)) {
             ricochet(player, mob, bow, flight.damage / 2);
+        }
+        if (flight != null && Enchants.chance(flight.chain)) {
+            Hits.chain(combat, player, mob, flight.damage / 2);
         }
         if (!mob.isValid() || mob.isDead()) {
             return;

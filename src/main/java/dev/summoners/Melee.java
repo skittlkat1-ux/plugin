@@ -326,6 +326,16 @@ final class Melee implements Listener, Runnable {
 
     // Items.
 
+    /** The rarity of a melee weapon, 1 to 7, or 0 if there is no such weapon. */
+    static int tier(String id) {
+        Weapon weapon = WEAPONS.get(id);
+        return weapon == null ? 0 : weapon.tier;
+    }
+
+    static String name(String id) {
+        return WEAPONS.get(id).name;
+    }
+
     /** The weapons of one kind for /allgear, weakest first. */
     static List<ItemStack> items(Kind kind) {
         List<ItemStack> items = new ArrayList<>();
@@ -593,7 +603,7 @@ final class Melee implements Listener, Runnable {
     /** The armour's damage boost and Strength, as for an ordinary weapon. */
     private static double powered(Player player, double damage) {
         PotionEffect strength = player.getPotionEffect(PotionEffectType.STRENGTH);
-        return damage * Bows.boost(player) * Enchants.keen(player) + (strength == null ? 0 : 3 * (strength.getAmplifier() + 1));
+        return damage * Bows.boost(player) * Enchants.keen(player) * Reforge.damage(player) + (strength == null ? 0 : 3 * (strength.getAmplifier() + 1));
     }
 
     private void basic(Player player, Weapon weapon) {
@@ -605,10 +615,26 @@ final class Melee implements Listener, Runnable {
         if (now < Math.floor(next)) {
             return;
         }
-        double gap = weapon.kind.seconds * 20 / (SpeedSets.haste(player) * Enchants.speed(player));
+        double gap = weapon.kind.seconds * 20 / (SpeedSets.haste(player) * Enchants.speed(player) * Reforge.speed(player));
         basicReady.put(player.getUniqueId(), (now - next < 2 ? next : now) + gap);
         double damage = swung(player, weapon, weapon.damage);
         strikeBasic(player, weapon, damage);
+        if (weapon.kind == Kind.HAMMER && chance(Reforge.smash(player))) {
+            combat.later(8, () -> {
+                if (usable(player) && held(player) == weapon) {
+                    slam(player, weapon, damage);
+                }
+            });
+        }
+        if (weapon.kind == Kind.SPEAR && chance(Reforge.swipe(player))) {
+            combat.later(4, () -> {
+                if (usable(player) && held(player) == weapon) {
+                    swipe(player, weapon, reach(player, 3.5), 110);
+                    hitAll(player, weapon, inArc(player, reach(player, 3.5), 110), damage * 0.6);
+                    sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.1f);
+                }
+            });
+        }
         if (weapon.twice > 0 && chance(weapon.twice)) {
             combat.later(5, () -> {
                 if (usable(player) && held(player) == weapon) {
@@ -636,9 +662,10 @@ final class Melee implements Listener, Runnable {
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.3f);
             }
             case AXE -> {
+                double range = reach(player, weapon.reach);
                 double width = width(player, 120);
-                arc(player, weapon, weapon.reach, width, 1.3, 1.5f);
-                hitAll(player, weapon, inArc(player, weapon.reach, width), damage);
+                arc(player, weapon, range, width, 1.3, 1.5f);
+                hitAll(player, weapon, inArc(player, range, width), damage);
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f);
             }
             case SPEAR -> {
@@ -653,7 +680,8 @@ final class Melee implements Listener, Runnable {
 
     private void slam(Player player, Weapon weapon, double damage) {
         Location centre = player.getLocation().add(DamageSets.flat(player.getLocation().getDirection()).multiply(2));
-        double radius = weapon.reach + 0.3 * Enchants.level(player, Enchants.Type.SHOCKWAVE);
+        double radius = weapon.reach + 0.3 * Enchants.level(player, Enchants.Type.SHOCKWAVE)
+                + Reforge.reach(player);
         ring(centre, weapon.colour, radius, 2.0f);
         centre.getWorld().spawnParticle(Particle.EXPLOSION, centre.clone().add(0, 0.3, 0), 1);
         centre.getWorld().playSound(centre, Sound.ITEM_MACE_SMASH_GROUND, 1f, 0.9f);
@@ -692,7 +720,7 @@ final class Melee implements Listener, Runnable {
             if (now < Math.floor(basicReady.getOrDefault(player.getUniqueId(), 0.0))) {
                 return;
             }
-            basicReady.put(player.getUniqueId(), now + weapon.kind.seconds * 20 / (SpeedSets.haste(player) * Enchants.speed(player)));
+            basicReady.put(player.getUniqueId(), now + weapon.kind.seconds * 20 / (SpeedSets.haste(player) * Enchants.speed(player) * Reforge.speed(player)));
         } else {
             int seconds = switch (move) {
                 case STRIKE -> 3;
@@ -737,7 +765,7 @@ final class Melee implements Listener, Runnable {
                     Vector offset = forward.clone().multiply(Math.cos(radians) * 4).setY(Math.sin(radians) * 2.2);
                     dust(player.getLocation().add(0, 1.2, 0).add(offset), weapon.colour, 1.6f);
                 }
-                hitAll(player, weapon, inLine(player, 4.5, 1.2), swung(player, weapon, weapon.damage * 1.5 * Enchants.overcharge(player)));
+                hitAll(player, weapon, inLine(player, reach(player, 4.5), 1.2), swung(player, weapon, weapon.damage * 1.5 * Enchants.overcharge(player)));
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.7f);
             }
             case THROW -> {
@@ -784,7 +812,7 @@ final class Melee implements Listener, Runnable {
     }
 
     private static double reach(Player player, double range) {
-        return range + 0.3 * Enchants.level(player, Enchants.Type.REACH);
+        return range + 0.3 * Enchants.level(player, Enchants.Type.REACH) + Reforge.reach(player);
     }
 
     private static double width(Player player, double degrees) {
@@ -1127,8 +1155,18 @@ final class Melee implements Listener, Runnable {
         if (player.isSprinting()) {
             amount *= 1 + 0.08 * Enchants.level(player, Enchants.Type.MOMENTUM);
         }
+        boolean crit = chance(Hits.critChance(player));
+        if (crit) {
+            amount *= Hits.CRIT_DAMAGE;
+            mob.getWorld().spawnParticle(Particle.CRIT, mob.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.3);
+        }
+        Hits.critOn = crit ? mob.getUniqueId() : null;
         damage(player, mob, amount);
+        Hits.critOn = null;
         Enchants.lifesteal(player);
+        if (chance(Reforge.chain(player))) {
+            Hits.chain(combat, player, mob, amount / 2);
+        }
         if (mob.isValid() && !mob.isDead() && mob.getHealth() > 0) {
             int rend = Enchants.level(player, Enchants.Type.REND);
             if (rend > 0) {

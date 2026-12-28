@@ -62,6 +62,10 @@ commands:
     description: See your levels.
     usage: "/levels"
     permission: summoners.levels
+  reforge:
+    description: Pay coins to give your weapon a new title.
+    usage: "/reforge"
+    permission: summoners.reforge
   visible:
     description: Show spawner blocks as redstone.
     usage: "/visible"
@@ -104,6 +108,9 @@ commands:
     permission: summoners.shop
 
 permissions:
+  summoners.reforge:
+    description: Allows reforging weapons.
+    default: true
   summoners.craft:
     description: Allows using the crafting menu.
     default: true

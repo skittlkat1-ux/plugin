@@ -642,6 +642,11 @@ final class Catalogue {
         stack.setItemMeta(meta);
     }
 
+    /** The colour of a rarity, 1 (common) to 7 (fabled). */
+    static net.kyori.adventure.text.format.TextColor rarityColour(int tier) {
+        return RARITY_COLOURS[tier - 1];
+    }
+
     static void finish(ItemStack stack, ItemMeta meta, String id, String name, String colour, int tier,
                                String... details) {
         meta.customName(Component.text(name, TextColor.fromHexString("#" + colour))

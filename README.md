@@ -323,6 +323,18 @@ Combat, mining and crafting each have a level, and the overall level is their av
 them and the XP needed for the next. The panel on the right shows only the overall level.
 `/lead place crafting` adds a crafting leaderboard.
 
+## Reforging
+
+Hold a sword, axe, hammer, spear or bow and use `/reforge`. It costs coins by rarity (100, 250, 600,
+1,500, 4,000, 10,000, 25,000) and gives a random title, listed with its stats and odds in the menu.
+Titles and costs are set in `Reforge.java`.
+
+## Critical hits and damage numbers
+
+Weapons have a 1% critical hit chance (hammers 5%), dealing 1.5x damage. The **Critical** enchant adds 3%
+a level. Damage numbers float up from mobs you hit, seen only by you: white for a hit, yellow for a
+critical hit, grey for damage over time.
+
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

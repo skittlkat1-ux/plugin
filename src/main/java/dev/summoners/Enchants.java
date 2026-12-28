@@ -45,6 +45,7 @@ final class Enchants implements Listener {
         QUICKCAST("Quickcast", ALL),
         LIFESTEAL("Lifesteal", ALL),
         PROSPERITY("Prosperity", ALL),
+        CRITICAL("Critical", ALL),
         WIDE_ARC("Wide Arc", List.of(SWORD, AXE)),
         REACH("Reach", List.of(SWORD, SPEAR)),
         EXECUTE("Execute", List.of(SWORD)),
@@ -77,6 +78,7 @@ final class Enchants implements Listener {
                 case OVERCHARGE -> "+" + 8 * level + "% ability damage";
                 case QUICKCAST -> 5 * level + "% shorter cooldowns";
                 case LIFESTEAL -> "Heal half a heart on hit, every " + trim(3.5 - 0.5 * level) + "s";
+                case CRITICAL -> "+" + 3 * level + "% critical hit chance";
                 case PROSPERITY -> "+" + PROSPERITY_COINS[level] + " coins per kill";
                 case WIDE_ARC -> "+" + 12 * level + " degrees swipe";
                 case REACH -> "+" + trim(0.3 * level) + " block range";
