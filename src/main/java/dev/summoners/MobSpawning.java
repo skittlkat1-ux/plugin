@@ -48,6 +48,7 @@ public final class MobSpawning implements Listener {
     /** Which placed spawner a mob came from. */
     private final NamespacedKey sourceKey;
     private final Set<Mob> alive = new HashSet<>();
+    final MossGolem golem = new MossGolem();
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
@@ -72,12 +73,14 @@ public final class MobSpawning implements Listener {
         boolean announced = false;
         for (long i = 0; i < Math.min(type.amount, type.maxMobs - existing); i++) {
             // No random extras, which would add riders and random equipment.
-            Mob spawned = block.getWorld().spawn(scatter(target), mobClass, false, mob -> {
+            boolean isGolem = type.name.equalsIgnoreCase(MossGolem.NAME);
+            Mob spawned = block.getWorld().spawn(scatter(target, isGolem ? 5 : 2), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
             });
             if (spawned.isValid()) {
                 alive.add(spawned);
+                dress(spawned);
                 // One message per spawn, even when several mobs appear together.
                 if (type.announce && !announced) {
                     announce(type);
@@ -94,7 +97,7 @@ public final class MobSpawning implements Listener {
      * A random spot near the target with ground underneath and room to stand, not through a wall.
      * The target itself if none turns up.
      */
-    private static Location scatter(Location target) {
+    private static Location scatter(Location target, int height) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         org.bukkit.World world = target.getWorld();
         for (int attempt = 0; attempt < 20; attempt++) {
@@ -111,7 +114,7 @@ public final class MobSpawning implements Listener {
                 }
                 Block floor = world.getBlockAt(x, y - 1, z);
                 if (!floor.isSolid() || !world.getBlockAt(x, y, z).isPassable()
-                        || !world.getBlockAt(x, y + 1, z).isPassable() || world.getBlockAt(x, y, z).isLiquid()) {
+                        || !open(world, x, y, z, height) || world.getBlockAt(x, y, z).isLiquid()) {
                     continue;
                 }
                 Location spot = new Location(world, x + 0.5, y, z + 0.5, random.nextFloat(360), 0);
@@ -121,6 +124,24 @@ public final class MobSpawning implements Listener {
             }
         }
         return target;
+    }
+
+    /** True if a mob this many blocks tall fits above the spot. */
+    private static boolean open(org.bukkit.World world, int x, int y, int z, int height) {
+        for (int up = 1; up < height; up++) {
+            if (!world.getBlockAt(x, y + up, z).isPassable()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Gives the mobs of a custom boss spawner their looks and attacks. */
+    private void dress(Mob mob) {
+        SummonerType type = typeOf(mob);
+        if (type != null && type.spawner && type.name.equalsIgnoreCase(MossGolem.NAME)) {
+            golem.attach(mob);
+        }
     }
 
     /** True if no wall stands between the two spots. The spawner block itself does not count. */
@@ -143,6 +164,7 @@ public final class MobSpawning implements Listener {
         });
         if (boss.isValid()) {
             alive.add(boss);
+            dress(boss);
         }
         return boss;
     }
@@ -435,6 +457,7 @@ public final class MobSpawning implements Listener {
         for (Entity entity : entities) {
             if (entity instanceof Mob mob && isOurs(mob)) {
                 alive.add(mob);
+                dress(mob);
             }
         }
     }

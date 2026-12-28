@@ -1,0 +1,482 @@
+package dev.summoners;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The Moss Golem: an invisible husk that does the walking and takes the hits, dressed in block
+ * displays. Needs no resource pack. Run every tick.
+ */
+final class MossGolem implements Listener, Runnable {
+
+    /** Any spawner with this name spawns the golem. */
+    static final String NAME = "mossgolem";
+
+    private static final double SMASH_RADIUS = 5;
+    private static final double SMASH_DAMAGE = 12;
+    private static final double ROCK_RADIUS = 2.5;
+    /** Ticks a thrown rock is in the air. */
+    private static final int FLIGHT = 20;
+
+    private enum Group { BODY, UPPER, LEFT_ARM, RIGHT_ARM, LEFT_LEG, RIGHT_LEG, ROCK }
+
+    /** A block in the golem: x is to its left, y up and z forwards, from its feet to the block's middle. */
+    private record Part(Group group, Material block, float x, float y, float z, float wide, float tall, float deep) {
+    }
+
+    private static final List<Part> PARTS = List.of(
+            new Part(Group.LEFT_LEG, Material.MOSSY_COBBLESTONE, 0.48f, 0.7f, 0, 0.65f, 1.4f, 0.7f),
+            new Part(Group.RIGHT_LEG, Material.MOSSY_COBBLESTONE, -0.48f, 0.7f, 0, 0.65f, 1.4f, 0.7f),
+            new Part(Group.BODY, Material.MOSSY_STONE_BRICKS, 0, 1.55f, 0, 1.45f, 0.4f, 0.85f),
+            new Part(Group.UPPER, Material.MOSS_BLOCK, 0, 2.5f, 0, 2.1f, 1.6f, 1.2f),
+            new Part(Group.UPPER, Material.MOSS_BLOCK, 0.9f, 3.35f, -0.05f, 0.8f, 0.55f, 0.95f),
+            new Part(Group.UPPER, Material.MOSS_BLOCK, -0.9f, 3.35f, -0.05f, 0.8f, 0.55f, 0.95f),
+            new Part(Group.UPPER, Material.FLOWERING_AZALEA_LEAVES, 0.35f, 3.3f, -0.45f, 0.7f, 0.6f, 0.6f),
+            new Part(Group.UPPER, Material.GREEN_TERRACOTTA, 0, 3.75f, 0.3f, 0.9f, 0.85f, 0.9f),
+            new Part(Group.UPPER, Material.VERDANT_FROGLIGHT, 0.2f, 3.8f, 0.77f, 0.18f, 0.14f, 0.06f),
+            new Part(Group.UPPER, Material.VERDANT_FROGLIGHT, -0.2f, 3.8f, 0.77f, 0.18f, 0.14f, 0.06f),
+            new Part(Group.LEFT_ARM, Material.MOSS_BLOCK, 1.38f, 2.25f, 0, 0.55f, 2.0f, 0.65f),
+            new Part(Group.RIGHT_ARM, Material.MOSS_BLOCK, -1.38f, 2.25f, 0, 0.55f, 2.0f, 0.65f),
+            new Part(Group.LEFT_ARM, Material.MOSSY_COBBLESTONE, 1.38f, 1.05f, 0, 0.8f, 0.65f, 0.85f),
+            new Part(Group.RIGHT_ARM, Material.MOSSY_COBBLESTONE, -1.38f, 1.05f, 0, 0.8f, 0.65f, 0.85f),
+            new Part(Group.ROCK, Material.MOSSY_COBBLESTONE, 0, 0.85f, 0, 1.2f, 1.2f, 1.2f));
+
+    /** One frame: how far the chest leans forward and each arm is swung, in degrees. */
+    private record Pose(float lean, float leftArm, float rightArm, boolean rock) {
+    }
+
+    private static final Pose STAND = new Pose(0, 0, 0, false);
+    // Smash: two frames.
+    private static final Pose SMASH_RAISE = new Pose(-12, -170, -170, false);
+    private static final Pose SMASH_DOWN = new Pose(38, -48, -48, false);
+    // Rock throw: three frames.
+    private static final Pose ROCK_GRAB = new Pose(40, -40, -40, true);
+    private static final Pose ROCK_LIFT = new Pose(-10, -170, -170, true);
+    private static final Pose ROCK_THROW = new Pose(22, -80, -80, false);
+
+    private static final class Golem {
+        final Mob mob;
+        final List<BlockDisplay> parts = new ArrayList<>();
+        Pose pose = STAND;
+        /** Ticks into the current attack, or -1 while walking. */
+        int ticks = -1;
+        boolean throwing;
+        float yaw;
+        /** Where the rock being thrown will land. */
+        Location aim;
+        BlockDisplay rock;
+        Vector from;
+        int rockTicks;
+        int nextSmash;
+        int nextThrow;
+        double walked;
+
+        Golem(Mob mob) {
+            this.mob = mob;
+        }
+    }
+
+    private final Map<UUID, Golem> golems = new HashMap<>();
+    /** True while the golem's own attack is being dealt, so it is not mistaken for a plain husk hit. */
+    private boolean striking;
+
+    void attach(Mob mob) {
+        if (golems.containsKey(mob.getUniqueId()) || mob.isDead()) {
+            return;
+        }
+        mob.setInvisible(true);
+        mob.setSilent(true);
+        mob.setAware(true);
+        base(mob, Attribute.KNOCKBACK_RESISTANCE, 1);
+        base(mob, Attribute.SPAWN_REINFORCEMENTS, 0);
+        Golem golem = new Golem(mob);
+        golem.nextThrow = Bukkit.getCurrentTick() + 40;
+        golems.put(mob.getUniqueId(), golem);
+        dress(golem);
+    }
+
+    private static void base(Mob mob, Attribute attribute, double value) {
+        AttributeInstance instance = mob.getAttribute(attribute);
+        if (instance != null) {
+            instance.setBaseValue(value);
+        }
+    }
+
+    private void dress(Golem golem) {
+        golem.parts.forEach(BlockDisplay::remove);
+        golem.parts.clear();
+        Location at = golem.mob.getLocation();
+        at.setPitch(0);
+        for (Part part : PARTS) {
+            golem.parts.add(at.getWorld().spawn(at, BlockDisplay.class, display -> {
+                display.setPersistent(false);
+                display.setBlock(part.block().createBlockData());
+                display.setTeleportDuration(2);
+                if (part.block() == Material.VERDANT_FROGLIGHT) {
+                    display.setBrightness(new Display.Brightness(15, 15));
+                }
+                display.setTransformation(place(part, golem.pose, 0));
+            }));
+        }
+    }
+
+    /** Where one block sits for a pose. swing is the walking swing of the left leg, in degrees. */
+    private static Transformation place(Part part, Pose pose, float swing) {
+        Quaternionf turn = new Quaternionf();
+        Vector3f corner = new Vector3f(part.x() - part.wide() / 2, part.y() - part.tall() / 2,
+                part.z() - part.deep() / 2);
+        float limb = switch (part.group()) {
+            case LEFT_ARM -> pose.leftArm() - swing * 0.6f;
+            case RIGHT_ARM -> pose.rightArm() + swing * 0.6f;
+            case ROCK -> pose.leftArm();
+            case LEFT_LEG -> swing;
+            case RIGHT_LEG -> -swing;
+            default -> 0;
+        };
+        boolean leg = part.group() == Group.LEFT_LEG || part.group() == Group.RIGHT_LEG;
+        if (limb != 0) {
+            Vector3f pivot = new Vector3f(part.x(), leg ? 1.4f : 3.1f, 0);
+            turn.rotateX((float) Math.toRadians(limb));
+            turn.transform(corner.sub(pivot)).add(pivot);
+        }
+        if (!leg && part.group() != Group.BODY && pose.lean() != 0) {
+            Vector3f hip = new Vector3f(0, 1.55f, 0);
+            Quaternionf lean = new Quaternionf().rotateX((float) Math.toRadians(pose.lean()));
+            lean.transform(corner.sub(hip)).add(hip);
+            turn = lean.mul(turn);
+        }
+        Vector3f size = part.group() == Group.ROCK && !pose.rock()
+                ? new Vector3f() : new Vector3f(part.wide(), part.tall(), part.deep());
+        return new Transformation(corner, turn, size, new Quaternionf());
+    }
+
+    /** Moves to a new frame, gliding over the given number of ticks. */
+    private void frame(Golem golem, Pose pose, int glide, float swing) {
+        golem.pose = pose;
+        for (int i = 0; i < golem.parts.size(); i++) {
+            BlockDisplay display = golem.parts.get(i);
+            display.setInterpolationDelay(0);
+            display.setInterpolationDuration(glide);
+            display.setTransformation(place(PARTS.get(i), pose, swing));
+        }
+    }
+
+    @Override
+    public void run() {
+        for (Iterator<Golem> it = golems.values().iterator(); it.hasNext(); ) {
+            Golem golem = it.next();
+            Mob mob = golem.mob;
+            if (!mob.isValid() || mob.isDead()) {
+                if (mob.isDead()) {
+                    burst(mob.getLocation().add(0, 2, 0), 150, 1.2);
+                    mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_IRON_GOLEM_DEATH, 2, 0.7f);
+                }
+                remove(golem);
+                it.remove();
+                continue;
+            }
+            if (golem.parts.stream().anyMatch(part -> !part.isValid())) {
+                dress(golem);
+            }
+            fly(golem);
+            if (golem.ticks >= 0) {
+                if (golem.throwing) {
+                    throwRock(golem);
+                } else {
+                    smash(golem);
+                }
+            } else {
+                walk(golem);
+                choose(golem);
+            }
+            follow(golem);
+        }
+    }
+
+    private void follow(Golem golem) {
+        Location at = golem.mob.getLocation();
+        at.setYaw(golem.ticks >= 0 ? golem.yaw : golem.mob.getBodyYaw());
+        at.setPitch(0);
+        golem.parts.forEach(part -> part.teleport(at));
+    }
+
+    private void walk(Golem golem) {
+        Vector velocity = golem.mob.getVelocity();
+        boolean moving = golem.mob.getPathfinder().hasPath() || Math.hypot(velocity.getX(), velocity.getZ()) > 0.05;
+        if (Bukkit.getCurrentTick() % 4 != 0) {
+            return;
+        }
+        golem.walked = moving ? golem.walked + 1.2 : 0;
+        float swing = (float) (Math.sin(golem.walked) * 25);
+        frame(golem, STAND, 4, swing);
+        if (moving && swing != 0 && Math.abs(swing) > 20) {
+            golem.mob.getWorld().playSound(golem.mob.getLocation(), Sound.ENTITY_IRON_GOLEM_STEP, 1, 0.6f);
+        }
+    }
+
+    /** Starts whichever attack suits how far away the target is. */
+    private void choose(Golem golem) {
+        Mob mob = golem.mob;
+        if (!(mob.getTarget() instanceof Player target) || !canHit(target) || target.getWorld() != mob.getWorld()) {
+            return;
+        }
+        int now = Bukkit.getCurrentTick();
+        double distance = target.getLocation().distance(mob.getLocation());
+        boolean smash = distance <= SMASH_RADIUS - 0.5 && now >= golem.nextSmash;
+        boolean rock = distance > 6 && distance <= 30 && now >= golem.nextThrow && mob.hasLineOfSight(target);
+        if (!smash && !rock) {
+            return;
+        }
+        golem.throwing = rock;
+        golem.ticks = 0;
+        golem.yaw = yawTo(mob.getLocation(), target.getLocation());
+        mob.getPathfinder().stopPathfinding();
+        mob.setAware(false);
+        face(golem);
+    }
+
+    private static float yawTo(Location from, Location to) {
+        return (float) Math.toDegrees(Math.atan2(-(to.getX() - from.getX()), to.getZ() - from.getZ()));
+    }
+
+    private void face(Golem golem) {
+        golem.mob.setRotation(golem.yaw, 0);
+        golem.mob.setBodyYaw(golem.yaw);
+    }
+
+    private void finish(Golem golem) {
+        golem.ticks = -1;
+        golem.mob.setAware(true);
+        frame(golem, STAND, 6, 0);
+    }
+
+    private void smash(Golem golem) {
+        Mob mob = golem.mob;
+        Location feet = mob.getLocation();
+        int tick = golem.ticks++;
+        if (tick == 0) {
+            frame(golem, SMASH_RAISE, 6, 0);
+            mob.getWorld().playSound(feet, Sound.ENTITY_IRON_GOLEM_REPAIR, 2, 0.5f);
+        }
+        // The warning: a ring showing how far the smash reaches.
+        if (tick < 22 && tick % 4 == 0) {
+            ring(feet, SMASH_RADIUS, Color.fromRGB(0x4CAF50));
+        }
+        if (tick == 22) {
+            frame(golem, SMASH_DOWN, 3, 0);
+        }
+        if (tick == 25) {
+            mob.getWorld().playSound(feet, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.6f);
+            for (double radius = 1.5; radius <= SMASH_RADIUS; radius += 1.5) {
+                for (int i = 0; i < 16; i++) {
+                    double angle = Math.PI * 2 * i / 16;
+                    burst(feet.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius), 6, 0.2);
+                }
+            }
+            for (Player player : mob.getWorld().getPlayers()) {
+                double dx = player.getLocation().getX() - feet.getX();
+                double dz = player.getLocation().getZ() - feet.getZ();
+                double up = player.getLocation().getY() - feet.getY();
+                // Jumping over the shockwave dodges it.
+                if (canHit(player) && Math.hypot(dx, dz) <= SMASH_RADIUS && up < 0.6 && up > -3) {
+                    hit(mob, player, damage(mob));
+                    player.setVelocity(new Vector(dx, 0, dz).normalize().multiply(0.6).setY(0.6));
+                }
+            }
+        }
+        if (tick >= 45) {
+            golem.nextSmash = Bukkit.getCurrentTick() + 80;
+            finish(golem);
+        }
+    }
+
+    private void throwRock(Golem golem) {
+        Mob mob = golem.mob;
+        int tick = golem.ticks++;
+        if (tick == 0) {
+            frame(golem, ROCK_GRAB, 6, 0);
+            mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_STONE_BREAK, 2, 0.5f);
+        }
+        if (tick == 14) {
+            frame(golem, ROCK_LIFT, 6, 0);
+            // Aim is taken now, so moving off the marked circle dodges the rock.
+            if (mob.getTarget() instanceof Player target && target.getWorld() == mob.getWorld()) {
+                golem.aim = target.getLocation();
+                golem.yaw = yawTo(mob.getLocation(), golem.aim);
+                face(golem);
+            }
+        }
+        if (golem.aim != null && tick >= 14 && tick % 4 == 0) {
+            ring(golem.aim, ROCK_RADIUS, Color.fromRGB(0x8D6E63));
+        }
+        if (tick == 32) {
+            frame(golem, ROCK_THROW, 3, 0);
+            if (golem.aim != null) {
+                launch(golem);
+            }
+        }
+        if (tick >= 55) {
+            golem.nextThrow = Bukkit.getCurrentTick() + 120;
+            finish(golem);
+        }
+    }
+
+    private void launch(Golem golem) {
+        Location start = golem.mob.getLocation().add(0, 4.5, 0);
+        golem.from = start.toVector();
+        golem.rockTicks = 0;
+        start.setYaw(0);
+        start.setPitch(0);
+        golem.rock = start.getWorld().spawn(start, BlockDisplay.class, display -> {
+            display.setPersistent(false);
+            display.setBlock(Material.MOSSY_COBBLESTONE.createBlockData());
+            display.setTeleportDuration(1);
+            display.setTransformation(new Transformation(new Vector3f(-0.6f, -0.6f, -0.6f), new Quaternionf(),
+                    new Vector3f(1.2f), new Quaternionf()));
+        });
+        golem.mob.getWorld().playSound(start, Sound.ENTITY_IRON_GOLEM_ATTACK, 2, 0.6f);
+    }
+
+    /** Moves a thrown rock along its arc, and breaks it where it lands. */
+    private void fly(Golem golem) {
+        BlockDisplay rock = golem.rock;
+        if (rock == null) {
+            return;
+        }
+        if (!rock.isValid()) {
+            golem.rock = null;
+            return;
+        }
+        double along = ++golem.rockTicks / (double) FLIGHT;
+        Vector to = golem.aim.toVector().add(new Vector(0, 0.5, 0));
+        Vector point = golem.from.clone().add(to.subtract(golem.from).multiply(along));
+        point.setY(point.getY() + Math.sin(Math.PI * Math.min(1, along)) * 2.5);
+        Location at = point.toLocation(rock.getWorld());
+        rock.teleport(at);
+        burst(at, 3, 0.3);
+        boolean struck = golem.rockTicks > 3 && at.getBlock().getType().isSolid();
+        for (Player player : rock.getWorld().getPlayers()) {
+            struck |= canHit(player) && player.getLocation().add(0, 1, 0).distanceSquared(at) <= 1.7;
+        }
+        if (!struck && along < 1) {
+            return;
+        }
+        for (Player player : rock.getWorld().getPlayers()) {
+            if (canHit(player) && player.getLocation().add(0, 0.8, 0).distance(at) <= ROCK_RADIUS) {
+                hit(golem.mob, player, damage(golem.mob) * 0.8);
+            }
+        }
+        burst(at, 80, 0.9);
+        rock.getWorld().spawnParticle(Particle.EXPLOSION, at, 1);
+        rock.getWorld().playSound(at, Sound.BLOCK_STONE_BREAK, 2, 0.6f);
+        rock.remove();
+        golem.rock = null;
+    }
+
+    /** The smash does the spawner's damage setting, or 12 if none is set. */
+    private static double damage(Mob mob) {
+        AttributeInstance attack = mob.getAttribute(Attribute.ATTACK_DAMAGE);
+        // A husk's own damage is 3, so anything else was set on the spawner.
+        return attack != null && attack.getBaseValue() != 3 ? attack.getBaseValue() : SMASH_DAMAGE;
+    }
+
+    private void hit(Mob mob, Player player, double amount) {
+        striking = true;
+        try {
+            player.damage(amount, mob);
+        } finally {
+            striking = false;
+        }
+    }
+
+    private static boolean canHit(Player player) {
+        return !player.isDead() && (player.getGameMode() == GameMode.SURVIVAL
+                || player.getGameMode() == GameMode.ADVENTURE);
+    }
+
+    private static void ring(Location centre, double radius, Color colour) {
+        for (int i = 0; i < 40; i++) {
+            double angle = Math.PI * 2 * i / 40;
+            DamageSets.dust(centre.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius),
+                    colour, 1, 0);
+        }
+    }
+
+    private static void burst(Location at, int count, double spread) {
+        World world = at.getWorld();
+        world.spawnParticle(Particle.BLOCK, at, count, spread, spread, spread, 0,
+                Material.MOSS_BLOCK.createBlockData());
+    }
+
+    private static void remove(Golem golem) {
+        golem.parts.forEach(BlockDisplay::remove);
+        if (golem.rock != null) {
+            golem.rock.remove();
+        }
+    }
+
+    void shutdown() {
+        golems.values().forEach(golem -> {
+            remove(golem);
+            if (golem.mob.isValid()) {
+                golem.mob.setAware(true);
+            }
+        });
+        golems.clear();
+    }
+
+    /** The golem hurts with its attacks only, not by bumping into people. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onBump(EntityDamageByEntityEvent event) {
+        if (!striking && golems.containsKey(event.getDamager().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** An invisible mob does not flash red, so show the hit another way. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent event) {
+        if (event.getEntity() instanceof LivingEntity mob && golems.containsKey(mob.getUniqueId())) {
+            burst(mob.getLocation().add(0, 2.5, 0), 20, 0.6);
+            mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_IRON_GOLEM_HURT, 1, 0.8f);
+        }
+    }
+
+    /** A husk left in water would turn into a zombie. */
+    @EventHandler(ignoreCancelled = true)
+    public void onDrown(EntityTransformEvent event) {
+        if (golems.containsKey(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+}

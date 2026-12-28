@@ -243,6 +243,23 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 - Mobs appear up to 5 blocks from the spawner's spawn spot, on solid ground.
 - **Attributes** → **View distance** sets how close a player gets before the mob notices them (1 to 128 blocks, or `none`). A mob that is hit still fights back. It applies to newly spawned mobs.
 
+## Moss Golem (test boss)
+
+A custom boss made from green block displays, so no resource pack is needed. The `mossgolem` spawner
+is created automatically with 400 health:
+
+    /spawners give mossgolem
+
+Place the block and a golem appears within 30 seconds. One at a time.
+
+| Attack | Frames | Warning | Damage | Dodge |
+|---|---|---|---|---|
+| Smash (close) | 2 | green ring, 5 blocks | 12 | jump or leave the ring |
+| Rock throw (6-30 blocks) | 3 | brown circle | about 10 | leave the circle |
+
+A damage setting on the spawner changes the smash damage, and the rock does 80% of it. Any spawner
+named `mossgolem` spawns the golem, including one picked for a boss arena.
+
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

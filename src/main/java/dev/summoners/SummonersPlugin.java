@@ -59,10 +59,13 @@ public final class SummonersPlugin extends JavaPlugin {
             return;
         }
         store = loaded;
+        createMossGolem();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
         Bukkit.getPluginManager().registerEvents(mobs, this);
+        Bukkit.getPluginManager().registerEvents(mobs.golem, this);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.golem, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -277,8 +280,31 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         if (mobSpawning != null) {
             mobSpawning.removeBars();
+            mobSpawning.golem.shutdown();
         }
         economy.save();
+        store.save();
+    }
+
+    /** Sets up the test boss's spawner the first time, so it only has to be given out and placed. */
+    private void createMossGolem() {
+        if (store.byName(true, MossGolem.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, MossGolem.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 400;
+        type.size = 2.2;
+        type.speed = 0.9;
+        type.sight = 32;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.MOSS_BLOCK;
+        type.customName = "Moss Golem";
+        type.colour = "#4CAF50";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
         store.save();
     }
 
