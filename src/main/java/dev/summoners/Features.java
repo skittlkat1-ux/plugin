@@ -13,6 +13,7 @@ final class Features {
 
     private final YamlFile pouchFile;
     private final YamlFile questFile;
+    private final YamlFile dailyFile;
     Pouch pouch;
     Quests quests;
     private Trading trading;
@@ -20,11 +21,13 @@ final class Features {
     Features(SummonersPlugin plugin) {
         pouchFile = new YamlFile(plugin.getDataFolder(), "pouch.yml", plugin.getLogger());
         questFile = new YamlFile(plugin.getDataFolder(), "quests.yml", plugin.getLogger());
+        dailyFile = new YamlFile(plugin.getDataFolder(), "daily.yml", plugin.getLogger());
     }
 
     void load() throws IOException, InvalidConfigurationException {
         pouchFile.load();
         questFile.load();
+        dailyFile.load();
     }
 
     void enable(SummonersPlugin plugin, Economy economy, RankStore ranks) {
@@ -34,8 +37,14 @@ final class Features {
         Parties parties = new Parties(economy);
         Npcs npcs = new Npcs(plugin);
         StarterKit kit = new StarterKit(plugin, ranks);
+        Daily daily = new Daily(dailyFile, economy, ranks);
+        register(plugin, "daily", (player, args) -> {
+            boolean edit = args.length == 1 && args[0].equalsIgnoreCase("edit")
+                    && player.hasPermission(SummonersPlugin.PERMISSION);
+            player.openInventory(new Daily.DailyMenu(plugin, daily, player, edit).getInventory());
+        });
         for (org.bukkit.event.Listener listener : new org.bukkit.event.Listener[] {pouch, quests, trading, parties,
-                npcs, kit}) {
+                npcs, kit, daily}) {
             Bukkit.getPluginManager().registerEvents(listener, plugin);
         }
         register(plugin, "npc", (player, args) -> {

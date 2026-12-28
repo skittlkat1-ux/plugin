@@ -94,6 +94,10 @@ commands:
     description: Choose your starter kit.
     usage: "/starterkit"
     permission: summoners.starterkit
+  daily:
+    description: Claim your daily reward.
+    usage: "/daily [edit]"
+    permission: summoners.daily
   visible:
     description: Show spawner blocks as redstone.
     usage: "/visible"
@@ -136,6 +140,9 @@ commands:
     permission: summoners.shop
 
 permissions:
+  summoners.daily:
+    description: Allows claiming daily rewards.
+    default: true
   summoners.pouch:
     description: Open your pouch.
     default: true

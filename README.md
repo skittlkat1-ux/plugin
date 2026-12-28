@@ -348,6 +348,12 @@ critical hit, grey for damage over time.
   `/starterkit reset <player>` (admins) lets someone choose again.
 - Anyone without a rank is given **Member**.
 
+## Daily rewards
+
+`/daily` is a 30 day track with one claim a day. Missing a day keeps your place, and it starts again after
+day 30. `/daily edit` (admins) sets each day to coins, an item stack or a rank; days not set give 100 coins.
+A rank reward never moves a player down the rank list. Saved in `daily.yml`.
+
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

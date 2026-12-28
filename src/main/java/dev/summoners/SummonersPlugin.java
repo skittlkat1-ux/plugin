@@ -59,7 +59,7 @@ public final class SummonersPlugin extends JavaPlugin {
             features = new Features(this);
             features.load();
         } catch (Exception e) {
-            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml, areas.yml, spawn.yml, shop.yml, crafting.yml, pouch.yml or quests.yml. They have been left untouched; "
+            getLogger().log(Level.SEVERE, "Could not read data.yml, balances.yml, gear.yml, ranks.yml, arenas.yml, warps.yml, areas.yml, spawn.yml, shop.yml, crafting.yml, pouch.yml, quests.yml or daily.yml. They have been left untouched; "
                     + "fix or restore them and restart.", e);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
