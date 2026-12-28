@@ -6,18 +6,25 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -51,16 +58,57 @@ final class Hub implements Listener {
                 && stack.getItemMeta().getPersistentDataContainer().has(KEY);
     }
 
-    /** Gives the star if the player has none, in the last hotbar slot when that is free. */
+    private static final int SLOT = 8;
+
+    /** Puts the star in the ninth hotbar slot, moving whatever was there, and removes any other. */
     private static void give(Player player) {
-        if (Arrays.stream(player.getInventory().getContents()).anyMatch(Hub::is)) {
+        PlayerInventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            if (slot != SLOT && is(inventory.getItem(slot))) {
+                inventory.setItem(slot, null);
+            }
+        }
+        ItemStack there = inventory.getItem(SLOT);
+        if (is(there)) {
             return;
         }
-        ItemStack last = player.getInventory().getItem(8);
-        if (last == null || last.isEmpty()) {
-            player.getInventory().setItem(8, star());
-        } else {
-            player.getInventory().addItem(star());
+        ItemStack moved = there == null ? null : there.clone();
+        inventory.setItem(SLOT, star());
+        if (moved != null && !moved.isEmpty()) {
+            inventory.addItem(moved).values()
+                    .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+        }
+    }
+
+    /** Stops the star being moved, by clicking it or by pressing 9 over another slot. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onClick(InventoryClickEvent event) {
+        if (is(event.getCurrentItem()) || is(event.getCursor())
+                || event.getClick() == ClickType.NUMBER_KEY && event.getHotbarButton() == SLOT) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        if (is(event.getMainHandItem()) || is(event.getOffHandItem())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** So the star cannot be put into item frames. NPCs are left to their own clicks. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onUseOnEntity(PlayerInteractEntityEvent event) {
+        if (is(event.getPlayer().getInventory().getItem(event.getHand()))
+                && !(event.getRightClicked() instanceof Mannequin)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onArmorStand(PlayerArmorStandManipulateEvent event) {
+        if (is(event.getPlayerItem())) {
+            event.setCancelled(true);
         }
     }
 

@@ -31,7 +31,8 @@ public final class MenuListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (menu.adminOnly() && !player.hasPermission(SummonersPlugin.PERMISSION)) {
+        if (menu.adminOnly() && !player.hasPermission(SummonersPlugin.PERMISSION)
+                || own && Hub.is(event.getCurrentItem())) {
             return;
         }
         if (own && menu instanceof EtableMenu table) {

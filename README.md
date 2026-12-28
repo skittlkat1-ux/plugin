@@ -350,9 +350,9 @@ critical hit, grey for damage over time.
 
 ## Menu
 
-Every player carries a **Menu** nether star (last hotbar slot). Right-click it, or type `/menu`, for
+Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for
 buttons to quests, daily rewards, pouch, levels, crafting, reforging, enchanting, shop, sell, warps, spawn,
-bosses, leaderboards, settings, parties and trading. It cannot be dropped or lost on death.
+bosses, leaderboards, settings, parties and trading. It cannot be moved, dropped or lost on death.
 
 ## Daily rewards
 
