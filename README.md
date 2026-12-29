@@ -360,11 +360,6 @@ bosses, leaderboards, settings, parties and trading. It cannot be moved, dropped
 day 30. `/daily edit` (admins) sets each day to coins, an item stack or a rank; days not set give 100 coins.
 A rank reward never moves a player down the rank list. Saved in `daily.yml`.
 
-## Looks
-
-Every weapon, pickaxe and drill looks like a different game item (set in `Looks.java`), so they can be told
-apart without a resource pack. A pack can still pick textures by each item's custom model data string.
-
 ## Magic items
 
 Get them from `/allgear` → Magic items, and right-click to use. They stack, can also be added to spawner drops, and are not used up at full health or in creative.

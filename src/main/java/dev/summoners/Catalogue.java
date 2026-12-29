@@ -667,8 +667,6 @@ final class Catalogue {
         model.setStrings(List.of(id));
         meta.setCustomModelDataComponent(model);
 
-        Looks.apply(id, meta);
-
         meta.getPersistentDataContainer().set(ID_KEY, PersistentDataType.STRING, id);
         meta.getPersistentDataContainer().set(GearDraft.GEAR_KEY, PersistentDataType.BYTE, (byte) 1);
         stack.setItemMeta(meta);

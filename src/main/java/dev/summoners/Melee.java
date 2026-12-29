@@ -332,6 +332,12 @@ final class Melee implements Listener, Runnable {
         return weapon == null ? 0 : weapon.tier;
     }
 
+    /** The model this weapon's kind uses in place of its item's own, or null. */
+    static String model(String id) {
+        Weapon weapon = WEAPONS.get(id);
+        return weapon == null ? null : weapon.kind.model;
+    }
+
     static String name(String id) {
         return WEAPONS.get(id).name;
     }
