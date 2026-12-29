@@ -227,7 +227,7 @@ final class SpeedSets implements Listener, Runnable {
     }
 
     private void startWait(Player player, String set) {
-        readyAt.put(set + " " + player.getUniqueId(), now() + Enchants.cooldown(player, SETS.get(set).cooldownTicks()));
+        readyAt.put(set + " " + player.getUniqueId(), now() + Enchants.armourCooldown(player, SETS.get(set).cooldownTicks()));
     }
 
     // The tick.

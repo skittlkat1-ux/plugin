@@ -437,7 +437,8 @@ final class MiningGear implements Listener, Runnable {
         if (Bukkit.getCurrentTick() < readyAt.getOrDefault(player.getUniqueId(), 0)) {
             return false;
         }
-        readyAt.put(player.getUniqueId(), Bukkit.getCurrentTick() + seconds * 20);
+        readyAt.put(player.getUniqueId(),
+                Bukkit.getCurrentTick() + Enchants.armourCooldown(player, seconds * 20));
         return true;
     }
 

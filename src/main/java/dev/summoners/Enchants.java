@@ -5,6 +5,15 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -27,7 +36,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * The custom enchants for the particle weapons, levels 1 to 5, bought in /etable with shards. Each one's
  * level is kept on the item, and applies while the weapon is in the main hand.
  */
-final class Enchants implements Listener {
+final class Enchants implements Listener, Runnable {
 
     private static final String SWORD = "sword";
     private static final String AXE = "axe";
@@ -58,13 +67,30 @@ final class Enchants implements Listener {
         JAVELIN("Javelin", List.of(SPEAR)),
         MULTISHOT("Multishot", List.of(BOW)),
         RICOCHET("Ricochet", List.of(BOW)),
-        LINGERING("Lingering", List.of(BOW));
+        LINGERING("Lingering", List.of(BOW)),
+        // Armour. Each worn piece adds its own level.
+        VITALITY("Vitality", List.of("chestplate", "leggings")),
+        RECOVERY("Recovery", List.of("chestplate")),
+        THORNED("Thorned", List.of("helmet", "chestplate", "leggings", "boots")),
+        EVASION("Evasion", List.of("leggings", "boots"), 1),
+        ANCHORED("Anchored", List.of("leggings", "boots")),
+        FLEET("Fleet", List.of("boots")),
+        FOCUS("Focus", List.of("helmet")),
+        LAST_STAND("Last Stand", List.of("chestplate")),
+        PROSPECTOR("Prospector", List.of("helmet"));
 
         final String label;
         private final List<String> weapons;
         private final NamespacedKey key;
+        /** The highest level. */
+        final int max;
 
         Type(String label, List<String> weapons) {
+            this(label, weapons, 5);
+        }
+
+        Type(String label, List<String> weapons, int max) {
+            this.max = max;
             this.label = label;
             this.weapons = weapons;
             this.key = new NamespacedKey("summoners", "enchant_" + name().toLowerCase(Locale.ROOT));
@@ -92,6 +118,15 @@ final class Enchants implements Listener {
                 case MULTISHOT -> 6 * level + "% chance of a second arrow";
                 case RICOCHET -> 10 * level + "% chance to bounce for half damage";
                 case LINGERING -> "Arrow effects last " + 10 * level + "% longer";
+                case VITALITY -> "+" + trim(0.4 * level) + " hearts";
+                case RECOVERY -> "Heal half a heart every " + (8 - level) + "s when not hit for 5s";
+                case THORNED -> 3 * level + "% chance to deal " + 2 * level + " damage back";
+                case EVASION -> "2% chance to dodge a hit";
+                case ANCHORED -> 15 * level + "% less knockback";
+                case FLEET -> "+" + 2 * level + "% movement speed";
+                case FOCUS -> 3 * level + "% shorter armour ability cooldowns";
+                case LAST_STAND -> 5 * level + "% less damage below 30% health";
+                case PROSPECTOR -> 2 * level + "% chance of 40 coins when mining";
             };
         }
     }
@@ -112,14 +147,29 @@ final class Enchants implements Listener {
                 .getOrDefault(Catalogue.ID_KEY, PersistentDataType.STRING, "");
     }
 
-    /** The enchants that can go on an item; empty for anything but a particle weapon. */
+    /** Which piece of armour this is, such as "boots", or null. */
+    static String armour(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        String name = stack.getType().name();
+        for (String piece : List.of("helmet", "chestplate", "leggings", "boots")) {
+            if (name.endsWith("_" + piece.toUpperCase(Locale.ROOT))) {
+                return piece;
+            }
+        }
+        return null;
+    }
+
+    /** The custom enchants that can go on an item; empty for anything but particle weapons and armour. */
     static List<Type> forItem(ItemStack stack) {
         String id = idOf(stack);
         int cut = id.indexOf('_');
-        if (cut < 0) {
+        String piece = armour(stack);
+        if (piece == null && cut < 0) {
             return List.of();
         }
-        String kind = id.substring(0, cut);
+        String kind = piece != null ? piece : id.substring(0, cut);
         List<Type> found = new ArrayList<>();
         for (Type type : Type.values()) {
             if (type.weapons.contains(kind)) {
@@ -134,12 +184,21 @@ final class Enchants implements Listener {
             return 0;
         }
         return Math.clamp(stack.getItemMeta().getPersistentDataContainer()
-                .getOrDefault(type.key, PersistentDataType.INTEGER, 0), 0, 5);
+                .getOrDefault(type.key, PersistentDataType.INTEGER, 0), 0, type.max);
     }
 
     /** The level on whatever the player is holding. */
     static int level(Player player, Type type) {
         return level(player.getInventory().getItemInMainHand(), type);
+    }
+
+    /** The levels of an armour enchant added up over everything worn. */
+    static int worn(Player player, Type type) {
+        int total = 0;
+        for (ItemStack piece : player.getInventory().getArmorContents()) {
+            total += level(piece, type);
+        }
+        return total;
     }
 
     static String name(Type type, int level) {
@@ -187,6 +246,11 @@ final class Enchants implements Listener {
         return (int) Math.round(ticks * (1 - 0.05 * level(player, Type.QUICKCAST)));
     }
 
+    /** A cooldown for an armour ability, which Focus shortens too. */
+    static int armourCooldown(Player player, int ticks) {
+        return (int) Math.round(cooldown(player, ticks) * (1 - 0.03 * worn(player, Type.FOCUS)));
+    }
+
     /** How many times faster the held weapon attacks. */
     static double speed(Player player) {
         return 1 + 0.05 * level(player, Type.SWIFTNESS);
@@ -212,8 +276,122 @@ final class Enchants implements Listener {
 
     private final Economy economy;
 
-    Enchants(Economy economy) {
+    private final Store store;
+
+    Enchants(Economy economy, Store store) {
         this.economy = economy;
+        this.store = store;
+    }
+
+    // Armour.
+
+    private static final NamespacedKey VITALITY_KEY = new NamespacedKey("summoners", "vitality");
+    private static final NamespacedKey FLEET_KEY = new NamespacedKey("summoners", "fleet");
+    private static final NamespacedKey ANCHORED_KEY = new NamespacedKey("summoners", "anchored");
+    private static final int PROSPECT_COINS = 40;
+
+    private final Map<UUID, Integer> hurtAt = new HashMap<>();
+    private final Map<UUID, Integer> healAt = new HashMap<>();
+    private boolean thorning;
+
+    /** Runs twice a second. */
+    @Override
+    public void run() {
+        int now = Bukkit.getCurrentTick();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            boost(player, Attribute.MAX_HEALTH, VITALITY_KEY, 0.8 * worn(player, Type.VITALITY),
+                    AttributeModifier.Operation.ADD_NUMBER);
+            boost(player, Attribute.MOVEMENT_SPEED, FLEET_KEY, 0.02 * worn(player, Type.FLEET),
+                    AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+            boost(player, Attribute.KNOCKBACK_RESISTANCE, ANCHORED_KEY,
+                    Math.min(1, 0.15 * worn(player, Type.ANCHORED)), AttributeModifier.Operation.ADD_NUMBER);
+            int recovery = worn(player, Type.RECOVERY);
+            UUID id = player.getUniqueId();
+            if (recovery > 0 && !player.isDead() && now - hurtAt.getOrDefault(id, -1000) >= 100
+                    && now >= healAt.getOrDefault(id, 0)) {
+                healAt.put(id, now + 20 * (8 - Math.min(5, recovery)));
+                DamageSets.heal(player, 1);
+            }
+        }
+    }
+
+    private static void boost(Player player, Attribute attribute, NamespacedKey key, double amount,
+                              AttributeModifier.Operation operation) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null) {
+            return;
+        }
+        AttributeModifier has = instance.getModifiers().stream().filter(m -> key.equals(m.getKey()))
+                .findFirst().orElse(null);
+        if (has != null && Math.abs(has.getAmount() - amount) < 1e-9) {
+            return;
+        }
+        if (has != null) {
+            instance.removeModifier(has);
+        }
+        if (amount > 0) {
+            instance.addTransientModifier(new AttributeModifier(key, amount, operation));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onArmour(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        if (event instanceof EntityDamageByEntityEvent && chance(2 * worn(player, Type.EVASION))) {
+            event.setCancelled(true);
+            player.sendActionBar(Component.text("Dodged!", NamedTextColor.AQUA));
+            return;
+        }
+        int stand = worn(player, Type.LAST_STAND);
+        AttributeInstance max = player.getAttribute(Attribute.MAX_HEALTH);
+        if (stand > 0 && max != null && player.getHealth() < max.getValue() * 0.3) {
+            event.setDamage(event.getDamage() * (1 - 0.05 * Math.min(5, stand)));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        hurtAt.put(player.getUniqueId(), Bukkit.getCurrentTick());
+        if (thorning || !(event instanceof EntityDamageByEntityEvent hit)) {
+            return;
+        }
+        Object source = hit.getDamager() instanceof Projectile shot ? shot.getShooter() : hit.getDamager();
+        int thorns = worn(player, Type.THORNED);
+        // Each piece rolls as one: the chance is added up, and the damage is that of an average piece.
+        if (source instanceof Mob mob && thorns > 0 && chance(3 * thorns)) {
+            int pieces = 0;
+            for (ItemStack piece : player.getInventory().getArmorContents()) {
+                pieces += level(piece, Type.THORNED) > 0 ? 1 : 0;
+            }
+            double back = 2.0 * thorns / pieces;
+            // After this hit has finished, so that one damage event is not dealt inside another.
+            Bukkit.getScheduler().runTask(SummonersPlugin.getPlugin(SummonersPlugin.class), () -> {
+                if (mob.isValid() && !mob.isDead() && player.isOnline()) {
+                    thorning = true;
+                    try {
+                        mob.damage(back, player);
+                    } finally {
+                        thorning = false;
+                    }
+                }
+            });
+        }
+    }
+
+    /** Before the block's own record is used up. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onProspect(BlockBreakEvent event) {
+        Player player = event.getPlayer();
+        if (player.getGameMode() != GameMode.CREATIVE && store.generated.containsKey(BlockKey.of(event.getBlock()))
+                && chance(2 * worn(player, Type.PROSPECTOR))) {
+            economy.add(player.getUniqueId(), PROSPECT_COINS);
+            player.sendActionBar(Component.text("+" + PROSPECT_COINS + " coins", NamedTextColor.GOLD));
+        }
     }
 
     @EventHandler

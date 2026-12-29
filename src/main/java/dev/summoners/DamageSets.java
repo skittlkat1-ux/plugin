@@ -347,7 +347,7 @@ final class DamageSets implements Listener, Runnable {
     }
 
     private void startWait(Player player, String what, int seconds) {
-        readyAt.put(what + " " + player.getUniqueId(), now() + Enchants.cooldown(player, seconds * 20));
+        readyAt.put(what + " " + player.getUniqueId(), now() + Enchants.armourCooldown(player, seconds * 20));
     }
 
     /** Runs every tick. */

@@ -202,7 +202,7 @@ final class Abilities implements Listener, Runnable {
         if (now < timers.getOrDefault(key, 0)) {
             return false;
         }
-        timers.put(key, now + Enchants.cooldown(player, ticks));
+        timers.put(key, now + Enchants.armourCooldown(player, ticks));
         return true;
     }
 

@@ -239,7 +239,9 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs::updateAggression, 5L, 5L);
 
         Bukkit.getPluginManager().registerEvents(new Shards(), this);
-        Bukkit.getPluginManager().registerEvents(new Enchants(economy), this);
+        Enchants enchants = new Enchants(economy, store);
+        Bukkit.getPluginManager().registerEvents(enchants, this);
+        Bukkit.getScheduler().runTaskTimer(this, enchants, 10L, 10L);
         Bukkit.getPluginManager().registerEvents(new Healing(this), this);
         Bukkit.getPluginManager().registerEvents(new Hunger(), this);
         Bukkit.getOnlinePlayers().forEach(Hunger::fill);

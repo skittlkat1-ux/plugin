@@ -55,9 +55,11 @@ final class EtableMenu extends Menu {
         List<Enchantment> found = new ArrayList<>();
         if (item != null && !item.isEmpty()) {
             RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).forEach(enchant -> {
-                // The particle weapons ignore the game's own enchantments, so none are offered.
+                // The particle weapons ignore the game's own enchantments, so none are offered. Armour only
+                // gets plain Protection from the game.
                 if (!particleWeapon(item) && enchant.getKey().getNamespace().equals("minecraft")
-                        && enchant.canEnchantItem(item)) {
+                        && enchant.canEnchantItem(item)
+                        && (Enchants.armour(item) == null || enchant.getKey().getKey().equals("protection"))) {
                     found.add(enchant);
                 }
             });
@@ -65,7 +67,7 @@ final class EtableMenu extends Menu {
         }
         options = found;
         custom = item == null || item.isEmpty() ? List.of() : Enchants.forItem(item);
-        int count = custom.isEmpty() ? options.size() : custom.size();
+        int count = options.size() + custom.size();
         int pages = pageCount(count, BOOKS.length);
         page = Math.clamp(page, 0, pages - 1);
 
@@ -73,7 +75,8 @@ final class EtableMenu extends Menu {
         for (int i = 0; i < BOOKS.length; i++) {
             int index = page * BOOKS.length + i;
             inventory.setItem(BOOKS[i], index >= count ? filler
-                    : custom.isEmpty() ? book(item, options.get(index)) : book(item, custom.get(index)));
+                    : index < options.size() ? book(item, options.get(index))
+                    : book(item, custom.get(index - options.size())));
         }
         inventory.setItem(TABLE, icon(Material.ENCHANTING_TABLE, "Enchant Item",
                 item == null || item.isEmpty() ? "Click an item in your inventory"
@@ -127,6 +130,19 @@ final class EtableMenu extends Menu {
         return Math.min(next(item, enchant), Shards.TIERS);
     }
 
+    /** As for the game's enchantments: a single-level one takes the lowest shard held. */
+    private int shard(Enchants.Type type, int level) {
+        if (type.max == 1) {
+            for (int t = 1; t <= Shards.TIERS; t++) {
+                if (Shards.count(owner, t) > 0) {
+                    return t;
+                }
+            }
+            return 1;
+        }
+        return level;
+    }
+
     /** Why this can't be added, or null if it can. */
     private String problem(ItemStack item, Enchantment enchant) {
         if (item.getEnchantmentLevel(enchant) >= highest(enchant)) {
@@ -165,15 +181,16 @@ final class EtableMenu extends Menu {
 
     private ItemStack book(ItemStack item, Enchants.Type type) {
         int has = Enchants.level(item, type);
-        String problem = has >= Shards.TIERS ? "Already at its highest level" : null;
-        int level = Math.min(has + 1, Shards.TIERS);
-        ItemStack stack = new ItemStack(problem == null && Shards.count(owner, level) > 0
+        String problem = has >= type.max ? "Already at its highest level" : null;
+        int level = Math.min(has + 1, type.max);
+        int shard = shard(type, level);
+        ItemStack stack = new ItemStack(problem == null && Shards.count(owner, shard) > 0
                 ? Material.ENCHANTED_BOOK : Material.BOOK);
         ItemMeta meta = stack.getItemMeta();
         meta.customName(Component.text(Enchants.name(type, level), NamedTextColor.AQUA)
                 .decoration(TextDecoration.ITALIC, false));
         meta.lore(lines(type.describe(level), "On your item: " + (has == 0 ? "none" : "level " + has),
-                cost(problem, level)));
+                cost(problem, shard)));
         stack.setItemMeta(meta);
         return stack;
     }
@@ -184,12 +201,13 @@ final class EtableMenu extends Menu {
             return;
         }
         int level = Enchants.level(item, type) + 1;
-        if (level > Shards.TIERS) {
+        if (level > type.max) {
             player.sendMessage(line("Already at its highest level.", NamedTextColor.RED));
             return;
         }
-        if (!Shards.take(player, level)) {
-            player.sendMessage(line("You need a tier " + level + " enchant shard.", NamedTextColor.RED));
+        int shard = shard(type, level);
+        if (!Shards.take(player, shard)) {
+            player.sendMessage(line("You need a tier " + shard + " enchant shard.", NamedTextColor.RED));
             return;
         }
         inventory.setItem(ITEM, Enchants.with(item, type, level));
@@ -252,10 +270,10 @@ final class EtableMenu extends Menu {
                 if (slot != BOOKS[i]) {
                     continue;
                 }
-                if (index < custom.size()) {
-                    enchant(player, custom.get(index));
-                } else if (custom.isEmpty() && index < options.size()) {
+                if (index < options.size()) {
                     enchant(player, options.get(index));
+                } else if (index - options.size() < custom.size()) {
+                    enchant(player, custom.get(index - options.size()));
                 }
             }
         }

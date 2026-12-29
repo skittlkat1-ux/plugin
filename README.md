@@ -591,3 +591,8 @@ Run these as an operator in survival unless noted.
 - **Sneak and hold** abilities fire after 1.5 or 2 seconds of sneaking.
 - Speed is applied as walking speed, so it does not change the field of view. The game limits it to +400%.
 - Faster attack speed also shortens the wait between shots on catalogue bows, not on ordinary bows.
+
+## Armour enchants
+
+`/etable` offers armour only Protection from the game, plus Vitality, Recovery, Thorned, Evasion (one level),
+Anchored, Fleet, Focus, Last Stand and Prospector. Levels on each worn piece add together.

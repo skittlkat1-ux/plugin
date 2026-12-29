@@ -404,7 +404,9 @@ final class MossGolem implements Listener, Runnable {
                 // Jumping over the shockwave dodges it.
                 if (canHit(player) && Math.hypot(dx, dz) <= SMASH_RADIUS && up < 0.6 && up > -3) {
                     hit(mob, player, damage(mob));
-                    player.setVelocity(new Vector(dx, 0, dz).normalize().multiply(0.6).setY(0.6));
+                    AttributeInstance held = player.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
+                    double thrown = held == null ? 1 : Math.max(0, 1 - held.getValue());
+                    player.setVelocity(new Vector(dx, 0, dz).normalize().multiply(0.6).setY(0.6).multiply(thrown));
                 }
             }
         }
