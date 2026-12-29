@@ -830,12 +830,9 @@ final class Melee implements Listener, Runnable {
         return weapon.heavy * Enchants.overcharge(player);
     }
 
+    /** One half of the double slash. The two halves lean opposite ways, so they cross in an X. */
     private void slash(Player player, Weapon weapon, int side) {
-        Vector forward = DamageSets.flat(player.getLocation().getDirection());
-        for (double angle = -45; angle <= 45; angle += 6) {
-            Vector offset = DamageSets.turn(forward, angle).multiply(2.6);
-            dust(player.getLocation().add(0, 1.1 + side * angle / 60.0, 0).add(offset), weapon.colour, 1.2f);
-        }
+        blade(player, weapon, 2.8, 100, side, side * 1.5);
         hitAll(player, weapon, inArc(player, reach(player, 3), width(player, 90)), swung(player, weapon, weapon.damage * 0.66));
         sound(player, Sound.ENTITY_PLAYER_ATTACK_SWEEP, side > 0 ? 1.5f : 1.7f);
     }
@@ -1298,11 +1295,23 @@ final class Melee implements Listener, Runnable {
      * Swipes take turns going each way.
      */
     private void swipe(Player player, Weapon weapon, double range, double degrees) {
+        int side = swipeSide.merge(player.getUniqueId(), 1, Integer::sum) % 2 == 0 ? 1 : -1;
+        blade(player, weapon, range, degrees, side, 0.6);
+        Vector look = player.getLocation().getDirection();
+        double slope = Math.clamp(look.getY(), -0.7, 0.7);
+        player.getWorld().spawnParticle(Particle.SWEEP_ATTACK, player.getLocation()
+                .add(DamageSets.flat(look).multiply(range * 0.6)).add(0, 1.15 + slope * range * 0.6, 0), 1);
+    }
+
+    /**
+     * Draws the blade shape. side is which way it sweeps, and lean is how far one side sits above the
+     * other, in blocks.
+     */
+    private void blade(Player player, Weapon weapon, double range, double degrees, int side, double lean) {
         Location centre = player.getLocation().add(0, 1.15, 0);
         Vector look = player.getLocation().getDirection();
         Vector forward = DamageSets.flat(look);
         double slope = Math.clamp(look.getY(), -0.7, 0.7);
-        int side = swipeSide.merge(player.getUniqueId(), 1, Integer::sum) % 2 == 0 ? 1 : -1;
         int edge = blend(weapon.colour, 0xFFFFFF, 0.65);
         int middle = blend(weapon.colour, 0xFFFFFF, 0.2);
         int steps = (int) Math.ceil(degrees / 3);
@@ -1317,7 +1326,7 @@ final class Melee implements Listener, Runnable {
                     // Nothing at the tips, fullest in the middle.
                     double body = Math.sin(Math.PI * along);
                     Vector out = DamageSets.turn(forward, side * (along - 0.5) * degrees);
-                    double tilt = side * (along - 0.5) * 0.6;
+                    double tilt = side * (along - 0.5) * lean;
                     swipeDot(centre, out, range, slope, tilt, edge, (float) (0.5 + 0.6 * body));
                     swipeDot(centre, out, range - 0.22 * body, slope, tilt, middle, (float) (0.5 + 0.5 * body));
                     swipeDot(centre, out, range - 0.48 * body, slope, tilt, weapon.colour,
@@ -1330,8 +1339,6 @@ final class Melee implements Listener, Runnable {
                 combat.later(part, draw);
             }
         }
-        centre.getWorld().spawnParticle(Particle.SWEEP_ATTACK,
-                centre.clone().add(forward.clone().multiply(range * 0.6)).add(0, slope * range * 0.6, 0), 1);
     }
 
     private final Map<UUID, Integer> swipeSide = new HashMap<>();
