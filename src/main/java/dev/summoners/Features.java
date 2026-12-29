@@ -46,7 +46,7 @@ final class Features {
             player.openInventory(new Daily.DailyMenu(plugin, daily, player, edit).getInventory());
         });
         for (org.bukkit.event.Listener listener : new org.bukkit.event.Listener[] {pouch, quests, trading, parties,
-                npcs, kit, daily, hub}) {
+                npcs, kit, daily, hub, new Looks()}) {
             Bukkit.getPluginManager().registerEvents(listener, plugin);
         }
         register(plugin, "npc", (player, args) -> {

@@ -5,6 +5,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -16,6 +17,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 
 import java.util.HashSet;
@@ -90,7 +92,10 @@ final class Hits implements Listener {
             return;
         }
         if (Settings.on(player, Settings.Option.DAMAGE_NUMBERS)) {
-            show(player, mob, damage, crit);
+            // Mobs with more health than the server allows take less, so show the hit at full size.
+        Double scale = mob.getPersistentDataContainer().get(NamespacedKey.fromString("summoners:damage_scale"),
+                PersistentDataType.DOUBLE);
+        show(player, mob, scale == null ? damage : damage / scale, crit);
         }
     }
 

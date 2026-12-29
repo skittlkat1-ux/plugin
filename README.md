@@ -338,7 +338,7 @@ critical hit, grey for damage over time.
 
 - `/npc create <name>` (admins) makes a player-shaped NPC where you stand. Sneak and right-click it to set
   its command, skin (any Minecraft username), name or position.
-- `/pouch` holds stackable items. Kinds already in it are picked up into it, and `/craft` uses what is in it.
+- `/pouch` holds stackable items. Summoner drops go straight into it (see `/settings`), as do kinds already in it, and `/craft` uses what is in it.
   `/sell` does not.
 - `/quests` shows quests; `/quests edit` (admins) writes them: kill, mine or craft, with coin and shard rewards.
 - `/party invite|accept|leave|kick|chat`: up to 5. Members within 30 blocks get half a kill's combat XP.
@@ -359,6 +359,11 @@ bosses, leaderboards, settings, parties and trading. It cannot be moved, dropped
 `/daily` is a 30 day track with one claim a day. Missing a day keeps your place, and it starts again after
 day 30. `/daily edit` (admins) sets each day to coins, an item stack or a rank; days not set give 100 coins.
 A rank reward never moves a player down the rank list. Saved in `daily.yml`.
+
+## Looks
+
+Every weapon, pickaxe and drill looks like a different game item (set in `Looks.java`), so they can be told
+apart without a resource pack. A pack can still pick textures by each item's custom model data string.
 
 ## Magic items
 

@@ -15,7 +15,7 @@ final class Settings {
     enum Option {
         DAMAGE_NUMBERS("Damage numbers", Material.NAME_TAG, true),
         NIGHT_VISION("Night vision", Material.ENDER_EYE, false),
-        POUCH_PICKUP("Pick up into pouch", Material.BUNDLE, true),
+        POUCH_PICKUP("Summoner drops to pouch", Material.BUNDLE, true),
         PARTY_INVITES("Party invites", Material.CAKE, true),
         TRADE_REQUESTS("Trade requests", Material.EMERALD, true);
 

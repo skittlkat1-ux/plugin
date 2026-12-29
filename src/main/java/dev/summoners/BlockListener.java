@@ -162,6 +162,9 @@ public final class BlockListener implements Listener {
     /** Puts items straight into the inventory. Only what does not fit is dropped. */
     private static void giveOrDrop(Player player, Block block, List<ItemStack> drops) {
         for (ItemStack drop : drops) {
+            if (Pouch.stash(player, drop)) {
+                continue;
+            }
             player.getInventory().addItem(drop.clone()).values()
                     .forEach(left -> block.getWorld().dropItemNaturally(block.getLocation(), left));
         }

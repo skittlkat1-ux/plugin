@@ -3,6 +3,7 @@ package dev.summoners;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -33,11 +34,25 @@ final class Pouch implements Listener {
         }
     }
 
+    /** Marks an item a summoner dropped. */
+    private static final NamespacedKey FROM_SUMMONER = NamespacedKey.fromString("summoners:spawned_at");
+    private static Pouch active;
+
     private final YamlFile file;
     private final Map<UUID, List<Entry>> pouches = new HashMap<>();
 
     Pouch(YamlFile file) {
         this.file = file;
+        active = this;
+    }
+
+    /** Puts a summoner's drop in the player's pouch, if they have that switched on and it stacks. */
+    static boolean stash(Player player, ItemStack stack) {
+        if (active == null || !fits(stack) || !Settings.on(player, Settings.Option.POUCH_PICKUP)) {
+            return false;
+        }
+        active.add(player.getUniqueId(), stack);
+        return true;
     }
 
     private List<Entry> of(UUID player) {
@@ -98,9 +113,10 @@ final class Pouch implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
         ItemStack stack = event.getItem().getItemStack();
-        // Only kinds already in the pouch go straight there.
+        // A summoner's drops always go to the pouch; other things only if their kind is already in it.
         if (event.getEntity() instanceof Player player && Settings.on(player, Settings.Option.POUCH_PICKUP)
-                && fits(stack) && find(player.getUniqueId(), stack) != null) {
+                && fits(stack) && (event.getItem().getPersistentDataContainer().has(FROM_SUMMONER)
+                        || find(player.getUniqueId(), stack) != null)) {
             event.setCancelled(true);
             add(player.getUniqueId(), stack);
             event.getItem().remove();

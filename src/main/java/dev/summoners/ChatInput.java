@@ -33,7 +33,7 @@ public final class ChatInput implements Listener {
         SIZE("the size from 0.1 to 16 (1 is normal), or 'none' for normal"),
         SPEED("the speed from 0.1 to 5 (1 is normal), or 'none' for normal"),
         SIGHT("how many blocks away the mob notices players (1-128), or 'none' for normal"),
-        HEALTH("the health from 1 to 10000 (20 is 10 hearts), or 'none' for normal"),
+        HEALTH("the health from 1 to 50000 (20 is 10 hearts), or 'none' for normal"),
         CHANCE("the drop chance as a percentage, 0.01 to 100"),
         TOUGHNESS("the block toughness from 1 to 1000 (1 mines like stone, 3 takes three times as long), or 'none' for stone"),
         NAME("the name, or 'none' for the default"),

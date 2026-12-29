@@ -54,7 +54,7 @@ public final class InputParser {
     }
 
     public static int parseHealth(String text) {
-        return parseInt(text, 1, 10000, "Health");
+        return parseInt(text, 1, 50000, "Health");
     }
 
     public static double parseDecimal(String text, double min, double max, String label) {
