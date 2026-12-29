@@ -128,7 +128,7 @@ Mining a block placed by a summoner puts the drop straight into your inventory; 
 `/allgear` (admins) holds all the gear, with a tab for each weapon type. In the armour categories, left-click gives a full set and right-click shows the pieces.
 
 - Mining armour: +5% mining speed per tier, per piece. Combat armour: toughness and health by tier.
-- Drills mine at most 3x3x3; sneak to mine one block.
+- Drills mine at most 3x3x3; sneak to mine one block. Hold right-click to drill; left-click does nothing with a drill.
 - Each item has a custom model data string (its id, such as `sword_mossy_shiv`) for a resource pack to select textures with.
 
 ## Mob attributes
@@ -483,7 +483,7 @@ Mobs in an arena cannot target or hurt each other.
 
 An arena can have up to 10 bosses, which spawn together; the fight is won when all are dead. Choose them with `/arena gui` → the arena → Bosses (left click adds, right click removes), or list them when creating: `/arena create lair firegolem minion minion`.
 
-Players use `/boss firegolem`, `/boss leave` and `/boss` (list). Each fight pastes its own copy of the arena in a separate empty world, 1000 blocks from any other. Fighting is solo, inventory is kept on death, drops go straight to the winner, and the cooldown starts when the fight starts. After changing the build, run `/arena resave firegolem`. The largest area is 128 x 64 x 128.
+Players use `/boss firegolem`, `/boss leave` and `/boss` (list). Each fight pastes its own copy of the arena in a separate empty world, 1000 blocks from any other. Online party members are brought into the fight with you if they meet the level and cooldown, and each gets the drops and XP. Inventory is kept on death, drops go straight to the winner, and the cooldown starts when the fight starts. After changing the build, run `/arena resave firegolem`. The largest area is 128 x 64 x 128.
 
 ## Tab list
 

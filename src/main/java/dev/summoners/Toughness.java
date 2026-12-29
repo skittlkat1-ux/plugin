@@ -33,20 +33,24 @@ public final class Toughness implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onStartMining(BlockDamageEvent event) {
-        clear(event.getPlayer());
-        Block block = event.getBlock();
+        apply(event.getPlayer(), event.getBlock());
+    }
+
+    /** Sets the player's break speed for mining this block. */
+    void apply(Player player, Block block) {
+        clear(player);
         PlacedSummoner record = store.generated.get(BlockKey.of(block));
         if (record == null || record.material != block.getType()) {
             return;
         }
         SummonerType type = store.byId(record.typeId);
-        AttributeInstance speed = event.getPlayer().getAttribute(Attribute.BLOCK_BREAK_SPEED);
+        AttributeInstance speed = player.getAttribute(Attribute.BLOCK_BREAK_SPEED);
         float hardness = block.getType().getHardness();
         // Blocks that break at once, or never, are left alone.
         if (type == null || speed == null || hardness <= 0) {
             return;
         }
-        double change = likeStone(block, event.getPlayer().getInventory().getItemInMainHand(), hardness)
+        double change = likeStone(block, player.getInventory().getItemInMainHand(), hardness)
                 / Math.max(1, type.toughness) - 1;
         // Transient, so it is never saved with the player.
         speed.addTransientModifier(new AttributeModifier(KEY, change,

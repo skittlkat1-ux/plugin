@@ -27,7 +27,7 @@ final class Parties implements Listener {
 
     private final Economy economy;
     /** Each member's party. The first in the list is the leader. */
-    private final Map<UUID, List<UUID>> parties = new HashMap<>();
+    private static final Map<UUID, List<UUID>> parties = new HashMap<>();
     private final Map<UUID, Invite> invites = new HashMap<>();
 
     Parties(Economy economy) {
@@ -40,6 +40,13 @@ final class Parties implements Listener {
 
     private void tellAll(List<UUID> party, String text) {
         party.stream().map(Bukkit::getPlayer).filter(p -> p != null).forEach(p -> tell(p, text));
+    }
+
+    /** The other online members of this player's party. */
+    static List<Player> others(Player player) {
+        return parties.getOrDefault(player.getUniqueId(), List.of()).stream()
+                .filter(id -> !id.equals(player.getUniqueId()))
+                .map(Bukkit::getPlayer).filter(member -> member != null).map(Player.class::cast).toList();
     }
 
     void command(Player player, String[] args) {

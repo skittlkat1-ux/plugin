@@ -81,7 +81,11 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(engine, this);
         BlockListener blockListener = new BlockListener(store, blocks);
         Bukkit.getPluginManager().registerEvents(blockListener, this);
-        Bukkit.getPluginManager().registerEvents(new Toughness(store), this);
+        Toughness toughness = new Toughness(store);
+        Bukkit.getPluginManager().registerEvents(toughness, this);
+        Drilling drills = new Drilling(store, toughness);
+        Bukkit.getPluginManager().registerEvents(drills, this);
+        Bukkit.getScheduler().runTaskTimer(this, drills, 1L, 1L);
         Bukkit.getPluginManager().registerEvents(new MenuListener(), this);
         Bukkit.getPluginManager().registerEvents(input, this);
 

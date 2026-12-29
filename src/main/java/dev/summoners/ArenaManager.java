@@ -78,7 +78,10 @@ final class ArenaManager implements Listener, Runnable {
         final List<Mob> bosses = new ArrayList<>();
         /** Runs left before a won fight sends the player back, or -1 while fighting. */
         int leaving = -1;
-        final List<ItemStack> overflow = new ArrayList<>();
+        /** Everyone still in the fight. */
+        final List<UUID> members = new ArrayList<>();
+        /** Drops that did not fit in a member's inventory. */
+        final Map<UUID, List<ItemStack>> overflow = new HashMap<>();
     }
 
     /** An empty world. */
@@ -157,14 +160,9 @@ final class ArenaManager implements Listener, Runnable {
             error(player, "That arena is not set up yet.");
             return;
         }
-        long level = Economy.level(economy.combatXp(id));
-        if (level < arena.level) {
-            error(player, "You need combat level " + arena.level + " for this boss. You are level " + level + ".");
-            return;
-        }
-        long wait = arenas.cooldownLeft(arena, id);
-        if (wait > 0) {
-            error(player, "You can fight this boss again in " + (wait / 60) + "m " + (wait % 60) + "s.");
+        String barred = barred(player, arena);
+        if (barred != null) {
+            error(player, barred);
             return;
         }
         if (player.isDead() || world() == null) {
@@ -197,17 +195,11 @@ final class ArenaManager implements Listener, Runnable {
         // Any mobs that were standing in the build when it was saved.
         entities(fight).stream().filter(entity -> entity instanceof Mob).forEach(Entity::remove);
 
-        player.leaveVehicle();
-        arenas.setReturn(id, player.getLocation());
-        Location start = spot(fight, arena.playerSpot);
-        start.setYaw(arena.playerYaw);
-        if (!player.teleport(start)) {
-            arenas.clearReturn(id);
+        if (!join(player, fight)) {
             tickets(fight, false);
             error(player, "You could not be moved to the arena.");
             return;
         }
-        fights.put(id, fight);
         for (SummonerType type : types) {
             Mob boss = mobs.spawnBoss(spot(fight, arena.bossSpot), type);
             if (boss == null || !boss.isValid()) {
@@ -220,6 +212,49 @@ final class ArenaManager implements Listener, Runnable {
         }
         arenas.startCooldown(arena, id);
         player.sendMessage(Component.text("Fight! Use /boss leave to give up.", NamedTextColor.GOLD));
+
+        // The rest of the party comes too, if they could have started this fight themselves.
+        for (Player member : Parties.others(player)) {
+            String reason = fights.containsKey(member.getUniqueId()) || inArenaWorld(member)
+                    ? "You are already in an arena."
+                    : member.isDead() ? "You are dead." : barred(member, arena);
+            if (reason == null && !join(member, fight)) {
+                reason = "You could not be moved to the arena.";
+            }
+            if (reason == null) {
+                arenas.startCooldown(arena, member.getUniqueId());
+                member.sendMessage(Component.text("You joined " + player.getName()
+                        + "'s boss fight. Use /boss leave to give up.", NamedTextColor.GOLD));
+            } else {
+                error(member, "You could not join your party's boss fight. " + reason);
+                error(player, member.getName() + " could not join.");
+            }
+        }
+    }
+
+    /** Why this player may not fight in this arena yet, or null if they may. */
+    private String barred(Player player, Arena arena) {
+        long level = Economy.level(economy.combatXp(player.getUniqueId()));
+        if (level < arena.level) {
+            return "You need combat level " + arena.level + " for this boss. You are level " + level + ".";
+        }
+        long wait = arenas.cooldownLeft(arena, player.getUniqueId());
+        return wait > 0 ? "You can fight this boss again in " + (wait / 60) + "m " + (wait % 60) + "s." : null;
+    }
+
+    private boolean join(Player player, Fight fight) {
+        UUID id = player.getUniqueId();
+        player.leaveVehicle();
+        arenas.setReturn(id, player.getLocation());
+        Location start = spot(fight, fight.arena.playerSpot);
+        start.setYaw(fight.arena.playerYaw);
+        if (!player.teleport(start)) {
+            arenas.clearReturn(id);
+            return false;
+        }
+        fight.members.add(id);
+        fights.put(id, fight);
+        return true;
     }
 
     private boolean taken(Arena arena, int column) {
@@ -263,14 +298,18 @@ final class ArenaManager implements Listener, Runnable {
         // Read before sendBack forgets it.
         Location home = arenas.returnPlace(player.getUniqueId());
         if (fight != null) {
-            clear(fight);
-            tickets(fight, false);
+            fight.members.remove(player.getUniqueId());
+            // The copy stays while anyone else is still in it.
+            if (fight.members.isEmpty()) {
+                clear(fight);
+                tickets(fight, false);
+            }
         }
         if (sendBack && !player.isDead()) {
             sendBack(player);
         }
         if (fight != null) {
-            fight.overflow.forEach(item -> home.getWorld().dropItem(home, item));
+            fight.overflow.getOrDefault(player.getUniqueId(), List.of()).forEach(item -> home.getWorld().dropItem(home, item));
         }
     }
 
@@ -301,6 +340,12 @@ final class ArenaManager implements Listener, Runnable {
     /** Runs twice a second. */
     @Override
     public void run() {
+        // Once per fight, however many are in it.
+        for (Fight fight : fights.values().stream().distinct().toList()) {
+            if (fight.leaving > 0) {
+                fight.leaving--;
+            }
+        }
         for (UUID id : List.copyOf(fights.keySet())) {
             Player player = Bukkit.getPlayer(id);
             Fight fight = fights.get(id);
@@ -314,13 +359,18 @@ final class ArenaManager implements Listener, Runnable {
                 end(player, false);
                 arenas.clearReturn(id);
             } else if (fight.leaving >= 0) {
-                if (fight.leaving-- == 0) {
+                if (fight.leaving == 0) {
                     end(player, true);
                 }
             } else if (fight.bosses.stream().anyMatch(boss -> !boss.isValid() && !boss.isDead())) {
                 error(player, "A boss disappeared, so your cooldown has been reset.");
-                arenas.clearCooldown(fight.arena, id);
-                end(player, true);
+                for (UUID member : List.copyOf(fight.members)) {
+                    arenas.clearCooldown(fight.arena, member);
+                    Player other = Bukkit.getPlayer(member);
+                    if (other != null) {
+                        end(other, true);
+                    }
+                }
             } else {
                 for (Mob boss : fight.bosses) {
                     if (boss.isDead()) {
@@ -332,7 +382,8 @@ final class ArenaManager implements Listener, Runnable {
                         boss.setFallDistance(0);
                     }
                     // Keeps neutral mobs, such as golems, attacking.
-                    if (!(boss.getTarget() instanceof Player)) {
+                    if (!(boss.getTarget() instanceof Player target)
+                            || !fight.members.contains(target.getUniqueId()) || target.isDead()) {
                         boss.setTarget(player);
                     }
                 }
@@ -349,19 +400,26 @@ final class ArenaManager implements Listener, Runnable {
             if (indexOf(fight, event.getEntity()) < 0 || fight.leaving >= 0 || player == null || player.isDead()) {
                 continue;
             }
-            for (ItemStack drop : event.getDrops()) {
-                fight.overflow.addAll(player.getInventory().addItem(drop.clone()).values());
+            // Everyone in the fight gets the drops and XP, as each has used up their own cooldown.
+            List<Player> members = fight.members.stream().map(Bukkit::getPlayer)
+                    .filter(member -> member != null && !member.isDead()).map(Player.class::cast).toList();
+            for (Player member : members) {
+                for (ItemStack drop : event.getDrops()) {
+                    fight.overflow.computeIfAbsent(member.getUniqueId(), key -> new ArrayList<>())
+                            .addAll(member.getInventory().addItem(drop.clone()).values());
+                }
+                member.giveExp(event.getDroppedExp());
             }
             event.getDrops().clear();
-            player.giveExp(event.getDroppedExp());
             event.setDroppedExp(0);
             fight.bosses.remove(indexOf(fight, event.getEntity()));
             if (fight.bosses.isEmpty()) {
                 fight.leaving = 10;
-                player.sendMessage(Component.text("Victory! Going back in 5 seconds.", NamedTextColor.GREEN));
+                members.forEach(member -> member.sendMessage(
+                        Component.text("Victory! Going back in 5 seconds.", NamedTextColor.GREEN)));
             } else {
-                player.sendMessage(Component.text("Boss defeated! " + fight.bosses.size() + " to go.",
-                        NamedTextColor.YELLOW));
+                members.forEach(member -> member.sendMessage(Component.text(
+                        "Boss defeated! " + fight.bosses.size() + " to go.", NamedTextColor.YELLOW)));
             }
             return;
         }
