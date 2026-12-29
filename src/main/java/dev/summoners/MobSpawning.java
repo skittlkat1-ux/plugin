@@ -220,6 +220,7 @@ public final class MobSpawning implements Listener {
             mob.setTarget(null);
             // If there is no way to walk back from a long way off, it is brought back instead.
             if (!mob.getPathfinder().moveTo(home, 1.0) && distance > LEASH * 1.5) {
+                MossGolem.letGo(mob);
                 mob.teleport(scatter(home, 2));
                 returning.remove(mob);
             }

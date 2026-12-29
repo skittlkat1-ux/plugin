@@ -69,8 +69,11 @@ final class MossGolem implements Listener, Runnable {
             new Part(Group.LEFT_ARM, Material.MOSS_BLOCK, 1.38f, 2.25f, 0, 0.55f, 2.0f, 0.65f),
             new Part(Group.RIGHT_ARM, Material.MOSS_BLOCK, -1.38f, 2.25f, 0, 0.55f, 2.0f, 0.65f),
             new Part(Group.LEFT_ARM, Material.MOSSY_COBBLESTONE, 1.38f, 1.05f, 0, 0.8f, 0.65f, 0.85f),
-            new Part(Group.RIGHT_ARM, Material.MOSSY_COBBLESTONE, -1.38f, 1.05f, 0, 0.8f, 0.65f, 0.85f),
-            new Part(Group.ROCK, Material.MOSSY_COBBLESTONE, 0, 0.85f, 0, 1.2f, 1.2f, 1.2f));
+            new Part(Group.RIGHT_ARM, Material.MOSSY_COBBLESTONE, -1.38f, 1.05f, 0, 0.8f, 0.65f, 0.85f));
+
+    /** The boulder in the golem's hands. It only exists while it is being held. */
+    private static final Part HELD_ROCK =
+            new Part(Group.ROCK, Material.MOSSY_COBBLESTONE, 0, 0.85f, 0, 1.2f, 1.2f, 1.2f);
 
     /** One frame: how far the chest leans forward and each arm is swung, in degrees. */
     private record Pose(float lean, float leftArm, float rightArm, boolean rock) {
@@ -89,6 +92,10 @@ final class MossGolem implements Listener, Runnable {
         final Mob mob;
         final List<BlockDisplay> parts = new ArrayList<>();
         Pose pose = STAND;
+        float swing;
+        BlockDisplay held;
+        /** How far above the mob's feet the blocks riding it sit. */
+        float ride;
         /** Ticks into the current attack, or -1 while walking. */
         int ticks = -1;
         boolean throwing;
@@ -141,28 +148,46 @@ final class MossGolem implements Listener, Runnable {
         }
     }
 
+    /**
+     * The blocks ride on the mob, so the game moves them together with it. Moving them to it every tick
+     * instead made the golem jitter.
+     */
     private void dress(Golem golem) {
         golem.parts.forEach(BlockDisplay::remove);
         golem.parts.clear();
-        Location at = golem.mob.getLocation();
-        at.setPitch(0);
+        if (golem.held != null) {
+            golem.held.remove();
+            golem.held = null;
+        }
+        // A husk's riders sit just above its head. The real figure is read once they are aboard.
+        golem.ride = (float) (golem.mob.getHeight() + 0.125);
         for (Part part : PARTS) {
-            golem.parts.add(at.getWorld().spawn(at, BlockDisplay.class, display -> {
-                display.setPersistent(false);
-                display.setBlock(shownAs(part, golem.pose));
-                display.setTeleportDuration(2);
-                if (part.block() == Material.VERDANT_FROGLIGHT) {
-                    display.setBrightness(new Display.Brightness(15, 15));
-                }
-                display.setTransformation(place(part, golem.pose, 0));
-            }));
+            golem.parts.add(wear(golem, part));
         }
     }
 
-    /** The boulder is only there while the golem is holding it. Air draws nothing at all. */
-    private static BlockData shownAs(Part part, Pose pose) {
-        Material material = part.group() == Group.ROCK && !pose.rock() ? Material.AIR : part.block();
-        return material.createBlockData();
+    private BlockDisplay wear(Golem golem, Part part) {
+        Location at = golem.mob.getLocation();
+        at.setYaw(golem.yaw);
+        at.setPitch(0);
+        BlockDisplay worn = at.getWorld().spawn(at, BlockDisplay.class, display -> {
+            display.setPersistent(false);
+            display.setBlock(part.block().createBlockData());
+            display.setTeleportDuration(2);
+            if (part.block() == Material.VERDANT_FROGLIGHT) {
+                display.setBrightness(new Display.Brightness(15, 15));
+            }
+            display.setTransformation(place(golem, part));
+        });
+        golem.mob.addPassenger(worn);
+        return worn;
+    }
+
+    /** A block's place for the golem's current pose, measured from where it rides. */
+    private static Transformation place(Golem golem, Part part) {
+        Transformation at = place(part, golem.pose, golem.swing);
+        at.getTranslation().y -= golem.ride;
+        return at;
     }
 
     /** Where one block sits for a pose. swing is the walking swing of the left leg, in degrees. */
@@ -197,15 +222,25 @@ final class MossGolem implements Listener, Runnable {
     /** Moves to a new frame, gliding over the given number of ticks. */
     private void frame(Golem golem, Pose pose, int glide, float swing) {
         golem.pose = pose;
-        for (int i = 0; i < golem.parts.size(); i++) {
-            BlockDisplay display = golem.parts.get(i);
-            display.setInterpolationDelay(0);
-            display.setInterpolationDuration(glide);
-            display.setTransformation(place(PARTS.get(i), pose, swing));
-            if (PARTS.get(i).group() == Group.ROCK) {
-                display.setBlock(shownAs(PARTS.get(i), pose));
-            }
+        golem.swing = swing;
+        if (pose.rock() && golem.held == null) {
+            golem.held = wear(golem, HELD_ROCK);
+        } else if (!pose.rock() && golem.held != null) {
+            golem.held.remove();
+            golem.held = null;
         }
+        for (int i = 0; i < golem.parts.size(); i++) {
+            glide(golem, golem.parts.get(i), PARTS.get(i), glide);
+        }
+        if (golem.held != null) {
+            glide(golem, golem.held, HELD_ROCK, glide);
+        }
+    }
+
+    private static void glide(Golem golem, BlockDisplay display, Part part, int ticks) {
+        display.setInterpolationDelay(0);
+        display.setInterpolationDuration(ticks);
+        display.setTransformation(place(golem, part));
     }
 
     @Override
@@ -222,7 +257,7 @@ final class MossGolem implements Listener, Runnable {
                 it.remove();
                 continue;
             }
-            if (golem.parts.stream().anyMatch(part -> !part.isValid())) {
+            if (golem.parts.stream().anyMatch(part -> !part.isValid() || !mob.equals(part.getVehicle()))) {
                 dress(golem);
             }
             fly(golem);
@@ -240,11 +275,17 @@ final class MossGolem implements Listener, Runnable {
         }
     }
 
+    /** The blocks move with the mob by themselves, so only the way they face has to be kept up to date. */
     private void follow(Golem golem) {
-        Location at = golem.mob.getLocation();
-        at.setYaw(golem.yaw);
-        at.setPitch(0);
-        golem.parts.forEach(part -> part.teleport(at));
+        golem.parts.forEach(part -> part.setRotation(golem.yaw, 0));
+        if (golem.held != null) {
+            golem.held.setRotation(golem.yaw, 0);
+        }
+        float ride = (float) (golem.parts.get(0).getLocation().getY() - golem.mob.getLocation().getY());
+        if (ride > 0.5f && Math.abs(ride - golem.ride) > 0.05f) {
+            golem.ride = ride;
+            frame(golem, golem.pose, 0, golem.swing);
+        }
     }
 
     /**
@@ -265,14 +306,15 @@ final class MossGolem implements Listener, Runnable {
         golem.reach += Math.clamp(wanted - golem.reach, -2.0, 2.0);
         double before = golem.walked;
         golem.walked += golem.pace * 2.2;
-        if (Bukkit.getCurrentTick() < golem.settled) {
-            return;
-        }
-        frame(golem, STAND, 2, (float) (Math.sin(golem.walked) * golem.reach));
         // A footfall each time the legs cross.
         if (golem.reach > 15 && Math.floor(golem.walked / Math.PI) != Math.floor(before / Math.PI)) {
             mob.getWorld().playSound(here, Sound.ENTITY_IRON_GOLEM_STEP, 1, 0.6f);
         }
+        // Every other tick, so that each glide finishes before the next one starts.
+        if (Bukkit.getCurrentTick() < golem.settled || Bukkit.getCurrentTick() % 2 != 0) {
+            return;
+        }
+        frame(golem, STAND, 2, (float) (Math.sin(golem.walked) * golem.reach));
     }
 
     private void turn(Golem golem, Location here, double dx, double dz) {
@@ -492,9 +534,18 @@ final class MossGolem implements Listener, Runnable {
 
     private static void remove(Golem golem) {
         golem.parts.forEach(BlockDisplay::remove);
+        if (golem.held != null) {
+            golem.held.remove();
+        }
         if (golem.rock != null) {
             golem.rock.remove();
         }
+    }
+
+    /** Call before teleporting a mob. The golem's blocks get back on afterwards. */
+    static void letGo(Mob mob) {
+        mob.getPassengers().stream().filter(rider -> rider instanceof BlockDisplay).toList()
+                .forEach(mob::removePassenger);
     }
 
     void shutdown() {

@@ -378,6 +378,7 @@ final class ArenaManager implements Listener, Runnable {
                     }
                     if (boss.getLocation().getY() < HEIGHT - 5) {
                         // Knocking a boss into the void must not count as a win.
+                        MossGolem.letGo(boss);
                         boss.teleport(spot(fight, fight.arena.bossSpot));
                         boss.setFallDistance(0);
                     }

@@ -816,6 +816,7 @@ final class DamageSets implements Listener, Runnable {
             Location edge = centre.clone().add(away.clone().multiply(8)).add(0, 0.2, 0);
             if (edge.getBlock().isPassable() && edge.clone().add(0, 1, 0).getBlock().isPassable()) {
                 edge.setYaw(mob.getLocation().getYaw());
+                MossGolem.letGo(mob);
                 mob.teleport(edge);
             } else {
                 mob.setVelocity(away.multiply(1.2).setY(0.3));
@@ -899,6 +900,7 @@ final class DamageSets implements Listener, Runnable {
             Location front = player.getLocation().add(forward.clone().multiply(2));
             front.setYaw(mob.getLocation().getYaw());
             if (mob.isValid() && !mob.isDead() && front.getBlock().isPassable()) {
+                MossGolem.letGo(mob);
                 mob.teleport(front);
             }
         };
