@@ -19,6 +19,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDamageEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -66,8 +67,7 @@ final class Drilling implements Listener, Runnable {
     }
 
     private static boolean drilling(Player player) {
-        return player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR
-                && drill(player.getInventory().getItemInMainHand());
+        return player.getGameMode() != GameMode.SPECTATOR && drill(player.getInventory().getItemInMainHand());
     }
 
     @EventHandler
@@ -86,6 +86,18 @@ final class Drilling implements Listener, Runnable {
         if (drilling(event.getPlayer())) {
             event.setCancelled(true);
         }
+    }
+
+    /** Starts afresh, so nothing from the old mode is left on the player or their screen. */
+    @EventHandler(ignoreCancelled = true)
+    public void onGameMode(PlayerGameModeChangeEvent event) {
+        Player player = event.getPlayer();
+        Session session = sessions.remove(player.getUniqueId());
+        if (session != null && session.block != null) {
+            player.sendBlockDamage(session.block.getLocation(), 0);
+        }
+        // Put back next tick if a drill is still held, which also tells the player's game about it again.
+        lock(player, false);
     }
 
     @EventHandler
@@ -160,6 +172,10 @@ final class Drilling implements Listener, Runnable {
                 && ThreadLocalRandom.current().nextInt(100) < 5)) {
             speed = 1;
         }
+        boolean creative = player.getGameMode() == GameMode.CREATIVE;
+        if (creative) {
+            speed = 1;
+        }
         session.progress += speed;
 
         int tick = Bukkit.getCurrentTick();
@@ -182,7 +198,8 @@ final class Drilling implements Listener, Runnable {
         session.block = null;
         session.progress = 0;
         // As in the normal game, only blocks that break at once have no pause after them.
-        session.wait = speed >= 1 ? 0 : 5;
+        // Creative breaks anything at once, so it pauses too, or it would race ahead.
+        session.wait = speed >= 1 && !creative ? 0 : 5;
         player.breakBlock(block);
     }
 }
