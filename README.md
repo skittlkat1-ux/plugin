@@ -597,3 +597,8 @@ Run these as an operator in survival unless noted.
 
 `/etable` offers armour only Protection from the game, plus Vitality, Recovery, Thorned, Evasion (one level),
 Anchored, Fleet, Focus, Last Stand and Prospector. Levels on each worn piece add together.
+
+## Flintjaw
+
+The second boss, spawned by the `flintjaw` spawner (800 health): swipes with each arm, claps a widening
+shockwave 10 blocks, and rams. Built on `BlockBoss.java`, which later bosses can use.
