@@ -122,6 +122,8 @@ final class Npcs implements Listener {
             String command = npc.getPersistentDataContainer().get(COMMAND, PersistentDataType.STRING);
             String skin = npc.getPersistentDataContainer().get(SKIN, PersistentDataType.STRING);
             inventory.setItem(0, icon(Material.NAME_TAG, "Name"));
+            inventory.setItem(1, icon(Material.IRON_CHESTPLATE, "Items and armour",
+                    "What it wears and holds"));
             inventory.setItem(2, icon(Material.COMMAND_BLOCK, "Command on click",
                     command == null ? "None" : "/" + command,
                     "Start with console: to run it from", "the console, using {player}."));
@@ -140,7 +142,9 @@ final class Npcs implements Listener {
             if (!npc.isValid()) {
                 return;
             }
-            if (slot == 0) {
+            if (slot == 1) {
+                openNextTick(player, new GearMenuNpc(plugin, npc));
+            } else if (slot == 0) {
                 plugin.input().prompt(player, "the NPC's name", text ->
                         npc.customName(Component.text(CraftMenu.sectionName(text), NamedTextColor.YELLOW)),
                         this::again);
@@ -163,6 +167,94 @@ final class Npcs implements Listener {
             } else if (slot == 8) {
                 npc.remove();
                 Bukkit.getScheduler().runTask(plugin, () -> player.closeInventory());
+            }
+        }
+    }
+
+    /** What an NPC wears and holds. Works like the spawner's equipment menu; you keep your own item. */
+    private static final class GearMenuNpc extends Menu {
+
+        private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND};
+        private static final String[] NAMES = {"Helmet", "Chestplate", "Leggings", "Boots", "Main hand",
+                "Off hand"};
+        private static final int[] POSITIONS = {10, 11, 12, 13, 15, 16};
+        private static final int BACK = 18;
+
+        private final Mannequin npc;
+
+        GearMenuNpc(SummonersPlugin plugin, Mannequin npc) {
+            super(plugin);
+            this.npc = npc;
+            createInventory(27, "NPC items and armour");
+            render();
+        }
+
+        private void render() {
+            for (int i = 0; i < SLOTS.length; i++) {
+                ItemStack equipped = npc.getEquipment().getItem(SLOTS[i]);
+                inventory.setItem(POSITIONS[i] - 9, icon(Material.LIGHT_GRAY_STAINED_GLASS_PANE, NAMES[i]));
+                if (equipped.isEmpty()) {
+                    inventory.setItem(POSITIONS[i], icon(Material.GRAY_DYE, NAMES[i] + ": empty",
+                            "Pick up an item and click here,", "or shift-click it in your inventory."));
+                    continue;
+                }
+                ItemStack preview = equipped.clone();
+                org.bukkit.inventory.meta.ItemMeta meta = preview.getItemMeta();
+                meta.lore(lines(NAMES[i], "Right-click to remove"));
+                preview.setItemMeta(meta);
+                inventory.setItem(POSITIONS[i], preview);
+            }
+            inventory.setItem(BACK, icon(Material.ARROW, "Back"));
+        }
+
+        private void equip(EquipmentSlot slot, ItemStack stack) {
+            npc.getEquipment().setItem(slot, stack.asOne());
+            render();
+        }
+
+        @Override
+        void click(Player player, int position, ItemStack cursor) {
+            if (!npc.isValid()) {
+                return;
+            }
+            if (position == BACK) {
+                openNextTick(player, new EditMenu(plugin, npc));
+                return;
+            }
+            for (int i = 0; i < SLOTS.length && !cursor.isEmpty(); i++) {
+                if (position == POSITIONS[i]) {
+                    equip(SLOTS[i], cursor);
+                }
+            }
+        }
+
+        @Override
+        void rightClick(Player player, int position, ItemStack cursor) {
+            if (cursor.isEmpty() && npc.isValid()) {
+                for (int i = 0; i < SLOTS.length; i++) {
+                    if (position == POSITIONS[i]) {
+                        npc.getEquipment().setItem(SLOTS[i], null);
+                        render();
+                        return;
+                    }
+                }
+            }
+            click(player, position, cursor);
+        }
+
+        /** Shift-clicking puts armour in its own slot; anything else goes to a free hand. */
+        @Override
+        void shiftClick(Player player, ItemStack stack) {
+            if (!npc.isValid()) {
+                return;
+            }
+            EquipmentSlot slot = stack.getType().getEquipmentSlot();
+            if (slot == EquipmentSlot.HAND && !npc.getEquipment().getItem(EquipmentSlot.HAND).isEmpty()) {
+                slot = EquipmentSlot.OFF_HAND;
+            }
+            if (java.util.List.of(SLOTS).contains(slot)) {
+                equip(slot, stack);
             }
         }
     }

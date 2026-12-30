@@ -336,6 +336,7 @@ critical hit, grey for damage over time.
 
 ## NPCs, pouch, quests, parties, trading, settings and the starter kit
 
+- NPCs can wear armour and hold items: sneak and right-click one, then "Items and armour".
 - `/npc create <name>` (admins) makes a player-shaped NPC where you stand. Sneak and right-click it to set
   its command, skin (any Minecraft username), name or position.
 - `/pouch` holds stackable items. Summoner drops go straight into it (see `/settings`), as do kinds already in it, and `/craft` uses what is in it.
