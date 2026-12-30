@@ -469,7 +469,7 @@ final class MossGolem implements Listener, Runnable {
         }
     }
 
-    /** Five vines, a block wide, break out of the ground at random spots around the golem. */
+    /** Five vines, a block wide, break out of the ground in front of the golem. */
     private void vines(Golem golem) {
         Mob mob = golem.mob;
         int tick = golem.ticks++;
@@ -554,26 +554,41 @@ final class MossGolem implements Listener, Runnable {
         }
     }
 
-    /** Random spots on the ground within range, no two in the same place. */
+    /**
+     * Spots on the ground in front of the golem, towards its target: one where the player is standing and
+     * the rest scattered around that direction.
+     */
     private void pickVineSpots(Golem golem) {
         Location feet = golem.mob.getLocation();
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        for (int attempt = 0; attempt < 60 && golem.vineSpots.size() < VINES; attempt++) {
-            double angle = random.nextDouble(Math.PI * 2);
+        float facing = golem.yaw;
+        if (golem.mob.getTarget() instanceof Player target && target.getWorld() == feet.getWorld()) {
+            facing = yawTo(feet, target.getLocation());
+            addVineSpot(golem, target.getLocation().getX(), target.getLocation().getZ());
+        }
+        for (int attempt = 0; attempt < 80 && golem.vineSpots.size() < VINES; attempt++) {
+            // At most 45 degrees either side of the way to the player, so none come up behind.
+            double angle = Math.toRadians(facing + random.nextDouble(-45, 45));
             double far = 2 + random.nextDouble(VINE_RANGE - 2);
-            int x = (int) Math.floor(feet.getX() + Math.cos(angle) * far);
-            int z = (int) Math.floor(feet.getZ() + Math.sin(angle) * far);
-            for (int y = feet.getBlockY() + 3; y >= feet.getBlockY() - 4; y--) {
-                if (!feet.getWorld().getBlockAt(x, y - 1, z).getType().isSolid()
-                        || !feet.getWorld().getBlockAt(x, y, z).isPassable()) {
-                    continue;
-                }
-                Location spot = new Location(feet.getWorld(), x + 0.5, y, z + 0.5);
-                if (golem.vineSpots.stream().noneMatch(other -> other.distanceSquared(spot) < 1)) {
-                    golem.vineSpots.add(spot);
-                }
-                break;
+            addVineSpot(golem, feet.getX() - Math.sin(angle) * far, feet.getZ() + Math.cos(angle) * far);
+        }
+    }
+
+    /** Adds the ground under this point, if there is any near the golem's height and no vine there yet. */
+    private static void addVineSpot(Golem golem, double atX, double atZ) {
+        Location feet = golem.mob.getLocation();
+        int x = (int) Math.floor(atX);
+        int z = (int) Math.floor(atZ);
+        for (int y = feet.getBlockY() + 3; y >= feet.getBlockY() - 4; y--) {
+            if (!feet.getWorld().getBlockAt(x, y - 1, z).getType().isSolid()
+                    || !feet.getWorld().getBlockAt(x, y, z).isPassable()) {
+                continue;
             }
+            Location spot = new Location(feet.getWorld(), x + 0.5, y, z + 0.5);
+            if (golem.vineSpots.stream().noneMatch(other -> other.distanceSquared(spot) < 1)) {
+                golem.vineSpots.add(spot);
+            }
+            return;
         }
     }
 
