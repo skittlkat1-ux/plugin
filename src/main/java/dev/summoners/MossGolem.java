@@ -486,6 +486,48 @@ final class MossGolem implements Listener, Runnable {
                 burst(spot.clone().add(0, 0.2, 0), 8, 0.3);
             }
         }
+        // Green wisps wind tighter round each spot as the vine gets close.
+        if (tick < 24) {
+            for (Location spot : golem.vineSpots) {
+                double radius = 1.1 - tick * 0.03;
+                for (int i = 0; i < 2; i++) {
+                    double angle = tick * 0.5 + Math.PI * i;
+                    DamageSets.dust(spot.clone().add(Math.cos(angle) * radius, 0.15 + tick * 0.02,
+                            Math.sin(angle) * radius), Color.fromRGB(0x7CB342), 1, 0);
+                }
+            }
+        }
+        // Earth and leaves fly as they break through.
+        if (tick == 24) {
+            for (Location spot : golem.vineSpots) {
+                World world = spot.getWorld();
+                world.spawnParticle(Particle.BLOCK, spot.clone().add(0, 0.2, 0), 40, 0.4, 0.2, 0.4, 0,
+                        Material.ROOTED_DIRT.createBlockData());
+                world.spawnParticle(Particle.HAPPY_VILLAGER, spot.clone().add(0, 0.6, 0), 15, 0.6, 0.5, 0.6);
+                world.playSound(spot, Sound.BLOCK_ROOTED_DIRT_BREAK, 1.5f, 0.6f);
+            }
+        }
+        // While they stand, two strands twist up each one and spores drift off the top.
+        if (tick >= 30 && tick < 60 && tick % 2 == 0) {
+            for (Location spot : golem.vineSpots) {
+                for (double up = 0; up <= VINE_HEIGHT; up += 0.4) {
+                    for (int i = 0; i < 2; i++) {
+                        double angle = up * 2.5 + tick * 0.2 + Math.PI * i;
+                        DamageSets.dust(spot.clone().add(Math.cos(angle) * 0.75, up, Math.sin(angle) * 0.75),
+                                Color.fromRGB(i == 0 ? 0x558B2F : 0x9CCC65), 1, 0);
+                    }
+                }
+                spot.getWorld().spawnParticle(Particle.SPORE_BLOSSOM_AIR,
+                        spot.clone().add(0, VINE_HEIGHT + 0.3, 0), 3, 0.5, 0.3, 0.5);
+            }
+        }
+        // They crumble away.
+        if (tick == 59) {
+            for (BlockDisplay vine : golem.vines) {
+                vine.getWorld().spawnParticle(Particle.BLOCK, vine.getLocation().add(0, 0.5, 0), 20, 0.3, 0.3, 0.3, 0,
+                        vine.getBlock());
+            }
+        }
         // They rise a block at a time, with leaves on the top one.
         if (tick >= 24 && tick < 24 + VINE_HEIGHT * 3 && (tick - 24) % 3 == 0) {
             int up = (tick - 24) / 3;
