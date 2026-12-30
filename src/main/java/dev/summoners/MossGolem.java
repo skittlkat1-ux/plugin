@@ -29,10 +29,13 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The Moss Golem: an invisible husk that does the walking and takes the hits, dressed in block
@@ -48,6 +51,10 @@ final class MossGolem implements Listener, Runnable {
     private static final double ROCK_RADIUS = 2.5;
     /** Ticks a thrown rock is in the air. */
     private static final int FLIGHT = 20;
+
+    private static final int VINES = 5;
+    private static final double VINE_RANGE = 10;
+    private static final int VINE_HEIGHT = 3;
 
     private enum Group { BODY, UPPER, LEFT_ARM, RIGHT_ARM, LEFT_LEG, RIGHT_LEG, ROCK }
 
@@ -88,6 +95,9 @@ final class MossGolem implements Listener, Runnable {
     private static final Pose ROCK_LIFT = new Pose(-10, -170, -170, true);
     private static final Pose ROCK_THROW = new Pose(22, -80, -80, false);
 
+    // Vines: one frame, hands to the ground.
+    private static final Pose VINE_PLANT = new Pose(45, -55, -55, false);
+
     private static final class Golem {
         final Mob mob;
         final List<BlockDisplay> parts = new ArrayList<>();
@@ -101,6 +111,12 @@ final class MossGolem implements Listener, Runnable {
         /** Ticks into the current attack, or -1 while walking. */
         int ticks = -1;
         boolean throwing;
+        boolean vining;
+        int nextVines;
+        /** Where the vines come up, the blocks of the ones that have, and who they have already hit. */
+        final List<Location> vineSpots = new ArrayList<>();
+        final List<BlockDisplay> vines = new ArrayList<>();
+        final Set<UUID> vineHit = new HashSet<>();
         float yaw;
         /** Where the rock being thrown will land. */
         Location aim;
@@ -139,6 +155,7 @@ final class MossGolem implements Listener, Runnable {
         base(mob, Attribute.SPAWN_REINFORCEMENTS, 0);
         Golem golem = new Golem(mob);
         golem.nextThrow = Bukkit.getCurrentTick() + 40;
+        golem.nextVines = Bukkit.getCurrentTick() + 100;
         golems.put(mob.getUniqueId(), golem);
         dress(golem);
     }
@@ -277,7 +294,9 @@ final class MossGolem implements Listener, Runnable {
             }
             fly(golem);
             if (golem.ticks >= 0) {
-                if (golem.throwing) {
+                if (golem.vining) {
+                    vines(golem);
+                } else if (golem.throwing) {
                     throwRock(golem);
                 } else {
                     smash(golem);
@@ -375,10 +394,12 @@ final class MossGolem implements Listener, Runnable {
         double distance = target.getLocation().distance(mob.getLocation());
         boolean smash = distance <= SMASH_RADIUS - 0.5 && now >= golem.nextSmash;
         boolean rock = distance > 6 && distance <= 30 && now >= golem.nextThrow && mob.hasLineOfSight(target);
-        if (!smash && !rock) {
+        boolean vines = !smash && distance <= VINE_RANGE && now >= golem.nextVines;
+        if (!smash && !rock && !vines) {
             return;
         }
-        golem.throwing = rock;
+        golem.vining = vines;
+        golem.throwing = rock && !vines;
         golem.ticks = 0;
         golem.yaw = yawTo(mob.getLocation(), target.getLocation());
         mob.getPathfinder().stopPathfinding();
@@ -446,6 +467,100 @@ final class MossGolem implements Listener, Runnable {
             golem.nextSmash = Bukkit.getCurrentTick() + 80;
             finish(golem);
         }
+    }
+
+    /** Five vines, a block wide, break out of the ground at random spots around the golem. */
+    private void vines(Golem golem) {
+        Mob mob = golem.mob;
+        int tick = golem.ticks++;
+        if (tick == 0) {
+            removeVines(golem);
+            pickVineSpots(golem);
+            frame(golem, VINE_PLANT, 8, 0);
+            mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_ROOTS_BREAK, 2, 0.5f);
+        }
+        // The warning: each spot churns before its vine comes up.
+        if (tick < 24 && tick % 4 == 0) {
+            for (Location spot : golem.vineSpots) {
+                ring(spot, 0.7, Color.fromRGB(0x33691E));
+                burst(spot.clone().add(0, 0.2, 0), 8, 0.3);
+            }
+        }
+        // They rise a block at a time, with leaves on the top one.
+        if (tick >= 24 && tick < 24 + VINE_HEIGHT * 3 && (tick - 24) % 3 == 0) {
+            int up = (tick - 24) / 3;
+            Material block = up == VINE_HEIGHT - 1 ? Material.FLOWERING_AZALEA_LEAVES : Material.MANGROVE_ROOTS;
+            for (Location spot : golem.vineSpots) {
+                Location at = spot.clone().add(0, up, 0);
+                golem.vines.add(at.getWorld().spawn(at, BlockDisplay.class, display -> {
+                    display.setPersistent(false);
+                    display.setBlock(block.createBlockData());
+                    display.setTransformation(new Transformation(new Vector3f(-0.5f, 0, -0.5f), new Quaternionf(),
+                            new Vector3f(1), new Quaternionf()));
+                }));
+                burst(at, 10, 0.4);
+                at.getWorld().playSound(at, Sound.BLOCK_ROOTS_PLACE, 1.5f, 0.6f);
+            }
+        }
+        if (tick >= 24 && tick < 55) {
+            strikeVines(golem);
+        }
+        if (tick >= 60) {
+            removeVines(golem);
+            golem.nextVines = Bukkit.getCurrentTick() + 200;
+            finish(golem);
+        }
+    }
+
+    /** Random spots on the ground within range, no two in the same place. */
+    private void pickVineSpots(Golem golem) {
+        Location feet = golem.mob.getLocation();
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int attempt = 0; attempt < 60 && golem.vineSpots.size() < VINES; attempt++) {
+            double angle = random.nextDouble(Math.PI * 2);
+            double far = 2 + random.nextDouble(VINE_RANGE - 2);
+            int x = (int) Math.floor(feet.getX() + Math.cos(angle) * far);
+            int z = (int) Math.floor(feet.getZ() + Math.sin(angle) * far);
+            for (int y = feet.getBlockY() + 3; y >= feet.getBlockY() - 4; y--) {
+                if (!feet.getWorld().getBlockAt(x, y - 1, z).getType().isSolid()
+                        || !feet.getWorld().getBlockAt(x, y, z).isPassable()) {
+                    continue;
+                }
+                Location spot = new Location(feet.getWorld(), x + 0.5, y, z + 0.5);
+                if (golem.vineSpots.stream().noneMatch(other -> other.distanceSquared(spot) < 1)) {
+                    golem.vineSpots.add(spot);
+                }
+                break;
+            }
+        }
+    }
+
+    /** Each player is hurt once an attack, and thrown upwards. */
+    private void strikeVines(Golem golem) {
+        for (Player player : golem.mob.getWorld().getPlayers()) {
+            if (!canHit(player) || golem.vineHit.contains(player.getUniqueId())) {
+                continue;
+            }
+            Location at = player.getLocation();
+            for (Location spot : golem.vineSpots) {
+                double up = at.getY() - spot.getY();
+                // Half the block plus half a player's width.
+                if (Math.abs(at.getX() - spot.getX()) < 0.8 && Math.abs(at.getZ() - spot.getZ()) < 0.8
+                        && up > -1.5 && up < VINE_HEIGHT) {
+                    golem.vineHit.add(player.getUniqueId());
+                    hit(golem.mob, player, damage(golem.mob) * 0.75);
+                    player.setVelocity(new Vector(0, 0.7, 0));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void removeVines(Golem golem) {
+        golem.vines.forEach(BlockDisplay::remove);
+        golem.vines.clear();
+        golem.vineSpots.clear();
+        golem.vineHit.clear();
     }
 
     private void throwRock(Golem golem) {
@@ -568,6 +683,7 @@ final class MossGolem implements Listener, Runnable {
 
     private static void remove(Golem golem) {
         golem.parts.forEach(BlockDisplay::remove);
+        removeVines(golem);
         if (golem.held != null) {
             golem.held.remove();
         }
