@@ -96,6 +96,8 @@ final class MossGolem implements Listener, Runnable {
         BlockDisplay held;
         /** How far above the mob's feet the blocks riding it sit. */
         float ride;
+        boolean measured;
+        boolean turning;
         /** Ticks into the current attack, or -1 while walking. */
         int ticks = -1;
         boolean throwing;
@@ -161,6 +163,7 @@ final class MossGolem implements Listener, Runnable {
         }
         // A husk's riders sit just above its head. The real figure is read once they are aboard.
         golem.ride = (float) (golem.mob.getHeight() + 0.125);
+        golem.measured = false;
         for (Part part : PARTS) {
             golem.parts.add(wear(golem, part));
         }
@@ -237,6 +240,18 @@ final class MossGolem implements Listener, Runnable {
         }
     }
 
+    /** A walking frame: only the arms and legs move, and the rest is left alone. */
+    private void stride(Golem golem, float swing) {
+        golem.pose = STAND;
+        golem.swing = swing;
+        for (int i = 0; i < golem.parts.size(); i++) {
+            Group group = PARTS.get(i).group();
+            if (group != Group.BODY && group != Group.UPPER) {
+                glide(golem, golem.parts.get(i), PARTS.get(i), 2);
+            }
+        }
+    }
+
     private static void glide(Golem golem, BlockDisplay display, Part part, int ticks) {
         display.setInterpolationDelay(0);
         display.setInterpolationDuration(ticks);
@@ -277,14 +292,26 @@ final class MossGolem implements Listener, Runnable {
 
     /** The blocks move with the mob by themselves, so only the way they face has to be kept up to date. */
     private void follow(Golem golem) {
-        golem.parts.forEach(part -> part.setRotation(golem.yaw, 0));
-        if (golem.held != null) {
-            golem.held.setRotation(golem.yaw, 0);
+        for (BlockDisplay part : golem.parts) {
+            aim(part, golem.yaw);
         }
+        if (golem.held != null) {
+            aim(golem.held, golem.yaw);
+        }
+        // Only once: reading it again while walking up or down moved the whole body about.
         float ride = (float) (golem.parts.get(0).getLocation().getY() - golem.mob.getLocation().getY());
-        if (ride > 0.5f && Math.abs(ride - golem.ride) > 0.05f) {
-            golem.ride = ride;
-            frame(golem, golem.pose, 0, golem.swing);
+        if (!golem.measured && golem.mob.isOnGround() && ride > 0.5f) {
+            golem.measured = true;
+            if (Math.abs(ride - golem.ride) > 0.05f) {
+                golem.ride = ride;
+                frame(golem, golem.pose, 0, golem.swing);
+            }
+        }
+    }
+
+    private static void aim(BlockDisplay display, float yaw) {
+        if (Math.abs(display.getLocation().getYaw() - yaw) > 0.5f) {
+            display.setRotation(yaw, 0);
         }
     }
 
@@ -314,7 +341,7 @@ final class MossGolem implements Listener, Runnable {
         if (Bukkit.getCurrentTick() < golem.settled || Bukkit.getCurrentTick() % 2 != 0) {
             return;
         }
-        frame(golem, STAND, 2, (float) (Math.sin(golem.walked) * golem.reach));
+        stride(golem, (float) (Math.sin(golem.walked) * golem.reach));
     }
 
     private void turn(Golem golem, Location here, double dx, double dz) {
@@ -328,7 +355,12 @@ final class MossGolem implements Listener, Runnable {
         }
         // The shorter way round.
         float off = ((wanted - golem.yaw) % 360 + 540) % 360 - 180;
-        if (Math.abs(off) > 3) {
+        if (Math.abs(off) > 20) {
+            golem.turning = true;
+        } else if (Math.abs(off) < 4) {
+            golem.turning = false;
+        }
+        if (golem.turning) {
             golem.yaw += Math.clamp(off, -8f, 8f);
         }
     }
