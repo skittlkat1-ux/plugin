@@ -232,8 +232,15 @@ final class DamageSets implements Listener, Runnable {
         for (Entity entity : centre.getWorld().getNearbyEntities(centre, range + 2, range + 2, range + 2)) {
             if (isTarget(entity)) {
                 Mob mob = (Mob) entity;
-                // Measured to the edge of the mob, so that big bosses are not missed.
-                if (mob.getLocation().distance(centre) - mob.getWidth() / 2 <= range) {
+                // Measured to the nearest part of the mob's hitbox, so that big bosses are hit anywhere on
+                // them and not only near their feet.
+                org.bukkit.util.BoundingBox box = mob.getBoundingBox();
+                org.bukkit.util.Vector from = centre.toVector();
+                org.bukkit.util.Vector nearest = new org.bukkit.util.Vector(
+                        Math.clamp(from.getX(), box.getMinX(), box.getMaxX()),
+                        Math.clamp(from.getY(), box.getMinY(), box.getMaxY()),
+                        Math.clamp(from.getZ(), box.getMinZ(), box.getMaxZ()));
+                if (nearest.distance(from) <= range) {
                     found.add(mob);
                 }
             }
