@@ -67,18 +67,21 @@ public final class SummonersPlugin extends JavaPlugin {
         store = loaded;
         createMossGolem();
         createFlintjaw();
+        createClaymother();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
         Bukkit.getPluginManager().registerEvents(mobs, this);
         Bukkit.getPluginManager().registerEvents(mobs.golem, this);
         Bukkit.getPluginManager().registerEvents(mobs.flintjaw, this);
+        Bukkit.getPluginManager().registerEvents(mobs.claymother, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
         Bukkit.getScheduler().runTaskTimer(this, visible, 20L, 20L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.golem, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.flintjaw, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.claymother, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -325,6 +328,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.removeBars();
             mobSpawning.golem.shutdown();
             mobSpawning.flintjaw.shutdown();
+            mobSpawning.claymother.shutdown();
         }
         economy.save();
         store.save();
@@ -346,6 +350,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.BLACKSTONE;
         type.customName = "Flintjaw";
         type.colour = "#9E9E9E";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the third boss's spawner the first time, like the golem's. */
+    private void createClaymother() {
+        if (store.byName(true, Claymother.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, Claymother.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 1200;
+        type.size = 2.5;
+        type.speed = 0.8;
+        type.sight = 32;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.PACKED_MUD;
+        type.customName = "The Claymother";
+        type.colour = "#B07D6B";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

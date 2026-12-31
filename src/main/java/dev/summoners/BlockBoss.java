@@ -103,6 +103,10 @@ abstract class BlockBoss implements Listener, Runnable {
     /** Runs one tick of the current attack. ticks has already been counted. */
     abstract void attack(Body body, int tick);
 
+    /** Runs every tick for each boss, for anything it does all the time. */
+    void idle(Body body) {
+    }
+
     final void attach(Mob mob) {
         if (bodies.containsKey(mob.getUniqueId()) || mob.isDead()) {
             return;
@@ -227,6 +231,7 @@ abstract class BlockBoss implements Listener, Runnable {
                 }
             }
             follow(body);
+            idle(body);
         }
     }
 
@@ -347,6 +352,11 @@ abstract class BlockBoss implements Listener, Runnable {
             }
         }
         bodies.clear();
+        cleanUp();
+    }
+
+    /** Takes away anything extra a boss has put in the world, when the plugin stops. */
+    void cleanUp() {
     }
 
     /** The boss hurts with its attacks only, not by bumping into people. */

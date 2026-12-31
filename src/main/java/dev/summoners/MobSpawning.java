@@ -52,6 +52,7 @@ public final class MobSpawning implements Listener {
     private final Set<Mob> alive = new HashSet<>();
     final MossGolem golem = new MossGolem();
     final Flintjaw flintjaw = new Flintjaw();
+    final Claymother claymother = new Claymother();
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
@@ -77,7 +78,8 @@ public final class MobSpawning implements Listener {
         for (long i = 0; i < Math.min(type.amount, type.maxMobs - existing); i++) {
             // No random extras, which would add riders and random equipment.
             boolean isGolem = type.name.equalsIgnoreCase(MossGolem.NAME)
-                    || type.name.equalsIgnoreCase(Flintjaw.NAME);
+                    || type.name.equalsIgnoreCase(Flintjaw.NAME)
+                    || type.name.equalsIgnoreCase(Claymother.NAME);
             Mob spawned = block.getWorld().spawn(scatter(target, isGolem ? 5 : 2), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
@@ -147,6 +149,8 @@ public final class MobSpawning implements Listener {
             golem.attach(mob);
         } else if (type != null && type.spawner && type.name.equalsIgnoreCase(Flintjaw.NAME)) {
             flintjaw.attach(mob);
+        } else if (type != null && type.spawner && type.name.equalsIgnoreCase(Claymother.NAME)) {
+            claymother.attach(mob);
         }
     }
 
