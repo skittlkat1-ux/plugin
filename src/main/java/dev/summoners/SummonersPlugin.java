@@ -75,6 +75,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createDripfang();
         createRedcore();
         createNightglass();
+        createHoarder();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -89,6 +90,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.dripfang, this);
         Bukkit.getPluginManager().registerEvents(mobs.redcore, this);
         Bukkit.getPluginManager().registerEvents(mobs.knight, this);
+        Bukkit.getPluginManager().registerEvents(mobs.hoarder, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -103,6 +105,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.dripfang, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.redcore, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.knight, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.hoarder, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -358,6 +361,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.dripfang.shutdown();
             mobSpawning.redcore.shutdown();
             mobSpawning.knight.shutdown();
+            mobSpawning.hoarder.shutdown();
         }
         economy.save();
         store.save();
@@ -555,6 +559,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.CRYING_OBSIDIAN;
         type.customName = "Nightglass Knight";
         type.colour = "#B060FF";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the eleventh boss's spawner the first time, like the golem's. */
+    private void createHoarder() {
+        if (store.byName(true, EmeraldHoarder.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, EmeraldHoarder.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 4500;
+        type.size = 3.0;
+        type.speed = 0.7;
+        type.sight = 36;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.EMERALD_BLOCK;
+        type.customName = "The Emerald Hoarder";
+        type.colour = "#2EE68A";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

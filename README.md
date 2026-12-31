@@ -647,3 +647,8 @@ with its drills. It needs a tall, wide cave.
 
 The tenth boss, spawned by the `nightglass` spawner (4000 health): a tall black glass knight that slashes with
 a jagged blade, throws shards, dash slashes and stabs the ground to make purple shards rain from above.
+
+## The Emerald Hoarder
+
+The eleventh boss, spawned by the `hoarder` spawner (4500 health): a bloated treasure keeper with emeralds
+growing from its back. It throws great emeralds, leaps and lands with a shockwave, and curls up to roll.
