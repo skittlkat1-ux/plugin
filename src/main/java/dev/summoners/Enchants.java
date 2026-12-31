@@ -9,6 +9,7 @@ import org.bukkit.GameMode;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -69,6 +70,7 @@ final class Enchants implements Listener, Runnable {
         RICOCHET("Ricochet", List.of(BOW)),
         LINGERING("Lingering", List.of(BOW)),
         // Armour. Each worn piece adds its own level.
+        PROTECTION("Protection", List.of("helmet", "chestplate", "leggings", "boots")),
         VITALITY("Vitality", List.of("chestplate", "leggings")),
         RECOVERY("Recovery", List.of("chestplate")),
         THORNED("Thorned", List.of("helmet", "chestplate", "leggings", "boots")),
@@ -118,6 +120,7 @@ final class Enchants implements Listener, Runnable {
                 case MULTISHOT -> 6 * level + "% chance of a second arrow";
                 case RICOCHET -> 10 * level + "% chance to bounce for half damage";
                 case LINGERING -> "Arrow effects last " + 10 * level + "% longer";
+                case PROTECTION -> 2 * level + "% less damage";
                 case VITALITY -> "+" + trim(0.4 * level) + " hearts";
                 case RECOVERY -> "Heal half a heart every " + (8 - level) + "s when not hit for 5s";
                 case THORNED -> 3 * level + "% chance to deal " + 2 * level + " damage back";
@@ -299,6 +302,7 @@ final class Enchants implements Listener, Runnable {
     public void run() {
         int now = Bukkit.getCurrentTick();
         for (Player player : Bukkit.getOnlinePlayers()) {
+            convertProtection(player);
             boost(player, Attribute.MAX_HEALTH, VITALITY_KEY, 0.8 * worn(player, Type.VITALITY),
                     AttributeModifier.Operation.ADD_NUMBER);
             boost(player, Attribute.MOVEMENT_SPEED, FLEET_KEY, 0.02 * worn(player, Type.FLEET),
@@ -312,6 +316,30 @@ final class Enchants implements Listener, Runnable {
                 healAt.put(id, now + 20 * (8 - Math.min(5, recovery)));
                 DamageSets.heal(player, 1);
             }
+        }
+    }
+
+    /** Swaps the game's Protection on worn armour for ours, keeping its level. */
+    private static void convertProtection(Player player) {
+        ItemStack[] pieces = player.getInventory().getArmorContents();
+        boolean changed = false;
+        for (int i = 0; i < pieces.length; i++) {
+            if (pieces[i] == null || armour(pieces[i]) == null) {
+                continue;
+            }
+            int has = pieces[i].getEnchantmentLevel(Enchantment.PROTECTION);
+            if (has > 0) {
+                ItemStack swapped = with(pieces[i], Type.PROTECTION,
+                        Math.min(Type.PROTECTION.max, Math.max(has, level(pieces[i], Type.PROTECTION))));
+                ItemMeta meta = swapped.getItemMeta();
+                meta.removeEnchant(Enchantment.PROTECTION);
+                swapped.setItemMeta(meta);
+                pieces[i] = swapped;
+                changed = true;
+            }
+        }
+        if (changed) {
+            player.getInventory().setArmorContents(pieces);
         }
     }
 
@@ -343,6 +371,15 @@ final class Enchants implements Listener, Runnable {
             event.setCancelled(true);
             player.sendActionBar(Component.text("Dodged!", NamedTextColor.AQUA));
             return;
+        }
+        int protection = worn(player, Type.PROTECTION);
+        EntityDamageEvent.DamageCause cause = event.getCause();
+        // Nothing wards off the void, /kill or hunger.
+        if (protection > 0 && cause != EntityDamageEvent.DamageCause.VOID
+                && cause != EntityDamageEvent.DamageCause.KILL
+                && cause != EntityDamageEvent.DamageCause.STARVATION
+                && cause != EntityDamageEvent.DamageCause.SUICIDE) {
+            event.setDamage(event.getDamage() * (1 - 0.02 * Math.min(20, protection)));
         }
         int stand = worn(player, Type.LAST_STAND);
         AttributeInstance max = player.getAttribute(Attribute.MAX_HEALTH);

@@ -55,11 +55,10 @@ final class EtableMenu extends Menu {
         List<Enchantment> found = new ArrayList<>();
         if (item != null && !item.isEmpty()) {
             RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).forEach(enchant -> {
-                // The particle weapons ignore the game's own enchantments, so none are offered. Armour only
-                // gets plain Protection from the game.
+                // The particle weapons ignore the game's own enchantments, and armour uses only ours, so
+                // neither is offered any.
                 if (!particleWeapon(item) && enchant.getKey().getNamespace().equals("minecraft")
-                        && enchant.canEnchantItem(item)
-                        && (Enchants.armour(item) == null || enchant.getKey().getKey().equals("protection"))) {
+                        && enchant.canEnchantItem(item) && Enchants.armour(item) == null) {
                     found.add(enchant);
                 }
             });

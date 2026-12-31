@@ -595,7 +595,7 @@ Run these as an operator in survival unless noted.
 
 ## Armour enchants
 
-`/etable` offers armour only Protection from the game, plus Vitality, Recovery, Thorned, Evasion (one level),
+`/etable` offers armour none of the game's enchantments. It offers Protection (2% less damage a level, per piece; old Protection is converted when worn), Vitality, Recovery, Thorned, Evasion (one level),
 Anchored, Fleet, Focus, Last Stand and Prospector. Levels on each worn piece add together.
 
 ## Flintjaw
@@ -657,3 +657,7 @@ growing from its back. It throws great emeralds, leaps and lands with a shockwav
 
 The twelfth boss, spawned by the `duelist` spawner (5000 health): a floating swordsman cut from red gemstone.
 It slashes four times with its twin blades, stomps a line of crystals out of the ground and dashes about.
+
+## Boss menu
+
+`/boss` (or Bosses in the menu) opens a list of bosses. Those above your combat level show as barriers.

@@ -171,7 +171,7 @@ final class Hub implements Listener {
                 new Button(20, Material.GOLD_INGOT, "Sell", "Sell your items", "sell"),
                 new Button(21, Material.ENDER_PEARL, "Warps", "Travel somewhere", "warp"),
                 new Button(22, Material.COMPASS, "Spawn", "Go back to spawn", "spawn"),
-                new Button(23, Material.WITHER_SKELETON_SKULL, "Bosses", "Lists the boss arenas", "boss"),
+                new Button(23, Material.WITHER_SKELETON_SKULL, "Bosses", "Choose a boss to fight", "boss"),
                 new Button(24, Material.PLAYER_HEAD, "Leaderboards", "See who is on top", "leaderboard"),
                 new Button(25, Material.COMPARATOR, "Settings", "Night vision and more", "settings"),
                 new Button(30, Material.CAKE, "Party", "Shows the party commands", "party"),

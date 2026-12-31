@@ -389,7 +389,7 @@ final class Melee implements Listener, Runnable {
             case DOUBLE_SLASH -> "double slash, 2 x " + number(Math.round(weapon.damage * 0.66));
             case STRIKE -> "vertical strike, " + number(weapon.damage * 1.5) + " (3s)";
             case THROW -> weapon.kind == Kind.HAMMER
-                    ? "throw, " + number(Math.round(weapon.damage * 0.75)) + " out and back (4s)"
+                    ? "throw, " + number(Math.round(weapon.damage * 0.4)) + " out and back (4s)"
                     : "throw, " + number(weapon.damage * weapon.thrownBonus) + " (4s)";
             case SPIN -> "full circle, " + number(weapon.heavy) + " (20s)";
             case WAVE -> "wave, " + number(weapon.heavy) + " (20s)";
@@ -779,7 +779,7 @@ final class Melee implements Listener, Runnable {
                 double bonus = 1 + 0.1 * Enchants.level(player,
                         hammer ? Enchants.Type.HEAVY_THROW : Enchants.Type.JAVELIN);
                 throwWeapon(player, weapon, hammer ? 12 : 20,
-                        weapon.damage * (hammer ? 0.75 : weapon.thrownBonus) * bonus * Enchants.overcharge(player),
+                        weapon.damage * (hammer ? 0.4 : weapon.thrownBonus) * bonus * Enchants.overcharge(player),
                         hammer);
             }
             case AXE_THROW -> throwWeapon(player, weapon, 10, heavy(player, weapon), true);

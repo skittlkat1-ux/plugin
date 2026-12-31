@@ -257,7 +257,7 @@ public final class SummonersPlugin extends JavaPlugin {
         mobs.busy = arenaManager::fighting;
         Bukkit.getPluginManager().registerEvents(arenaManager, this);
         Bukkit.getScheduler().runTaskTimer(this, arenaManager, 10L, 10L);
-        BossCommand boss = new BossCommand(arenaManager);
+        BossCommand boss = new BossCommand(this, arenaManager);
         getCommand("boss").setExecutor(boss);
         getCommand("boss").setTabCompleter(boss);
         ArenaCommand arena = new ArenaCommand(this, arenaManager);
@@ -661,6 +661,10 @@ public final class SummonersPlugin extends JavaPlugin {
 
     Protection protection() {
         return protection;
+    }
+
+    Economy economy() {
+        return economy;
     }
 
     Store store() {

@@ -11,12 +11,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** /boss <name> starts a fight; /boss leave gives up; /boss on its own lists the bosses. */
+/** /boss <name> starts a fight; /boss leave gives up; /boss on its own opens the boss menu. */
 final class BossCommand implements TabExecutor {
 
+    private final SummonersPlugin plugin;
     private final ArenaManager manager;
 
-    BossCommand(ArenaManager manager) {
+    BossCommand(SummonersPlugin plugin, ArenaManager manager) {
+        this.plugin = plugin;
         this.manager = manager;
     }
 
@@ -26,7 +28,9 @@ final class BossCommand implements TabExecutor {
             sender.sendMessage("Only players can use this command.");
             return true;
         }
-        if (args.length != 1 || args[0].equalsIgnoreCase("list")) {
+        if (args.length == 0) {
+            player.openInventory(new BossMenu(plugin, manager, player).getInventory());
+        } else if (args.length != 1 || args[0].equalsIgnoreCase("list")) {
             list(player);
         } else if (args[0].equalsIgnoreCase("leave")) {
             if (manager.fighting(player)) {
