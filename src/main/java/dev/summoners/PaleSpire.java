@@ -354,6 +354,9 @@ final class PaleSpire extends BlockBoss {
         double side = number % 2 == 0 ? 1.4 : -1.4;
         double angle = Math.toRadians(spire.yaw);
         splinter.at = from.clone().add(Math.cos(angle) * side, 0, Math.sin(angle) * side);
+        // Level, or the display is turned by the boss's facing as well as the splinter's own.
+        splinter.at.setYaw(0);
+        splinter.at.setPitch(0);
         Vector way = aim.toVector().subtract(splinter.at.toVector())
                 .add(new Vector(random.nextDouble(-0.4, 0.4), random.nextDouble(-0.2, 0.2),
                         random.nextDouble(-0.4, 0.4)));

@@ -286,6 +286,8 @@ final class Claymother extends BlockBoss {
         double side = number % 2 == 0 ? -1.6 : 1.6;
         double angle = Math.toRadians(mother.yaw);
         ball.from = mother.mob.getLocation().add(Math.cos(angle) * side, 4, Math.sin(angle) * side);
+        ball.from.setYaw(0);
+        ball.from.setPitch(0);
         ball.to = target.getLocation().add(0, 0.3, 0);
         if (number > 0) {
             double round = random.nextDouble(Math.PI * 2);

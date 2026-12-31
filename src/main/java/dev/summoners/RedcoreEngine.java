@@ -304,7 +304,7 @@ final class RedcoreEngine extends BlockBoss {
         Engine engine = new Engine(mob);
         int now = Bukkit.getCurrentTick();
         engine.nextBeam = now + 60;
-        engine.nextPulse = now + 160;
+        engine.nextPulse = now + 100;
         engine.nextCharge = now + 110;
         engines.add(engine);
         return engine;
@@ -319,7 +319,7 @@ final class RedcoreEngine extends BlockBoss {
         if (now < engine.rest) {
             return false;
         }
-        if (distance <= DOME - 2 && now >= engine.nextPulse) {
+        if (distance <= DOME + 2 && now >= engine.nextPulse) {
             engine.attack = Attack.PULSE;
         } else if (distance > 7 && distance <= 22 && sees && now >= engine.nextCharge) {
             engine.attack = Attack.CHARGE;
@@ -478,7 +478,11 @@ final class RedcoreEngine extends BlockBoss {
         Quaternionf point = new Quaternionf().rotationTo(new Vector3f(0, 0, 1),
                 new Vector3f((float) way.getX(), (float) way.getY(), (float) way.getZ()));
         Vector3f corner = point.transform(new Vector3f(-thick / 2, -thick / 2, 0));
-        BlockDisplay display = from.getWorld().spawn(from, BlockDisplay.class, made -> {
+        // A display turns with the spot it is spawned at, on top of the turn given here, so that must be level.
+        Location level = from.clone();
+        level.setYaw(0);
+        level.setPitch(0);
+        BlockDisplay display = from.getWorld().spawn(level, BlockDisplay.class, made -> {
             made.setPersistent(false);
             made.setBlock(block.createBlockData());
             made.setBrightness(new Display.Brightness(15, 15));
