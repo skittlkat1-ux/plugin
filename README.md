@@ -619,3 +619,8 @@ The BOSS SPAWNED message has a **[TELEPORT]** button that takes you near the bos
 
 The fifth boss, spawned by the `gritmaw` spawner (2000 health): a granite mouth on two stubby legs. It spits a
 large fireball, leaps and lands with a shockwave that can be jumped, and bites up close. Warnings show first.
+
+## The Iron Foreman
+
+The sixth boss, spawned by the `ironforeman` spawner (2400 health): a hammer smash with a small shockwave, a
+hammer swipe, and a leaping smash with a big shockwave that calls two wither skeletons. Warnings show first.
