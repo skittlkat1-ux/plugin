@@ -251,6 +251,19 @@ final class Flintjaw extends BlockBoss {
         return 0.5 + far * 0.25;
     }
 
+    /** One upright slice of the wave. Forced, so it shows even with particles turned down. */
+    private void slice(Beast beast, int far, float size) {
+        double half = halfWidth(far);
+        World world = beast.from.getWorld();
+        for (double side = -half; side <= half + 0.01; side += 0.35) {
+            for (double up = 0.2; up <= 2.6; up += 0.35) {
+                Color colour = up > 2 || Math.abs(side) > half - 0.35 ? Color.WHITE : Color.fromRGB(0xBDBDBD);
+                world.spawnParticle(Particle.DUST, across(beast, far, side).add(0, up, 0), 1, 0, 0, 0, 0,
+                        new Particle.DustOptions(colour, size), true);
+            }
+        }
+    }
+
     /** A spot this far along the wave and this far to the side of its middle. */
     private static Location across(Beast beast, double far, double side) {
         Vector right = new Vector(-beast.forward.getZ(), 0, beast.forward.getX());
@@ -260,14 +273,18 @@ final class Flintjaw extends BlockBoss {
     private void wave(Beast beast, int far) {
         double half = halfWidth(far);
         World world = beast.from.getWorld();
-        for (double side = -half; side <= half + 0.01; side += 0.4) {
-            for (double up = 0.2; up <= 2.6; up += 0.4) {
-                Color colour = up > 2 || Math.abs(side) > half - 0.4 ? Color.fromRGB(0xE0E0E0)
-                        : Color.fromRGB(0x757575);
-                DamageSets.dust(across(beast, far, side).add(0, up, 0), colour, 1, 0);
-            }
-            burst(across(beast, far, side).add(0, 0.1, 0), Material.COBBLESTONE, 2, 0.15);
+        slice(beast, far, 2.4f);
+        // The slice behind is drawn again, smaller, so the wave leaves a trail the eye can follow.
+        if (far > 1) {
+            slice(beast, far - 1, 1.3f);
         }
+        for (double side = -half; side <= half + 0.01; side += 0.6) {
+            Location top = across(beast, far, side).add(0, 2.6, 0);
+            world.spawnParticle(Particle.CLOUD, top, 1, 0.05, 0.05, 0.05, 0.01, null, true);
+            burst(across(beast, far, side).add(0, 0.1, 0), Material.COBBLESTONE, 3, 0.2);
+        }
+        world.spawnParticle(Particle.SWEEP_ATTACK, across(beast, far, 0).add(0, 1.3, 0), 1, 0, 0, 0, 0,
+                null, true);
         world.playSound(across(beast, far, 0), Sound.BLOCK_STONE_BREAK, 1, 0.6f);
         for (Player player : world.getPlayers()) {
             Vector to = player.getLocation().toVector().subtract(beast.from.toVector());
