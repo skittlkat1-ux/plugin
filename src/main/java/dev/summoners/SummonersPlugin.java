@@ -68,6 +68,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createMossGolem();
         createFlintjaw();
         createClaymother();
+        createTinTinker();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -75,6 +76,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.golem, this);
         Bukkit.getPluginManager().registerEvents(mobs.flintjaw, this);
         Bukkit.getPluginManager().registerEvents(mobs.claymother, this);
+        Bukkit.getPluginManager().registerEvents(mobs.tinker, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -82,6 +84,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.golem, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.flintjaw, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.claymother, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.tinker, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -329,6 +332,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.golem.shutdown();
             mobSpawning.flintjaw.shutdown();
             mobSpawning.claymother.shutdown();
+            mobSpawning.tinker.shutdown();
         }
         economy.save();
         store.save();
@@ -372,6 +376,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.PACKED_MUD;
         type.customName = "The Claymother";
         type.colour = "#B07D6B";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the fourth boss's spawner the first time, like the golem's. */
+    private void createTinTinker() {
+        if (store.byName(true, TinTinker.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, TinTinker.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 1600;
+        type.size = 2.5;
+        type.speed = 0.9;
+        type.sight = 32;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.IRON_BLOCK;
+        type.customName = "Tin Tinker";
+        type.colour = "#808C7E";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

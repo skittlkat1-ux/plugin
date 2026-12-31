@@ -53,6 +53,7 @@ public final class MobSpawning implements Listener {
     final MossGolem golem = new MossGolem();
     final Flintjaw flintjaw = new Flintjaw();
     final Claymother claymother = new Claymother();
+    final TinTinker tinker = new TinTinker();
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
@@ -79,7 +80,8 @@ public final class MobSpawning implements Listener {
             // No random extras, which would add riders and random equipment.
             boolean isGolem = type.name.equalsIgnoreCase(MossGolem.NAME)
                     || type.name.equalsIgnoreCase(Flintjaw.NAME)
-                    || type.name.equalsIgnoreCase(Claymother.NAME);
+                    || type.name.equalsIgnoreCase(Claymother.NAME)
+                    || type.name.equalsIgnoreCase(TinTinker.NAME);
             Mob spawned = block.getWorld().spawn(scatter(target, isGolem ? 5 : 2), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
@@ -151,6 +153,8 @@ public final class MobSpawning implements Listener {
             flintjaw.attach(mob);
         } else if (type != null && type.spawner && type.name.equalsIgnoreCase(Claymother.NAME)) {
             claymother.attach(mob);
+        } else if (type != null && type.spawner && type.name.equalsIgnoreCase(TinTinker.NAME)) {
+            tinker.attach(mob);
         }
     }
 

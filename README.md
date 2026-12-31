@@ -607,3 +607,8 @@ shockwave 10 blocks, and rams. Built on `BlockBoss.java`, which later bosses can
 
 The third boss, spawned by the `claymother` spawner (1200 health). Warning rings show where attacks land. She throws five mud balls and raises a mud
 pillar from under a player.
+
+## Tin Tinker
+
+The fourth boss, spawned by the `tintinker` spawner (1600 health): a mace smash with a 6 block shockwave that
+can be jumped, a grabber punch, and three angry copper golems with 50 health each. Warnings show first.

@@ -184,9 +184,14 @@ abstract class BlockBoss implements Listener, Runnable {
                     new Quaternionf().rotateY((float) Math.toRadians(pose.twist()))
                             .rotateX((float) Math.toRadians(pose.lean())));
         }
+        adjust(body, part, corner, turn);
         corner.y -= body.ride;
         return new Transformation(corner, turn, new Vector3f(part.wide(), part.tall(), part.deep()),
                 new Quaternionf());
+    }
+
+    /** A last change to where one block goes, for parts that move on their own. */
+    void adjust(Body body, Part part, Vector3f corner, Quaternionf turn) {
     }
 
     private static Quaternionf about(Vector3f corner, Quaternionf turn, Vector3f pivot, Quaternionf by) {
@@ -194,7 +199,7 @@ abstract class BlockBoss implements Listener, Runnable {
         return new Quaternionf(by).mul(turn);
     }
 
-    private void glide(Body body, int index, int ticks) {
+    final void glide(Body body, int index, int ticks) {
         BlockDisplay display = body.parts.get(index);
         display.setInterpolationDelay(0);
         display.setInterpolationDuration(ticks);
