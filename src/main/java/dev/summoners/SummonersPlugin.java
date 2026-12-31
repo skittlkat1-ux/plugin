@@ -73,6 +73,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createIronForeman();
         createPaleSpire();
         createDripfang();
+        createRedcore();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -85,6 +86,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.foreman, this);
         Bukkit.getPluginManager().registerEvents(mobs.spire, this);
         Bukkit.getPluginManager().registerEvents(mobs.dripfang, this);
+        Bukkit.getPluginManager().registerEvents(mobs.redcore, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -97,6 +99,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.foreman, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.spire, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.dripfang, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.redcore, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -350,6 +353,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.foreman.shutdown();
             mobSpawning.spire.shutdown();
             mobSpawning.dripfang.shutdown();
+            mobSpawning.redcore.shutdown();
         }
         economy.save();
         store.save();
@@ -503,6 +507,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.DRIPSTONE_BLOCK;
         type.customName = "Dripfang";
         type.colour = "#B89A8A";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the ninth boss's spawner the first time, like the golem's. */
+    private void createRedcore() {
+        if (store.byName(true, RedcoreEngine.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, RedcoreEngine.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 3500;
+        type.size = 5.0;
+        type.speed = 0.7;
+        type.sight = 40;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.REDSTONE_BLOCK;
+        type.customName = "The Redcore Engine";
+        type.colour = "#FF3B4A";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

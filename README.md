@@ -636,3 +636,9 @@ for 10 seconds that arrows cannot get through.
 The eighth boss, spawned by the `dripfang` spawner (3000 health): a cave spider with dripstone legs that hangs
 from the nearest wall, or in the air under the ceiling if there is no wall. It drops small stalactites, drives
 dripstone up out of the ground and drops one huge stalactite that sends out a shockwave.
+
+## The Redcore Engine
+
+The ninth boss, spawned by the `redcore` spawner (3500 health): a 10 block tall mining machine with drill arms
+and a redstone heart. It fires a 2 block wide beam from its chest, sends out a dome of redstone and charges
+with its drills. It needs a tall, wide cave.

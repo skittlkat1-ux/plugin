@@ -99,6 +99,15 @@ abstract class BlockBoss implements Listener, Runnable {
         return true;
     }
 
+    /** How far out from the middle the arms swing from. */
+    float armX() {
+        return 1.25f;
+    }
+
+    /** A change to a block's size as it is drawn, for parts that throb. */
+    void resize(Body body, Part part, Vector3f corner, Quaternionf turn, Vector3f size) {
+    }
+
     private final Map<UUID, Body> bodies = new HashMap<>();
     /** True while the boss's own attack is being dealt, so it is not mistaken for a plain husk hit. */
     private boolean striking;
@@ -194,7 +203,7 @@ abstract class BlockBoss implements Listener, Runnable {
             float pitch = leftArm ? pose.leftPitch() - body.swing * 0.6f : pose.rightPitch() + body.swing * 0.6f;
             float round = leftArm ? pose.leftTurn() : pose.rightTurn();
             // Every block of an arm swings from the same shoulder.
-            turn = about(corner, turn, new Vector3f(leftArm ? 1.25f : -1.25f, shoulderHeight(), shoulderZ()),
+            turn = about(corner, turn, new Vector3f(leftArm ? armX() : -armX(), shoulderHeight(), shoulderZ()),
                     new Quaternionf().rotateY((float) Math.toRadians(round))
                             .rotateX((float) Math.toRadians(pitch)));
         }
@@ -204,8 +213,10 @@ abstract class BlockBoss implements Listener, Runnable {
                             .rotateX((float) Math.toRadians(pose.lean())));
         }
         adjust(body, part, corner, turn);
+        Vector3f size = new Vector3f(part.wide(), part.tall(), part.deep());
+        resize(body, part, corner, turn, size);
         corner.y -= body.ride;
-        return new Transformation(corner, turn, new Vector3f(part.wide(), part.tall(), part.deep()),
+        return new Transformation(corner, turn, size,
                 new Quaternionf());
     }
 
