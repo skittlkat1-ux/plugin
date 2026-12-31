@@ -151,6 +151,7 @@ abstract class BlockBoss implements Listener, Runnable {
                 display.setBlock(part.block().createBlockData());
                 display.setTeleportDuration(2);
                 display.setTransformation(place(body, part));
+                style(display, part);
             });
             body.mob.addPassenger(worn);
             body.parts.add(worn);
@@ -188,6 +189,10 @@ abstract class BlockBoss implements Listener, Runnable {
         corner.y -= body.ride;
         return new Transformation(corner, turn, new Vector3f(part.wide(), part.tall(), part.deep()),
                 new Quaternionf());
+    }
+
+    /** Anything else about how one block looks, such as making it glow. */
+    void style(BlockDisplay display, Part part) {
     }
 
     /** A last change to where one block goes, for parts that move on their own. */
@@ -411,6 +416,15 @@ abstract class BlockBoss implements Listener, Runnable {
         if (event.getEntity() instanceof LivingEntity mob && bodies.containsKey(mob.getUniqueId())) {
             burst(mob.getLocation().add(0, 2, 0), parts().get(0).block(), 20, 0.6);
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_IRON_GOLEM_HURT, 1, 0.9f);
+        }
+    }
+
+    /** A boss that leaps is not hurt by coming down. */
+    @EventHandler(ignoreCancelled = true)
+    public void onFall(EntityDamageEvent event) {
+        if (event.getCause() == EntityDamageEvent.DamageCause.FALL
+                && bodies.containsKey(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
         }
     }
 

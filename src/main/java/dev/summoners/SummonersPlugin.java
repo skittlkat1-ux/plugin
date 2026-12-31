@@ -69,6 +69,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createFlintjaw();
         createClaymother();
         createTinTinker();
+        createGritmaw();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -77,6 +78,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.flintjaw, this);
         Bukkit.getPluginManager().registerEvents(mobs.claymother, this);
         Bukkit.getPluginManager().registerEvents(mobs.tinker, this);
+        Bukkit.getPluginManager().registerEvents(mobs.gritmaw, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -85,6 +87,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.flintjaw, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.claymother, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.tinker, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.gritmaw, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -334,6 +337,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.flintjaw.shutdown();
             mobSpawning.claymother.shutdown();
             mobSpawning.tinker.shutdown();
+            mobSpawning.gritmaw.shutdown();
         }
         economy.save();
         store.save();
@@ -399,6 +403,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.IRON_BLOCK;
         type.customName = "Tin Tinker";
         type.colour = "#808C7E";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the fifth boss's spawner the first time, like the golem's. */
+    private void createGritmaw() {
+        if (store.byName(true, Gritmaw.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, Gritmaw.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 2000;
+        type.size = 2.7;
+        type.speed = 0.85;
+        type.sight = 32;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.COBBLED_DEEPSLATE;
+        type.customName = "Gritmaw";
+        type.colour = "#9E7E78";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

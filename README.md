@@ -614,3 +614,8 @@ The fourth boss, spawned by the `tintinker` spawner (1600 health): a mace smash 
 can be jumped, a grabber punch, and three angry copper golems with 50 health each. Warnings show first.
 
 The BOSS SPAWNED message has a **[TELEPORT]** button that takes you near the boss while it is alive.
+
+## Gritmaw
+
+The fifth boss, spawned by the `gritmaw` spawner (2000 health): a granite mouth on two stubby legs. It spits a
+large fireball, leaps and lands with a shockwave that can be jumped, and bites up close. Warnings show first.
