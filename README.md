@@ -612,3 +612,5 @@ pillar from under a player.
 
 The fourth boss, spawned by the `tintinker` spawner (1600 health): a mace smash with a 6 block shockwave that
 can be jumped, a grabber punch, and three angry copper golems with 50 health each. Warnings show first.
+
+The BOSS SPAWNED message has a **[TELEPORT]** button that takes you near the boss while it is alive.

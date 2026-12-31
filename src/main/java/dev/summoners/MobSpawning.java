@@ -91,7 +91,7 @@ public final class MobSpawning implements Listener {
                 dress(spawned);
                 // One message per spawn, even when several mobs appear together.
                 if (type.announce && !announced) {
-                    announce(type);
+                    announce(type, spawned);
                     announced = true;
                 }
             }
@@ -435,13 +435,56 @@ public final class MobSpawning implements Listener {
         }
     }
 
-    private static void announce(SummonerType type) {
+    /** Players the teleport button will not move, set once arenas are ready. */
+    java.util.function.Predicate<Player> busy = player -> false;
+
+    private void announce(SummonerType type, Mob boss) {
         // The custom mob name if there is one, in ordinary chat styling.
         Component name = type.customName != null ? Component.text(type.customName)
                 : Component.translatable(type.mob.translationKey());
         Component prefix = Component.text("BOSS SPAWNED ", NamedTextColor.GOLD).decorate(TextDecoration.BOLD);
+        UUID id = boss.getUniqueId();
+        Component button = Component.text("[TELEPORT]", NamedTextColor.GREEN).decorate(TextDecoration.BOLD)
+                .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(
+                        Component.text("Click to teleport to the boss")))
+                .clickEvent(net.kyori.adventure.text.event.ClickEvent.callback(audience -> {
+                    if (audience instanceof Player player) {
+                        visit(player, id);
+                    }
+                }, options -> options.uses(net.kyori.adventure.text.event.ClickCallback.UNLIMITED_USES)
+                        .lifetime(java.time.Duration.ofHours(1))));
         // Appending to an empty parent stops the gold and bold carrying on to the name.
-        Bukkit.broadcast(Component.text().append(prefix).append(name).build());
+        Bukkit.broadcast(Component.text().append(prefix).append(name).append(Component.text("  "))
+                .append(button).build());
+    }
+
+    /** Takes a player to a safe spot a few blocks from a boss that is still alive. */
+    private void visit(Player player, UUID id) {
+        if (!(Bukkit.getEntity(id) instanceof Mob boss) || boss.isDead()) {
+            player.sendMessage(Component.text("That boss is gone.", NamedTextColor.RED));
+            return;
+        }
+        if (busy.test(player)) {
+            player.sendMessage(Component.text("Finish your boss fight first.", NamedTextColor.RED));
+            return;
+        }
+        Location spot = boss.getLocation();
+        // Arrives a little way off, so there is a moment to get ready.
+        for (int i = 0; i < 16; i++) {
+            double angle = Math.PI * i / 8;
+            Location near = boss.getLocation().add(Math.cos(angle) * 8, 0, Math.sin(angle) * 8);
+            if (near.getBlock().isPassable() && near.clone().add(0, 1, 0).getBlock().isPassable()
+                    && !near.clone().subtract(0, 1, 0).getBlock().isPassable()) {
+                spot = near;
+                break;
+            }
+        }
+        spot.setDirection(boss.getLocation().toVector().subtract(spot.toVector()).setY(0));
+        if (!Float.isFinite(spot.getYaw())) {
+            spot.setYaw(0);
+        }
+        spot.setPitch(0);
+        player.teleport(spot);
     }
 
     private void equip(Mob mob, SummonerType type) {
