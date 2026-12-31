@@ -600,10 +600,10 @@ Anchored, Fleet, Focus, Last Stand and Prospector. Levels on each worn piece add
 
 ## Flintjaw
 
-The second boss, spawned by the `flintjaw` spawner (800 health): swipes with each arm, claps a widening
+The second boss, spawned by the `flintjaw` spawner (800 health). It walks on all fours, marks each attack on the ground first, swipes with each paw, claps a widening
 shockwave 10 blocks, and rams. Built on `BlockBoss.java`, which later bosses can use.
 
 ## The Claymother
 
-The third boss, spawned by the `claymother` spawner (1200 health): throws five mud balls and raises a mud
+The third boss, spawned by the `claymother` spawner (1200 health). Warning rings show where attacks land. She throws five mud balls and raises a mud
 pillar from under a player.

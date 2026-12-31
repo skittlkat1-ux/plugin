@@ -28,21 +28,23 @@ final class Flintjaw extends BlockBoss {
     private static final double DAMAGE = 16;
     private static final double SWIPE_REACH = 4.5;
     private static final int WAVE_RANGE = 10;
-    private static final Color WARNING = Color.fromRGB(0x424242);
+    private static final Color AMBER = Color.fromRGB(0xFFB300);
+    private static final Color DANGER = Color.fromRGB(0xE53935);
 
     private static final List<Part> PARTS = build();
 
-    // Swipes: arm drawn out to one side, then dragged across.
-    private static final Pose RIGHT_BACK = new Pose(10, -30, -10, 10, -80, -100);
-    private static final Pose RIGHT_SWIPE = new Pose(20, 30, 10, 20, -75, 55);
-    private static final Pose LEFT_BACK = new Pose(10, 30, -80, 100, -10, -10);
-    private static final Pose LEFT_SWIPE = new Pose(20, -30, -75, -55, 10, -20);
-    // Clap: arms wide, then slammed together in front.
-    private static final Pose CLAP_WIDE = new Pose(-5, 0, -90, 80, -90, -80);
-    private static final Pose CLAP_SHUT = new Pose(15, 0, -90, -35, -90, 35);
-    // Ram: crouch with the arms back, then dive with them trailing.
-    private static final Pose CROUCH = new Pose(40, 0, 45, 15, 45, -15);
-    private static final Pose DIVE = new Pose(60, 0, 25, 25, 25, -25);
+    // It stands on all fours, its arms for front legs, and rears up on its back legs to attack.
+    // Swipes: a paw drawn out to one side, then dragged across.
+    private static final Pose RIGHT_BACK = new Pose(-20, -20, 15, 5, -50, -80);
+    private static final Pose RIGHT_SWIPE = new Pose(-10, 20, 5, 10, -70, 60);
+    private static final Pose LEFT_BACK = new Pose(-20, 20, -50, 80, 15, -5);
+    private static final Pose LEFT_SWIPE = new Pose(-10, -20, -70, -60, 5, -10);
+    // Clap: reared up with its paws wide, then slammed together in front.
+    private static final Pose CLAP_WIDE = new Pose(-35, 0, -50, 75, -50, -75);
+    private static final Pose CLAP_SHUT = new Pose(-12, 0, -70, -35, -70, 35);
+    // Ram: chest down to the ground, then a leap with the front legs reaching.
+    private static final Pose CROUCH = new Pose(10, 0, -35, 5, -35, -5);
+    private static final Pose DIVE = new Pose(-12, 0, -70, 5, -70, -5);
 
     private enum Attack { SWIPE, CLAP, RAM }
 
@@ -64,37 +66,42 @@ final class Flintjaw extends BlockBoss {
 
     private static List<Part> build() {
         List<Part> parts = new ArrayList<>();
-        parts.add(new Part(Limb.UPPER, Material.ANDESITE, 0, 1.9f, 0, 1.9f, 1.3f, 1.2f));
-        parts.add(new Part(Limb.UPPER, Material.STONE, 0, 2.65f, -0.15f, 2.1f, 0.45f, 1.0f));
-        parts.add(new Part(Limb.BODY, Material.COBBLESTONE, 0, 1.05f, 0, 1.15f, 0.55f, 0.85f));
-        // Head, jaw and eyes.
-        parts.add(new Part(Limb.UPPER, Material.STONE, 0, 2.65f, 0.7f, 0.85f, 0.65f, 0.8f));
-        parts.add(new Part(Limb.UPPER, Material.BLACKSTONE, 0, 2.25f, 0.85f, 0.9f, 0.22f, 0.7f));
-        parts.add(new Part(Limb.UPPER, Material.OCHRE_FROGLIGHT, 0.2f, 2.75f, 1.11f, 0.17f, 0.11f, 0.05f));
-        parts.add(new Part(Limb.UPPER, Material.OCHRE_FROGLIGHT, -0.2f, 2.75f, 1.11f, 0.17f, 0.11f, 0.05f));
+        // A long back that slopes down from heavy shoulders to low hips.
+        parts.add(new Part(Limb.UPPER, Material.ANDESITE, 0, 2.0f, 0.45f, 1.85f, 1.25f, 1.3f, -12, 0));
+        parts.add(new Part(Limb.UPPER, Material.STONE, 0, 2.68f, 0.3f, 2.05f, 0.45f, 1.0f, -12, 0));
+        parts.add(new Part(Limb.BODY, Material.COBBLESTONE, 0, 1.45f, -0.75f, 1.25f, 0.85f, 1.45f, -22, 0));
+        // Head held low and forward, with jaw and eyes.
+        parts.add(new Part(Limb.UPPER, Material.STONE, 0, 2.05f, 1.45f, 0.85f, 0.65f, 0.75f));
+        parts.add(new Part(Limb.UPPER, Material.BLACKSTONE, 0, 1.66f, 1.55f, 0.9f, 0.22f, 0.7f));
+        parts.add(new Part(Limb.UPPER, Material.OCHRE_FROGLIGHT, 0.2f, 2.15f, 1.84f, 0.17f, 0.11f, 0.05f));
+        parts.add(new Part(Limb.UPPER, Material.OCHRE_FROGLIGHT, -0.2f, 2.15f, 1.84f, 0.17f, 0.11f, 0.05f));
         for (int side : new int[] {1, -1}) {
             Limb leg = side > 0 ? Limb.LEFT_LEG : Limb.RIGHT_LEG;
             Limb arm = side > 0 ? Limb.LEFT_ARM : Limb.RIGHT_ARM;
-            parts.add(new Part(leg, Material.COBBLESTONE, side * 0.45f, 0.4f, 0, 0.55f, 0.8f, 0.65f));
-            parts.add(new Part(arm, Material.ANDESITE, side * 1.3f, 1.8f, 0, 0.7f, 1.3f, 0.8f));
-            parts.add(new Part(arm, Material.STONE, side * 1.35f, 0.75f, 0.1f, 1.0f, 0.95f, 1.05f));
+            // Short back legs.
+            parts.add(new Part(leg, Material.COBBLESTONE, side * 0.6f, 0.82f, -1.15f, 0.6f, 0.75f, 0.8f));
+            parts.add(new Part(leg, Material.STONE, side * 0.65f, 0.25f, -1.0f, 0.65f, 0.5f, 0.85f));
+            // Big front legs that are also its arms.
+            parts.add(new Part(arm, Material.ANDESITE, side * 1.25f, 1.5f, 0.6f, 0.75f, 1.35f, 0.85f));
+            parts.add(new Part(arm, Material.STONE, side * 1.3f, 0.45f, 0.72f, 0.95f, 0.9f, 1.1f));
             // Shoulder spikes lean outwards.
-            spike(parts, side * 1.05f, 2.8f, 0, -10, -side * 35);
-            spike(parts, side * 0.75f, 2.8f, -0.35f, -30, -side * 15);
+            spike(parts, Limb.UPPER, side * 1.0f, 2.75f, 0.6f, -10, -side * 35);
+            spike(parts, Limb.UPPER, side * 0.7f, 2.85f, 0.15f, -30, -side * 15);
             // Two rows down the back.
-            spike(parts, side * 0.4f, 2.5f, -0.6f, -50, -side * 10);
-            spike(parts, side * 0.45f, 1.75f, -0.6f, -75, -side * 15);
+            spike(parts, Limb.UPPER, side * 0.4f, 2.6f, -0.2f, -40, -side * 10);
+            spike(parts, Limb.BODY, side * 0.4f, 1.95f, -0.8f, -40, -side * 15);
+            spike(parts, Limb.BODY, side * 0.3f, 1.7f, -1.3f, -60, -side * 15);
         }
         return List.copyOf(parts);
     }
 
     /** A thick base and a thin tip, standing out from (x, y, z) the way the tilt points. */
-    private static void spike(List<Part> parts, float x, float y, float z, float tiltX, float tiltZ) {
+    private static void spike(List<Part> parts, Limb limb, float x, float y, float z, float tiltX, float tiltZ) {
         org.joml.Vector3f way = new org.joml.Quaternionf().rotateX((float) Math.toRadians(tiltX))
                 .rotateZ((float) Math.toRadians(tiltZ)).transform(new org.joml.Vector3f(0, 1, 0));
-        parts.add(new Part(Limb.UPPER, Material.BLACKSTONE, x + way.x * 0.2f, y + way.y * 0.2f, z + way.z * 0.2f,
+        parts.add(new Part(limb, Material.BLACKSTONE, x + way.x * 0.2f, y + way.y * 0.2f, z + way.z * 0.2f,
                 0.3f, 0.5f, 0.3f, tiltX, tiltZ));
-        parts.add(new Part(Limb.UPPER, Material.BLACK_CONCRETE, x + way.x * 0.62f, y + way.y * 0.62f,
+        parts.add(new Part(limb, Material.BLACK_CONCRETE, x + way.x * 0.62f, y + way.y * 0.62f,
                 z + way.z * 0.62f, 0.13f, 0.45f, 0.13f, tiltX, tiltZ));
     }
 
@@ -110,12 +117,22 @@ final class Flintjaw extends BlockBoss {
 
     @Override
     float hipHeight() {
-        return 0.8f;
+        return 1.1f;
     }
 
     @Override
     float shoulderHeight() {
-        return 2.4f;
+        return 2.1f;
+    }
+
+    @Override
+    float shoulderZ() {
+        return 0.6f;
+    }
+
+    @Override
+    float hipZ() {
+        return -1.1f;
     }
 
     @Override
@@ -155,24 +172,44 @@ final class Flintjaw extends BlockBoss {
         }
     }
 
-    /** One swipe with each arm. */
+    /** One swipe with each paw, the reach drawn on the ground before each. */
     private void swipe(Beast beast, int tick) {
         if (tick == 0) {
-            frame(beast, RIGHT_BACK, 6);
-        } else if (tick == 10) {
-            frame(beast, RIGHT_SWIPE, 3);
-            sweep(beast, 1);
+            frame(beast, RIGHT_BACK, 12);
         } else if (tick == 18) {
+            frame(beast, RIGHT_SWIPE, 4);
+            sweep(beast, 1);
+        } else if (tick == 26) {
             if (beast.mob.getTarget() instanceof Player target && target.getWorld() == beast.mob.getWorld()) {
                 face(beast, target.getLocation());
             }
-            frame(beast, LEFT_BACK, 6);
-        } else if (tick == 27) {
-            frame(beast, LEFT_SWIPE, 3);
+            frame(beast, LEFT_BACK, 10);
+        } else if (tick == 42) {
+            frame(beast, LEFT_SWIPE, 4);
             sweep(beast, -1);
-        } else if (tick >= 40) {
+        } else if (tick >= 56) {
             beast.nextSwipe = Bukkit.getCurrentTick() + 50;
             finish(beast);
+        }
+        if ((tick < 18 || tick >= 26 && tick < 42) && tick % 3 == 0) {
+            reach(beast);
+        }
+    }
+
+    /** The warning for a swipe: the half circle it will cover. */
+    private static void reach(Beast beast) {
+        Location feet = beast.mob.getLocation();
+        Location last = null;
+        for (int degrees = -90; degrees <= 90; degrees += 15) {
+            double angle = Math.toRadians(beast.yaw + degrees);
+            Location at = feet.clone().add(-Math.sin(angle) * SWIPE_REACH, 0.15, Math.cos(angle) * SWIPE_REACH);
+            if (last != null) {
+                line(last, at, AMBER, 1.2f);
+            }
+            if (Math.abs(degrees) == 90) {
+                line(feet.clone().add(0, 0.15, 0), at, AMBER, 1.2f);
+            }
+            last = at;
         }
     }
 
@@ -209,11 +246,11 @@ final class Flintjaw extends BlockBoss {
     private void clap(Beast beast, int tick) {
         Mob mob = beast.mob;
         if (tick == 0) {
-            frame(beast, CLAP_WIDE, 8);
+            frame(beast, CLAP_WIDE, 14);
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.8f);
         }
-        if (tick == 12) {
-            // The direction is fixed here, so there is time to step out of the way.
+        // It follows the player at first, then the direction is fixed so there is time to step aside.
+        if (tick <= 16) {
             if (mob.getTarget() instanceof Player target && target.getWorld() == mob.getWorld()) {
                 face(beast, target.getLocation());
             }
@@ -221,27 +258,29 @@ final class Flintjaw extends BlockBoss {
             double angle = Math.toRadians(beast.yaw);
             beast.forward = new Vector(-Math.sin(angle), 0, Math.cos(angle));
         }
-        if (tick >= 12 && tick < 20 && tick % 3 == 0) {
-            for (double far = 1; far <= WAVE_RANGE; far++) {
-                for (int side : new int[] {-1, 1}) {
-                    DamageSets.dust(across(beast, far, side * halfWidth(far)).add(0, 0.2, 0), WARNING, 1, 0);
-                }
+        if (tick < 32 && tick % 3 == 0) {
+            Color colour = tick <= 16 ? AMBER : DANGER;
+            for (int side : new int[] {-1, 1}) {
+                line(across(beast, 1, side * halfWidth(1)).add(0, 0.15, 0),
+                        across(beast, WAVE_RANGE, side * halfWidth(WAVE_RANGE)).add(0, 0.15, 0), colour, 1.3f);
             }
+            line(across(beast, WAVE_RANGE, -halfWidth(WAVE_RANGE)).add(0, 0.15, 0),
+                    across(beast, WAVE_RANGE, halfWidth(WAVE_RANGE)).add(0, 0.15, 0), colour, 1.3f);
         }
-        if (tick == 20) {
+        if (tick == 30) {
             frame(beast, CLAP_SHUT, 2);
         }
-        if (tick == 22) {
+        if (tick == 32) {
             Location hands = across(beast, 2, 0).add(0, 2, 0);
             mob.getWorld().spawnParticle(Particle.EXPLOSION, hands, 3, 0.3, 0.3, 0.3);
             mob.getWorld().playSound(hands, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 1.3f);
         }
         // The wave covers a block a tick.
-        int far = tick - 21;
+        int far = tick - 31;
         if (far >= 1 && far <= WAVE_RANGE) {
             wave(beast, far);
         }
-        if (tick >= 45) {
+        if (tick >= 55) {
             beast.nextClap = Bukkit.getCurrentTick() + 140;
             finish(beast);
         }
@@ -302,23 +341,29 @@ final class Flintjaw extends BlockBoss {
     private void ram(Beast beast, int tick) {
         Mob mob = beast.mob;
         if (tick == 0) {
-            frame(beast, CROUCH, 8);
+            frame(beast, CROUCH, 14);
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 1.2f);
         }
-        if (tick == 12 && mob.getTarget() instanceof Player target && target.getWorld() == mob.getWorld()) {
+        // It follows the player at first, then the path is fixed.
+        if (tick <= 14 && mob.getTarget() instanceof Player target && target.getWorld() == mob.getWorld()) {
             beast.aim = target.getLocation();
             face(beast, beast.aim);
         }
-        // The warning: a line along the way it is about to go.
-        if (tick >= 12 && tick < 20 && tick % 2 == 0) {
-            Location start = mob.getLocation();
-            Vector way = beast.aim.toVector().subtract(start.toVector()).setY(0);
-            for (double far = 1; far <= way.length(); far += 0.7) {
-                DamageSets.dust(start.clone().add(way.clone().normalize().multiply(far)).add(0, 0.2, 0),
-                        WARNING, 1, 0);
+        // The warning: the lane it is about to charge down, and where it will come down.
+        if (tick < 32 && tick % 3 == 0) {
+            Location start = mob.getLocation().add(0, 0.15, 0);
+            Location end = beast.aim.clone();
+            end.setY(start.getY());
+            Vector way = end.toVector().subtract(start.toVector());
+            if (way.lengthSquared() > 0.01) {
+                Vector side = new Vector(-way.getZ(), 0, way.getX()).normalize().multiply(1.6);
+                Color colour = tick <= 14 ? AMBER : DANGER;
+                line(start.clone().add(side), end.clone().add(side), colour, 1.3f);
+                line(start.clone().subtract(side), end.clone().subtract(side), colour, 1.3f);
+                circle(end, 1.9, colour, 1.3f);
             }
         }
-        if (tick == 20) {
+        if (tick == 32) {
             frame(beast, DIVE, 3);
             Vector way = beast.aim.toVector().subtract(mob.getLocation().toVector()).setY(0);
             double speed = Math.clamp(way.length() / 6.5, 0.6, 2.3);
@@ -326,7 +371,7 @@ final class Flintjaw extends BlockBoss {
             mob.setVelocity(leap.setY(0.45));
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1, 1.5f);
         }
-        if (tick > 20 && tick < 60) {
+        if (tick > 32 && tick < 72) {
             Location at = mob.getLocation();
             burst(at.clone().add(0, 0.5, 0), Material.BLACKSTONE, 8, 0.5);
             for (Player player : mob.getWorld().getPlayers()) {
@@ -341,15 +386,15 @@ final class Flintjaw extends BlockBoss {
                 }
             }
             // Landed.
-            if (tick > 25 && mob.isOnGround()) {
+            if (tick > 37 && mob.isOnGround()) {
                 mob.setVelocity(new Vector());
                 burst(at.clone().add(0, 0.2, 0), Material.COBBLESTONE, 60, 1.2);
                 mob.getWorld().playSound(at, Sound.BLOCK_ANVIL_LAND, 1, 0.5f);
                 // Skips ahead to the recovery.
-                beast.ticks = 60;
+                beast.ticks = 72;
             }
         }
-        if (tick >= 68) {
+        if (tick >= 80) {
             beast.nextRam = Bukkit.getCurrentTick() + 180;
             finish(beast);
         }

@@ -95,6 +95,15 @@ abstract class BlockBoss implements Listener, Runnable {
 
     abstract float shoulderHeight();
 
+    /** How far forwards of the middle the arms and legs swing from, for a boss on all fours. */
+    float shoulderZ() {
+        return 0;
+    }
+
+    float hipZ() {
+        return 0;
+    }
+
     abstract Body newBody(Mob mob);
 
     /** Starts an attack if one is ready, by returning true. */
@@ -160,18 +169,18 @@ abstract class BlockBoss implements Listener, Runnable {
         boolean leftArm = part.limb() == Limb.LEFT_ARM;
         if (leg) {
             float swing = part.limb() == Limb.LEFT_LEG ? body.swing : -body.swing;
-            turn = about(corner, turn, new Vector3f(part.x(), hipHeight(), 0),
+            turn = about(corner, turn, new Vector3f(part.x(), hipHeight(), hipZ()),
                     new Quaternionf().rotateX((float) Math.toRadians(swing)));
         } else if (leftArm || part.limb() == Limb.RIGHT_ARM) {
             float pitch = leftArm ? pose.leftPitch() - body.swing * 0.6f : pose.rightPitch() + body.swing * 0.6f;
             float round = leftArm ? pose.leftTurn() : pose.rightTurn();
             // Every block of an arm swings from the same shoulder.
-            turn = about(corner, turn, new Vector3f(leftArm ? 1.25f : -1.25f, shoulderHeight(), 0),
+            turn = about(corner, turn, new Vector3f(leftArm ? 1.25f : -1.25f, shoulderHeight(), shoulderZ()),
                     new Quaternionf().rotateY((float) Math.toRadians(round))
                             .rotateX((float) Math.toRadians(pitch)));
         }
         if (!leg && part.limb() != Limb.BODY) {
-            turn = about(corner, turn, new Vector3f(0, hipHeight() + 0.2f, 0),
+            turn = about(corner, turn, new Vector3f(0, hipHeight() + 0.2f, hipZ()),
                     new Quaternionf().rotateY((float) Math.toRadians(pose.twist()))
                             .rotateX((float) Math.toRadians(pose.lean())));
         }
@@ -336,6 +345,30 @@ abstract class BlockBoss implements Listener, Runnable {
             player.damage(amount, mob);
         } finally {
             striking = false;
+        }
+    }
+
+    /** A dot of a warning or an effect, shown even with particles turned down. */
+    static void mote(Location at, org.bukkit.Color colour, float size) {
+        at.getWorld().spawnParticle(org.bukkit.Particle.DUST, at, 1, 0, 0, 0, 0,
+                new org.bukkit.Particle.DustOptions(colour, size), true);
+    }
+
+    /** A smooth circle on the ground. */
+    static void circle(Location middle, double radius, org.bukkit.Color colour, float size) {
+        int points = (int) Math.max(12, radius * 18);
+        for (int i = 0; i < points; i++) {
+            double angle = Math.PI * 2 * i / points;
+            mote(middle.clone().add(Math.cos(angle) * radius, 0.15, Math.sin(angle) * radius), colour, size);
+        }
+    }
+
+    /** A straight line of dots from one spot to another. */
+    static void line(Location from, Location to, org.bukkit.Color colour, float size) {
+        org.bukkit.util.Vector way = to.toVector().subtract(from.toVector());
+        int points = (int) Math.max(1, way.length() / 0.35);
+        for (int i = 0; i <= points; i++) {
+            mote(from.clone().add(way.clone().multiply((double) i / points)), colour, size);
         }
     }
 

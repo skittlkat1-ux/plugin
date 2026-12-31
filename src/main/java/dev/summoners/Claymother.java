@@ -37,7 +37,11 @@ final class Claymother extends BlockBoss {
     private static final double DAMAGE = 18;
     private static final double RANGE = 22;
     private static final int BALLS = 5;
-    private static final int FLIGHT = 14;
+    private static final int FLIGHT = 24;
+    private static final int WIND_UP = 30;
+    private static final Color CLAY = Color.fromRGB(0xD7895F);
+    private static final Color WET = Color.fromRGB(0x5D4037);
+    private static final Color DANGER = Color.fromRGB(0xE53935);
     private static final int PILLAR_HEIGHT = 5;
 
     private static final List<Part> PARTS = build();
@@ -85,6 +89,11 @@ final class Claymother extends BlockBoss {
         parts.add(new Part(Limb.UPPER, Material.PACKED_MUD, 0, 2.45f, -0.1f, 1.6f, 0.9f, 1.2f, 16, 0));
         parts.add(new Part(Limb.UPPER, Material.PACKED_MUD, 0, 3.15f, 0.05f, 2.2f, 1.05f, 1.35f, 26, 0));
         parts.add(new Part(Limb.UPPER, Material.BROWN_TERRACOTTA, 0, 3.75f, -0.05f, 1.9f, 0.65f, 1.2f, 36, 0));
+        // Blocks turned across the trunk round off its corners.
+        parts.add(new Part(Limb.UPPER, Material.PACKED_MUD, 0, 3.15f, 0, 1.45f, 1.45f, 1.22f, 0, 45));
+        parts.add(new Part(Limb.UPPER, Material.PACKED_MUD, 0, 2.5f, -0.12f, 1.15f, 1.15f, 1.08f, 0, 45));
+        parts.add(new Part(Limb.BODY, Material.BROWN_TERRACOTTA, 0, 1.8f, -0.18f, 0.95f, 0.95f, 0.95f, 0, 45));
+        parts.add(new Part(Limb.UPPER, Material.BROWN_TERRACOTTA, 0, 3.55f, -0.3f, 1.3f, 0.8f, 1.0f, 45, 0));
         // The mask, sunk into the shoulders, with slanted eye slits and a pointed chin.
         parts.add(new Part(Limb.UPPER, Material.PACKED_MUD, 0, 3.9f, 0.75f, 0.75f, 0.8f, 0.55f));
         parts.add(new Part(Limb.UPPER, Material.PACKED_MUD, 0, 3.42f, 0.85f, 0.32f, 0.45f, 0.3f, 0, 45));
@@ -118,17 +127,17 @@ final class Claymother extends BlockBoss {
         // Splatters: lumps stuck over the back and shoulders at odd angles. The same every time.
         Random random = new Random(7);
         Material[] muds = {Material.MUD, Material.PACKED_MUD, Material.BROWN_TERRACOTTA};
-        for (int i = 0; i < 22; i++) {
+        for (int i = 0; i < 14; i++) {
             float x = random.nextFloat() * 2.2f - 1.1f;
             float y = 1.8f + random.nextFloat() * 2.0f;
             float z = i % 3 == 0 ? 0.5f + random.nextFloat() * 0.15f : -0.55f - random.nextFloat() * 0.2f;
-            float size = 0.25f + random.nextFloat() * 0.3f;
+            float size = 0.22f + random.nextFloat() * 0.22f;
             // Keeps the face clear.
             if (z > 0 && y > 3.2f && Math.abs(x) < 0.6f) {
                 y -= 1.2f;
             }
             parts.add(new Part(Limb.UPPER, muds[i % muds.length], x * (y > 2.8f ? 1 : 0.7f), y, z, size, size * 0.8f,
-                    size * 0.7f, random.nextFloat() * 90 - 45, random.nextFloat() * 90 - 45));
+                    size * 0.7f, random.nextFloat() * 40 - 20, random.nextFloat() * 40 - 20));
         }
         // Mud hanging in strings from the chest.
         for (float x : new float[] {-0.75f, -0.3f, 0.45f, 0.85f}) {
@@ -254,18 +263,18 @@ final class Claymother extends BlockBoss {
         Mob mob = mother.mob;
         if (mob.getTarget() instanceof Player target && target.getWorld() == mob.getWorld()) {
             face(mother, target.getLocation());
-            // A throw every five ticks, swapping arms.
-            if (tick >= 8 && (tick - 8) % 5 == 0 && mother.thrown < BALLS) {
+            // A throw every eight ticks, swapping arms.
+            if (tick >= 12 && (tick - 12) % 8 == 0 && mother.thrown < BALLS) {
                 lob(mother, target, mother.thrown++);
             }
         }
-        if (tick >= 4 && (tick - 4) % 5 == 0 && (tick - 4) / 5 < BALLS) {
-            frame(mother, (tick - 4) / 5 % 2 == 0 ? RIGHT_BACK : LEFT_BACK, 3);
+        if (tick >= 2 && (tick - 2) % 8 == 0 && (tick - 2) / 8 < BALLS) {
+            frame(mother, (tick - 2) / 8 % 2 == 0 ? RIGHT_BACK : LEFT_BACK, 7);
         }
-        if (tick >= 7 && (tick - 7) % 5 == 0 && (tick - 7) / 5 < BALLS) {
-            frame(mother, (tick - 7) / 5 % 2 == 0 ? RIGHT_FLING : LEFT_FLING, 2);
+        if (tick >= 10 && (tick - 10) % 8 == 0 && (tick - 10) / 8 < BALLS) {
+            frame(mother, (tick - 10) / 8 % 2 == 0 ? RIGHT_FLING : LEFT_FLING, 4);
         }
-        if (tick >= 45) {
+        if (tick >= 58) {
             mother.nextMud = Bukkit.getCurrentTick() + 100;
             finish(mother);
         }
@@ -298,16 +307,24 @@ final class Claymother extends BlockBoss {
     private boolean fly(Mother mother, Ball ball) {
         double along = (double) ++ball.age / FLIGHT;
         Location at = ball.from.clone().add(ball.to.toVector().subtract(ball.from.toVector()).multiply(along));
-        at.add(0, Math.sin(Math.PI * Math.min(1, along)) * 1.5, 0);
+        at.add(0, Math.sin(Math.PI * Math.min(1, along)) * 3, 0);
         ball.display.teleport(at);
         burst(at, Material.MUD, 3, 0.15);
+        mote(at, WET, 1.6f);
+        // Where it will land, shown all the time it is in the air.
+        if (ball.age % 3 == 1) {
+            Location spot = ball.to.clone().subtract(0, 0.3, 0);
+            circle(spot, 1.6, ball.age > FLIGHT * 2 / 3 ? DANGER : CLAY, 1.1f);
+        }
         boolean touched = at.getWorld().getPlayers().stream().anyMatch(player -> canHit(player)
                 && player.getLocation().add(0, 1, 0).distanceSquared(at) < 1.2);
         if (ball.age < FLIGHT && !touched) {
             return false;
         }
         burst(at, Material.MUD, 50, 0.8);
-        ring(at, 1.6);
+        circle(at, 0.9, CLAY, 1.6f);
+        circle(at, 1.6, WET, 1.6f);
+        at.getWorld().spawnParticle(Particle.CLOUD, at, 8, 0.3, 0.1, 0.3, 0.05);
         at.getWorld().playSound(at, Sound.BLOCK_MUD_PLACE, 2, 0.5f);
         for (Player player : at.getWorld().getPlayers()) {
             if (canHit(player) && player.getLocation().add(0, 0.8, 0).distanceSquared(at) < 1.8 * 1.8) {
@@ -319,20 +336,12 @@ final class Claymother extends BlockBoss {
         return true;
     }
 
-    private static void ring(Location middle, double radius) {
-        for (int degrees = 0; degrees < 360; degrees += 24) {
-            double angle = Math.toRadians(degrees);
-            DamageSets.dust(middle.clone().add(Math.cos(angle) * radius, 0.15, Math.sin(angle) * radius),
-                    Color.fromRGB(0x5D4037), 1, 0);
-        }
-    }
-
     /** The ground churns under a player, then a pillar of mud bursts up through it. */
     private void pillar(Mother mother, int tick) {
         Mob mob = mother.mob;
         if (tick == 0 && mob.getTarget() instanceof Player target && target.getWorld() == mob.getWorld()) {
             mother.spot = ground(target.getLocation());
-            frame(mother, PLANT, 10);
+            frame(mother, PLANT, 16);
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.6f);
         }
         Location spot = mother.spot;
@@ -341,23 +350,27 @@ final class Claymother extends BlockBoss {
             return;
         }
         World world = spot.getWorld();
-        // The warning, on a spot that no longer moves, so it can be stepped off.
-        if (tick < 24 && tick % 3 == 0) {
-            ring(spot, 1.4);
-            ring(spot, 0.7);
-            burst(spot.clone().add(0, 0.2, 0), Material.MUD, 14, 0.6);
-            world.playSound(spot, Sound.BLOCK_MUD_STEP, 2, 0.5f);
+        // The warning, on a spot that no longer moves: it bursts when the inner circle reaches the outer.
+        if (tick < WIND_UP && tick % 2 == 0) {
+            circle(spot, 1.5, tick > WIND_UP * 2 / 3 ? DANGER : CLAY, 1.3f);
+            circle(spot, 1.5 * (tick + 2) / WIND_UP, WET, 1.1f);
+            burst(spot.clone().add(0, 0.2, 0), Material.MUD, 6, 0.5);
+            if (tick % 6 == 0) {
+                world.playSound(spot, Sound.BLOCK_MUD_STEP, 2, 0.5f + tick * 0.02f);
+            }
         }
-        if (tick == 24) {
-            frame(mother, HEAVE, 4);
+        if (tick == WIND_UP) {
+            frame(mother, HEAVE, 5);
             for (int up = 0; up < PILLAR_HEIGHT; up++) {
                 rise(mother, up);
             }
             world.spawnParticle(Particle.BLOCK, spot.clone().add(0, 1, 0), 150, 0.9, 1.2, 0.9, 0,
                     Material.PACKED_MUD.createBlockData());
+            world.spawnParticle(Particle.CLOUD, spot.clone().add(0, 0.3, 0), 25, 0.9, 0.2, 0.9, 0.08);
+            circle(spot, 2.0, CLAY, 1.8f);
             world.playSound(spot, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.7f);
         }
-        if (tick >= 24 && tick < 32) {
+        if (tick >= WIND_UP && tick < WIND_UP + 8) {
             for (Player player : world.getPlayers()) {
                 Location at = player.getLocation();
                 if (canHit(player) && Math.hypot(at.getX() - spot.getX(), at.getZ() - spot.getZ()) <= 1.4
@@ -368,14 +381,14 @@ final class Claymother extends BlockBoss {
                 }
             }
         }
-        if (tick == 45) {
+        if (tick == 52) {
             for (BlockDisplay block : mother.pillar) {
                 burst(block.getLocation().add(0, 1, 0), Material.MUD, 25, 0.5);
             }
             mother.pillar.forEach(BlockDisplay::remove);
             mother.pillar.clear();
         }
-        if (tick >= 52) {
+        if (tick >= 60) {
             mother.nextPillar = Bukkit.getCurrentTick() + 150;
             finish(mother);
         }
