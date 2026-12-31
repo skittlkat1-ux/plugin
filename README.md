@@ -652,3 +652,8 @@ a jagged blade, throws shards, dash slashes and stabs the ground to make purple 
 
 The eleventh boss, spawned by the `hoarder` spawner (4500 health): a bloated treasure keeper with emeralds
 growing from its back. It throws great emeralds, leaps and lands with a shockwave, and curls up to roll.
+
+## The Crimson Duelist
+
+The twelfth boss, spawned by the `duelist` spawner (5000 health): a floating swordsman cut from red gemstone.
+It slashes four times with its twin blades, stomps a line of crystals out of the ground and dashes about.

@@ -61,6 +61,7 @@ public final class MobSpawning implements Listener {
     final RedcoreEngine redcore = new RedcoreEngine();
     final NightglassKnight knight = new NightglassKnight();
     final EmeraldHoarder hoarder = new EmeraldHoarder();
+    final CrimsonDuelist duelist = new CrimsonDuelist();
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
@@ -95,7 +96,8 @@ public final class MobSpawning implements Listener {
                     || type.name.equalsIgnoreCase(Dripfang.NAME)
                     || type.name.equalsIgnoreCase(RedcoreEngine.NAME)
                     || type.name.equalsIgnoreCase(NightglassKnight.NAME)
-                    || type.name.equalsIgnoreCase(EmeraldHoarder.NAME);
+                    || type.name.equalsIgnoreCase(EmeraldHoarder.NAME)
+                    || type.name.equalsIgnoreCase(CrimsonDuelist.NAME);
             Mob spawned = block.getWorld().spawn(scatter(target, isGolem ? 5 : 2), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
@@ -183,6 +185,8 @@ public final class MobSpawning implements Listener {
             knight.attach(mob);
         } else if (type != null && type.spawner && type.name.equalsIgnoreCase(EmeraldHoarder.NAME)) {
             hoarder.attach(mob);
+        } else if (type != null && type.spawner && type.name.equalsIgnoreCase(CrimsonDuelist.NAME)) {
+            duelist.attach(mob);
         }
     }
 

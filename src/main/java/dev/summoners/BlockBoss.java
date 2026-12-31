@@ -89,6 +89,11 @@ abstract class BlockBoss implements Listener, Runnable {
         return true;
     }
 
+    /** Whether its arms and legs swing as it moves. A floating boss holds still. */
+    boolean swings() {
+        return true;
+    }
+
     /** Whether the husk thinks for itself between attacks. A boss that stays put does not. */
     boolean walks() {
         return true;
@@ -356,7 +361,7 @@ abstract class BlockBoss implements Listener, Runnable {
         if (Bukkit.getCurrentTick() < body.settled || Bukkit.getCurrentTick() % 2 != 0) {
             return;
         }
-        body.swing = (float) (Math.sin(body.walked) * body.reach);
+        body.swing = swings() ? (float) (Math.sin(body.walked) * body.reach) : 0;
         for (int i = 0; i < body.parts.size(); i++) {
             Limb limb = parts().get(i).limb();
             if (limb != Limb.BODY && limb != Limb.UPPER) {

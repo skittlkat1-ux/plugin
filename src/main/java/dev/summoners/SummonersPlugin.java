@@ -76,6 +76,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createRedcore();
         createNightglass();
         createHoarder();
+        createDuelist();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -91,6 +92,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.redcore, this);
         Bukkit.getPluginManager().registerEvents(mobs.knight, this);
         Bukkit.getPluginManager().registerEvents(mobs.hoarder, this);
+        Bukkit.getPluginManager().registerEvents(mobs.duelist, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -106,6 +108,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.redcore, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.knight, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.hoarder, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.duelist, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -362,6 +365,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.redcore.shutdown();
             mobSpawning.knight.shutdown();
             mobSpawning.hoarder.shutdown();
+            mobSpawning.duelist.shutdown();
         }
         economy.save();
         store.save();
@@ -581,6 +585,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.EMERALD_BLOCK;
         type.customName = "The Emerald Hoarder";
         type.colour = "#2EE68A";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the twelfth boss's spawner the first time, like the golem's. */
+    private void createDuelist() {
+        if (store.byName(true, CrimsonDuelist.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, CrimsonDuelist.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 5000;
+        type.size = 2.8;
+        type.speed = 1.15;
+        type.sight = 36;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.REDSTONE_BLOCK;
+        type.customName = "The Crimson Duelist";
+        type.colour = "#FF1F5A";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;
