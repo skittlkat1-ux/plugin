@@ -71,6 +71,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createTinTinker();
         createGritmaw();
         createIronForeman();
+        createPaleSpire();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -81,6 +82,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.tinker, this);
         Bukkit.getPluginManager().registerEvents(mobs.gritmaw, this);
         Bukkit.getPluginManager().registerEvents(mobs.foreman, this);
+        Bukkit.getPluginManager().registerEvents(mobs.spire, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -91,6 +93,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.tinker, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.gritmaw, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.foreman, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.spire, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -342,6 +345,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.tinker.shutdown();
             mobSpawning.gritmaw.shutdown();
             mobSpawning.foreman.shutdown();
+            mobSpawning.spire.shutdown();
         }
         economy.save();
         store.save();
@@ -451,6 +455,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.DEEPSLATE_TILES;
         type.customName = "The Iron Foreman";
         type.colour = "#A070D0";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the seventh boss's spawner the first time, like the golem's. */
+    private void createPaleSpire() {
+        if (store.byName(true, PaleSpire.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, PaleSpire.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 2800;
+        type.size = 2.5;
+        type.speed = 0.7;
+        type.sight = 32;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.QUARTZ_BLOCK;
+        type.customName = "The Pale Spire";
+        type.colour = "#E0D6F0";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

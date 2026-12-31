@@ -512,7 +512,7 @@ final class Bows implements Listener, Runnable {
     private void ricochet(Player player, Mob from, Bow bow, double damage) {
         Location start = from.getLocation().add(0, from.getHeight() / 2, 0);
         for (Mob other : combat.mobs(start, 6)) {
-            if (other == from || !from.hasLineOfSight(other)) {
+            if (other == from || BlockBoss.ARROW_PROOF.contains(other.getUniqueId()) || !from.hasLineOfSight(other)) {
                 continue;
             }
             Vector step = other.getLocation().add(0, other.getHeight() / 2, 0).subtract(start).toVector();

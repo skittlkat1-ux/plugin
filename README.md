@@ -624,3 +624,9 @@ large fireball, leaps and lands with a shockwave that can be jumped, and bites u
 
 The sixth boss, spawned by the `ironforeman` spawner (2400 health): a hammer smash with a small shockwave, a
 hammer swipe, and a leaping smash with a big shockwave that calls two wither skeletons. Warnings show first.
+
+## The Pale Spire
+
+The seventh boss, spawned by the `palespire` spawner (2800 health): a floating quartz crystal that shoots
+splinters, lifts players and drags them in, and slams down with a shockwave. Now and then it raises a shield
+for 10 seconds that arrows cannot get through.

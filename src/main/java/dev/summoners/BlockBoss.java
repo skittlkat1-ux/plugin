@@ -81,6 +81,14 @@ abstract class BlockBoss implements Listener, Runnable {
         }
     }
 
+    /** Bosses with a shield up that arrows cannot get through. */
+    static final java.util.Set<UUID> ARROW_PROOF = new java.util.HashSet<>();
+
+    /** Whether it is heard walking. A boss that floats is not. */
+    boolean footsteps() {
+        return true;
+    }
+
     private final Map<UUID, Body> bodies = new HashMap<>();
     /** True while the boss's own attack is being dealt, so it is not mistaken for a plain husk hit. */
     private boolean striking;
@@ -318,7 +326,7 @@ abstract class BlockBoss implements Listener, Runnable {
         body.reach += Math.clamp((body.pace > 0.025 ? 30 : 0) - body.reach, -2.5, 2.5);
         double before = body.walked;
         body.walked += body.pace * 3;
-        if (body.reach > 15 && Math.floor(body.walked / Math.PI) != Math.floor(before / Math.PI)) {
+        if (footsteps() && body.reach > 15 && Math.floor(body.walked / Math.PI) != Math.floor(before / Math.PI)) {
             mob.getWorld().playSound(here, Sound.ENTITY_IRON_GOLEM_STEP, 1, 0.8f);
         }
         if (Bukkit.getCurrentTick() < body.settled || Bukkit.getCurrentTick() % 2 != 0) {

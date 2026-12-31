@@ -306,6 +306,10 @@ final class DamageSets implements Listener, Runnable {
             mob.getWorld().spawnParticle(dot.particle, mob.getLocation().add(0, 1, 0), 8, 0.3, 0.5, 0.3, 0.01);
             Vector motion = mob.getVelocity();
             overTime = true;
+            // A shield against arrows stops what bows leave behind too.
+            if (key.contains(" bow_") && BlockBoss.ARROW_PROOF.contains(mob.getUniqueId())) {
+                continue;
+            }
             if (key.contains(" bow_")) {
                 strike(dot.source, mob, dot.damage);
             } else {
