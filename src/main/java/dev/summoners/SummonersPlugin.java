@@ -74,6 +74,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createPaleSpire();
         createDripfang();
         createRedcore();
+        createNightglass();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -87,6 +88,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.spire, this);
         Bukkit.getPluginManager().registerEvents(mobs.dripfang, this);
         Bukkit.getPluginManager().registerEvents(mobs.redcore, this);
+        Bukkit.getPluginManager().registerEvents(mobs.knight, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -100,6 +102,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.spire, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.dripfang, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.redcore, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.knight, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -354,6 +357,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.spire.shutdown();
             mobSpawning.dripfang.shutdown();
             mobSpawning.redcore.shutdown();
+            mobSpawning.knight.shutdown();
         }
         economy.save();
         store.save();
@@ -529,6 +533,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.REDSTONE_BLOCK;
         type.customName = "The Redcore Engine";
         type.colour = "#FF3B4A";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the tenth boss's spawner the first time, like the golem's. */
+    private void createNightglass() {
+        if (store.byName(true, NightglassKnight.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, NightglassKnight.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 4000;
+        type.size = 3.0;
+        type.speed = 1.0;
+        type.sight = 36;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.CRYING_OBSIDIAN;
+        type.customName = "Nightglass Knight";
+        type.colour = "#B060FF";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

@@ -642,3 +642,8 @@ dripstone up out of the ground and drops one huge stalactite that sends out a sh
 The ninth boss, spawned by the `redcore` spawner (3500 health): a 10 block tall mining machine with drill arms
 and a redstone heart. It fires a 2 block wide beam from its chest, sends out a dome of redstone and charges
 with its drills. It needs a tall, wide cave.
+
+## Nightglass Knight
+
+The tenth boss, spawned by the `nightglass` spawner (4000 health): a tall black glass knight that slashes with
+a jagged blade, throws shards, dash slashes and stabs the ground to make purple shards rain from above.
