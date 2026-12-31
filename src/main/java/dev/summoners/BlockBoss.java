@@ -89,6 +89,16 @@ abstract class BlockBoss implements Listener, Runnable {
         return true;
     }
 
+    /** Whether the husk thinks for itself between attacks. A boss that stays put does not. */
+    boolean walks() {
+        return true;
+    }
+
+    /** Whether it turns to face whoever it is fighting. */
+    boolean turns(Body body) {
+        return true;
+    }
+
     private final Map<UUID, Body> bodies = new HashMap<>();
     /** True while the boss's own attack is being dealt, so it is not mistaken for a plain husk hit. */
     private boolean striking;
@@ -264,6 +274,9 @@ abstract class BlockBoss implements Listener, Runnable {
 
     /** Turns the boss and its husk towards a spot at once. */
     final void face(Body body, Location to) {
+        if (!turns(body)) {
+            return;
+        }
         body.yaw = yawTo(body.mob.getLocation(), to);
         body.mob.setRotation(body.yaw, 0);
         body.mob.setBodyYaw(body.yaw);
@@ -271,7 +284,7 @@ abstract class BlockBoss implements Listener, Runnable {
 
     final void finish(Body body) {
         body.ticks = -1;
-        body.mob.setAware(true);
+        body.mob.setAware(walks());
         body.walked = 0;
         body.reach = 0;
         body.pace = 0;
@@ -288,7 +301,7 @@ abstract class BlockBoss implements Listener, Runnable {
         }
         // Read once, standing still on the ground, so walking never moves the body about.
         float ride = (float) (body.parts.get(0).getLocation().getY() - body.mob.getLocation().getY());
-        if (!body.measured && body.mob.isOnGround() && ride > 0.5f) {
+        if (!body.measured && (body.mob.isOnGround() || !body.mob.hasGravity()) && ride > 0.5f) {
             body.measured = true;
             if (Math.abs(ride - body.ride) > 0.05f) {
                 body.ride = ride;
@@ -312,7 +325,7 @@ abstract class BlockBoss implements Listener, Runnable {
         } else if (body.pace > 0.025 && (dx != 0 || dz != 0)) {
             wanted = (float) Math.toDegrees(Math.atan2(-dx, dz));
         }
-        if (wanted != null) {
+        if (wanted != null && turns(body)) {
             float off = ((wanted - body.yaw) % 360 + 540) % 360 - 180;
             if (Math.abs(off) > 20) {
                 body.turning = true;

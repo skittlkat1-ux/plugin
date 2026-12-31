@@ -72,6 +72,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createGritmaw();
         createIronForeman();
         createPaleSpire();
+        createDripfang();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -83,6 +84,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.gritmaw, this);
         Bukkit.getPluginManager().registerEvents(mobs.foreman, this);
         Bukkit.getPluginManager().registerEvents(mobs.spire, this);
+        Bukkit.getPluginManager().registerEvents(mobs.dripfang, this);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);
@@ -94,6 +96,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.gritmaw, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.foreman, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.spire, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.dripfang, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -346,6 +349,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.gritmaw.shutdown();
             mobSpawning.foreman.shutdown();
             mobSpawning.spire.shutdown();
+            mobSpawning.dripfang.shutdown();
         }
         economy.save();
         store.save();
@@ -477,6 +481,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.QUARTZ_BLOCK;
         type.customName = "The Pale Spire";
         type.colour = "#E0D6F0";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the eighth boss's spawner the first time, like the golem's. */
+    private void createDripfang() {
+        if (store.byName(true, Dripfang.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, Dripfang.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 3000;
+        type.size = 2.0;
+        type.speed = 0.8;
+        type.sight = 32;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.DRIPSTONE_BLOCK;
+        type.customName = "Dripfang";
+        type.colour = "#B89A8A";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

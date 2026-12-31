@@ -57,6 +57,7 @@ public final class MobSpawning implements Listener {
     final Gritmaw gritmaw = new Gritmaw();
     final IronForeman foreman = new IronForeman();
     final PaleSpire spire = new PaleSpire();
+    final Dripfang dripfang = new Dripfang();
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
@@ -87,7 +88,8 @@ public final class MobSpawning implements Listener {
                     || type.name.equalsIgnoreCase(TinTinker.NAME)
                     || type.name.equalsIgnoreCase(Gritmaw.NAME)
                     || type.name.equalsIgnoreCase(IronForeman.NAME)
-                    || type.name.equalsIgnoreCase(PaleSpire.NAME);
+                    || type.name.equalsIgnoreCase(PaleSpire.NAME)
+                    || type.name.equalsIgnoreCase(Dripfang.NAME);
             Mob spawned = block.getWorld().spawn(scatter(target, isGolem ? 5 : 2), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
@@ -167,6 +169,8 @@ public final class MobSpawning implements Listener {
             foreman.attach(mob);
         } else if (type != null && type.spawner && type.name.equalsIgnoreCase(PaleSpire.NAME)) {
             spire.attach(mob);
+        } else if (type != null && type.spawner && type.name.equalsIgnoreCase(Dripfang.NAME)) {
+            dripfang.attach(mob);
         }
     }
 

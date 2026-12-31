@@ -630,3 +630,9 @@ hammer swipe, and a leaping smash with a big shockwave that calls two wither ske
 The seventh boss, spawned by the `palespire` spawner (2800 health): a floating quartz crystal that shoots
 splinters, lifts players and drags them in, and slams down with a shockwave. Now and then it raises a shield
 for 10 seconds that arrows cannot get through.
+
+## Dripfang
+
+The eighth boss, spawned by the `dripfang` spawner (3000 health): a cave spider with dripstone legs that hangs
+from the nearest wall, or in the air under the ceiling if there is no wall. It drops small stalactites, drives
+dripstone up out of the ground and drops one huge stalactite that sends out a shockwave.
