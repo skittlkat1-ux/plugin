@@ -90,6 +90,10 @@ commands:
     description: Your settings.
     usage: "/settings"
     permission: summoners.settings
+  goblin:
+    description: Place or remove the goblin trader and his stall.
+    usage: "/goblin [remove]"
+    permission: summoners.admin
   enchanter:
     description: Place or remove the enchanter and his stall.
     usage: "/enchanter [remove]"

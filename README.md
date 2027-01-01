@@ -363,6 +363,12 @@ A tiny pillager with a book on his head, floating over the enchanting table in h
 floor or a wall and use `/enchanter` (`/enchanter remove` takes him away). Right-clicking him opens the enchant
 table. The stall is about 8 wide, 6 tall and 3 deep, and is saved in `enchanter.yml`.
 
+## Grubbin Goldtooth
+
+A goblin trader behind a yellow-roofed stall of cave goods. Admins: look at the floor or a wall and use
+`/goblin` (`/goblin remove` takes him away). Right-clicking him opens the shop. The stall is about 6 wide, 4 tall
+and 2.5 deep, and is saved in `goblin.yml`.
+
 ## Menu
 
 Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for
