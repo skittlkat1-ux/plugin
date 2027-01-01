@@ -79,6 +79,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createDuelist();
         createBrute();
         createWarlord();
+        createQueen();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -97,6 +98,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.duelist, this);
         Bukkit.getPluginManager().registerEvents(mobs.brute, this);
         Bukkit.getPluginManager().registerEvents(mobs.warlord, this);
+        Bukkit.getPluginManager().registerEvents(mobs.queen, this);
         Vitals vitals = new Vitals(economy);
         Bukkit.getPluginManager().registerEvents(vitals, this);
         Bukkit.getScheduler().runTaskTimer(this, vitals, 5L, 5L);
@@ -118,6 +120,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.duelist, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.brute, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.warlord, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.queen, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -377,6 +380,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.duelist.shutdown();
             mobSpawning.brute.shutdown();
             mobSpawning.warlord.shutdown();
+            mobSpawning.queen.shutdown();
         }
         economy.save();
         store.save();
@@ -662,6 +666,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.CHISELED_DEEPSLATE;
         type.customName = "The Ashen Warlord";
         type.colour = "#D6452C";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the fifteenth boss's spawner the first time, like the golem's. */
+    private void createQueen() {
+        if (store.byName(true, HollowQueen.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, HollowQueen.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 6500;
+        type.size = 4.0;
+        type.speed = 0.7;
+        type.sight = 40;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.AMETHYST_BLOCK;
+        type.customName = "Queen of the Hollow";
+        type.colour = "#E04BD8";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

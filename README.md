@@ -684,3 +684,8 @@ seams. It hurls fireballs, pounds the ground into a shockwave and charges.
 
 The fourteenth boss, spawned by the `warlord` spawner (6000 health): a towering crowned suit of dark armour
 hung with chains. It whips with its chains, hooks players in and throws them, and stomps a shockwave.
+
+## Queen of the Hollow
+
+The fifteenth boss, spawned by the `queen` spawner (6500 health): a floating crystal queen in a gown of
+shards. She calls down shards, slices anyone who comes close and fires a beam of light.
