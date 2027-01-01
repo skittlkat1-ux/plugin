@@ -90,6 +90,10 @@ commands:
     description: Your settings.
     usage: "/settings"
     permission: summoners.settings
+  tutorial:
+    description: Take the tutorial, or place the mole who gives it.
+    usage: "/tutorial [skip|mole [remove]]"
+    permission: summoners.tutorial
   starterkit:
     description: Choose your starter kit.
     usage: "/starterkit"
@@ -164,6 +168,9 @@ permissions:
     default: true
   summoners.settings:
     description: Your settings.
+    default: true
+  summoners.tutorial:
+    description: Take the tutorial.
     default: true
   summoners.starterkit:
     description: Choose your starter kit.

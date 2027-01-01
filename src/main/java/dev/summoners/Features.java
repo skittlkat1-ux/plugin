@@ -17,6 +17,7 @@ final class Features {
     Pouch pouch;
     Quests quests;
     private Trading trading;
+    MoleGuide mole;
 
     Features(SummonersPlugin plugin) {
         pouchFile = new YamlFile(plugin.getDataFolder(), "pouch.yml", plugin.getLogger());
@@ -39,6 +40,10 @@ final class Features {
         StarterKit kit = new StarterKit(plugin, ranks);
         Daily daily = new Daily(dailyFile, economy, ranks);
         Hub hub = new Hub(plugin);
+        mole = new MoleGuide(plugin);
+        register(plugin, "tutorial", mole::command);
+        Bukkit.getPluginManager().registerEvents(mole, plugin);
+        Bukkit.getScheduler().runTaskTimer(plugin, mole, MoleGuide.STEP, MoleGuide.STEP);
         register(plugin, "menu", (player, args) -> hub.open(player));
         register(plugin, "daily", (player, args) -> {
             boolean edit = args.length == 1 && args[0].equalsIgnoreCase("edit")
@@ -91,6 +96,7 @@ final class Features {
     void disable() {
         if (trading != null) {
             trading.shutdown();
+            mole.shutdown();
             save();
         }
     }

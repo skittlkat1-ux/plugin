@@ -124,6 +124,12 @@ final class StarterKit implements Listener {
 
         private void give(Player player) {
             player.getPersistentDataContainer().remove(PENDING);
+            // Straight on to the tutorial, once the kit menu has closed.
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline()) {
+                    plugin.features().mole.start(player);
+                }
+            }, 30L);
             List<Catalogue.ArmourSet> sets = style == 0 ? Catalogue.SPEED_SETS
                     : style == 1 ? Catalogue.DAMAGE_SETS : Catalogue.TANK_SETS;
             EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};

@@ -349,6 +349,14 @@ critical hit, grey for damage over time.
   `/starterkit reset <player>` (admins) lets someone choose again.
 - Anyone without a rank is given **Member**.
 
+## Tutorial and Old Digby
+
+New players get the tutorial after choosing their starter kit, and anyone can take it again with `/tutorial`
+(`/tutorial skip` leaves it). It ends with a Moss Golem fight, in the first ready arena that has the `golem`
+boss. Admins: look at a wall and use `/tutorial mole` to set the giant mole against it (`/tutorial mole remove`
+takes him away). Right-clicking him opens the quests. He needs a space about 7 wide and 5 tall, and is saved in
+`mole.yml`.
+
 ## Menu
 
 Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for

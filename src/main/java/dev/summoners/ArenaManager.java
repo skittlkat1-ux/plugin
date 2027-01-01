@@ -147,6 +147,17 @@ final class ArenaManager implements Listener, Runnable {
     // Starting and ending fights.
 
     void start(Player player, Arena arena) {
+        start(player, arena, false);
+    }
+
+    /** The first arena with this boss in it that is ready to fight in, or null. */
+    Arena withBoss(String boss) {
+        return arenas.all().stream().filter(a -> a.ready() && a.bosses.stream().anyMatch(boss::equalsIgnoreCase))
+                .findFirst().orElse(null);
+    }
+
+    /** The tutorial fight is open to new players whatever the arena's level or cooldown. */
+    void start(Player player, Arena arena, boolean tutorial) {
         UUID id = player.getUniqueId();
         if (fights.containsKey(id) || inArenaWorld(player)) {
             error(player, "You are already in an arena. Use /boss leave first.");
@@ -160,7 +171,7 @@ final class ArenaManager implements Listener, Runnable {
             error(player, "That arena is not set up yet.");
             return;
         }
-        String barred = barred(player, arena);
+        String barred = tutorial ? null : barred(player, arena);
         if (barred != null) {
             error(player, barred);
             return;

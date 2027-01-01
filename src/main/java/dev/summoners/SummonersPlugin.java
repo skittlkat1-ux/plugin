@@ -776,6 +776,16 @@ public final class SummonersPlugin extends JavaPlugin {
         return new GearMenu(this, drafts.computeIfAbsent(player.getUniqueId(), id -> new GearDraft()));
     }
 
+    /** Takes a new player to fight this boss. False if no arena has it. */
+    boolean fightTutorialBoss(Player player, String boss) {
+        Arena arena = arenaManager == null ? null : arenaManager.withBoss(boss);
+        if (arena == null) {
+            return false;
+        }
+        arenaManager.start(player, arena, true);
+        return true;
+    }
+
     Features features() {
         return features;
     }
