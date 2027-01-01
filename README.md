@@ -393,10 +393,12 @@ Bought in `/etable` with shards, levels 1 to 5, on top of whatever the tool alre
 A Prospecting find is 50 coins, or one time in 25 a tier 1 shard. Fortune and Prospecting work on blocks
 that summoners made.
 
-## Ruby ores
+## Custom ores
 
-`/ore small`, `/ore medium` or `/ore large` (admins) places a ruby crystal ore on the floor block you look at:
-1, 2 or 3 blocks each way. `/ore remove` takes away the nearest. Saved in `ores.yml`.
+`/ore ruby small`, `medium` or `large` (admins) places a ruby crystal ore on the floor block you look at: 1, 2 or
+3 blocks each way. `/ore remove` takes away the nearest. Saved in `ores.yml`.
+
+To add another ore, add a line to `OreKind.java`. A new kind of shape also needs a method in `OreModels.java`.
 
 | Size | Rubies | Mining XP | Grows back after |
 |---|---|---|---|
