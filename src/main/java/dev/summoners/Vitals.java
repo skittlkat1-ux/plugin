@@ -11,12 +11,22 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerExpChangeEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+
+import java.util.HexFormat;
+import java.util.UUID;
 
 /**
- * One row of hearts with the real health as a number above the hotbar, the experience bar showing whichever
+ * Health as a number above the hotbar in place of the hearts, the experience bar showing whichever
  * skill was trained last, and no health coming back by itself. Run every few ticks.
  */
 final class Vitals implements Listener, Runnable {
+
+    /** A small resource pack of see-through hearts and hunger icons, so that only the number is left. */
+    private static final UUID PACK_ID = UUID.fromString("6b0f3c2e-8f0a-4d55-9a1e-2d6c7a51b9e4");
+    private static final String PACK_URL = "https://raw.githubusercontent.com/skittlkat1-ux/plugin/"
+            + "a480ca78d4087287de4c99ae14d5907258dc3ec9/pack/depthfall-hud.zip";
+    private static final byte[] PACK_HASH = HexFormat.of().parseHex("03f50c7bdcb892c2ba03c4233a992a6e17f9d044");
 
     private final Economy economy;
 
@@ -40,6 +50,12 @@ final class Vitals implements Listener, Runnable {
             }
             economy.showBar(player);
         }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        event.getPlayer().addResourcePack(PACK_ID, PACK_URL, PACK_HASH,
+                "Shows your health as a number instead of hearts.", false);
     }
 
     /** No healing from a full hunger bar or on peaceful. Potions, items and abilities still heal. */

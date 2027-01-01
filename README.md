@@ -246,7 +246,7 @@ In a spawner's editor, click **Attributes** to set attack damage (2 is one heart
 ## Moss Golem (test boss)
 
 A custom boss made from green block displays, so no resource pack is needed. The `mossgolem` spawner
-is created automatically with 400 health:
+is created automatically with 1000 health:
 
     /spawners give mossgolem
 
@@ -600,62 +600,62 @@ Anchored, Fleet, Focus, Last Stand and Prospector. Levels on each worn piece add
 
 ## Flintjaw
 
-The second boss, spawned by the `flintjaw` spawner (800 health). It walks on all fours, marks each attack on the ground first, swipes with each paw, claps a widening
+The second boss, spawned by the `flintjaw` spawner (2000 health). It walks on all fours, marks each attack on the ground first, swipes with each paw, claps a widening
 shockwave 10 blocks, and rams. Built on `BlockBoss.java`, which later bosses can use.
 
 ## The Claymother
 
-The third boss, spawned by the `claymother` spawner (1200 health). Warning rings show where attacks land. She throws five mud balls and raises a mud
+The third boss, spawned by the `claymother` spawner (3000 health). Warning rings show where attacks land. She throws five mud balls and raises a mud
 pillar from under a player.
 
 ## Tin Tinker
 
-The fourth boss, spawned by the `tintinker` spawner (1600 health): a mace smash with a 6 block shockwave that
+The fourth boss, spawned by the `tintinker` spawner (4000 health): a mace smash with a 6 block shockwave that
 can be jumped, a grabber punch, and three angry copper golems with 50 health each. Warnings show first.
 
 The BOSS SPAWNED message has a **[TELEPORT]** button that takes you near the boss while it is alive.
 
 ## Gritmaw
 
-The fifth boss, spawned by the `gritmaw` spawner (2000 health): a granite mouth on two stubby legs. It spits a
+The fifth boss, spawned by the `gritmaw` spawner (5000 health): a granite mouth on two stubby legs. It spits a
 large fireball, leaps and lands with a shockwave that can be jumped, and bites up close. Warnings show first.
 
 ## The Iron Foreman
 
-The sixth boss, spawned by the `ironforeman` spawner (2400 health): a hammer smash with a small shockwave, a
+The sixth boss, spawned by the `ironforeman` spawner (6000 health): a hammer smash with a small shockwave, a
 hammer swipe, and a leaping smash with a big shockwave that calls two wither skeletons. Warnings show first.
 
 ## The Pale Spire
 
-The seventh boss, spawned by the `palespire` spawner (2800 health): a floating quartz crystal that shoots
+The seventh boss, spawned by the `palespire` spawner (7000 health): a floating quartz crystal that shoots
 splinters, lifts players and drags them in, and slams down with a shockwave. Now and then it raises a shield
 for 10 seconds that arrows cannot get through.
 
 ## Dripfang
 
-The eighth boss, spawned by the `dripfang` spawner (3000 health): a cave spider with dripstone legs that hangs
+The eighth boss, spawned by the `dripfang` spawner (7500 health): a cave spider with dripstone legs that hangs
 from the nearest wall, or in the air under the ceiling if there is no wall. It drops small stalactites, drives
 dripstone up out of the ground and drops one huge stalactite that sends out a shockwave.
 
 ## The Redcore Engine
 
-The ninth boss, spawned by the `redcore` spawner (3500 health): a 10 block tall mining machine with drill arms
+The ninth boss, spawned by the `redcore` spawner (8750 health): a 10 block tall mining machine with drill arms
 and a redstone heart. It fires a 2 block wide beam from its chest, sends out a dome of redstone and charges
 with its drills. It needs a tall, wide cave.
 
 ## Nightglass Knight
 
-The tenth boss, spawned by the `nightglass` spawner (4000 health): a tall black glass knight that slashes with
+The tenth boss, spawned by the `nightglass` spawner (10000 health): a tall black glass knight that slashes with
 a jagged blade, throws shards, dash slashes and stabs the ground to make purple shards rain from above.
 
 ## The Emerald Hoarder
 
-The eleventh boss, spawned by the `hoarder` spawner (4500 health): a bloated treasure keeper with emeralds
+The eleventh boss, spawned by the `hoarder` spawner (11250 health): a bloated treasure keeper with emeralds
 growing from its back. It throws great emeralds, leaps and lands with a shockwave, and curls up to roll.
 
 ## The Crimson Duelist
 
-The twelfth boss, spawned by the `duelist` spawner (5000 health): a floating swordsman cut from red gemstone.
+The twelfth boss, spawned by the `duelist` spawner (12500 health): a floating swordsman cut from red gemstone.
 It slashes four times with its twin blades, stomps a line of crystals out of the ground and dashes about.
 
 ## Boss menu
@@ -671,27 +671,32 @@ already have are updated when they join or close their inventory.
 
 ## Health, hunger and the XP bar
 
-Hearts always show as one row, with the real health as a number above the hotbar. Health does not come back
+Health is shown as a number above the hotbar. Health does not come back
 on its own or from a full hunger bar; use healing items, potions or abilities. The XP bar shows the level and
 progress of whichever of combat, mining or crafting you trained last.
 
 ## The Cinder Brute
 
-The thirteenth boss, spawned by the `brute` spawner (5500 health): a hulking ape of charred rock with molten
+The thirteenth boss, spawned by the `brute` spawner (13750 health): a hulking ape of charred rock with molten
 seams. It hurls fireballs, pounds the ground into a shockwave and charges.
 
 ## The Ashen Warlord
 
-The fourteenth boss, spawned by the `warlord` spawner (6000 health): a towering crowned suit of dark armour
+The fourteenth boss, spawned by the `warlord` spawner (15000 health): a towering crowned suit of dark armour
 hung with chains. It whips with its chains, hooks players in and throws them, and stomps a shockwave.
 
 ## Queen of the Hollow
 
-The fifteenth boss, spawned by the `queen` spawner (6500 health): a floating crystal queen in a gown of
+The fifteenth boss, spawned by the `queen` spawner (16250 health): a floating crystal queen in a gown of
 shards. She calls down shards, slices anyone who comes close and fires a beam of light.
 
 ## Heart of the Mountain
 
-The final boss, spawned by the `heart` spawner (8000 health): a colossus of stone, about 11 blocks tall, with a
+The final boss, spawned by the `heart` spawner (20000 health): a colossus of stone, about 11 blocks tall, with a
 teal core. Its core fires a beam that bursts into a sphere, and it leaps, hurls boulders and raises spikes.
 Give its arena at least 16 blocks of headroom.
+
+## Health display
+
+Players are offered a small resource pack on joining (`pack/depthfall-hud.zip`, downloaded from this
+repository) which hides the hearts and hunger icons. Anyone who declines it still sees one row of hearts.

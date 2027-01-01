@@ -81,6 +81,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createWarlord();
         createQueen();
         createHeart();
+        raiseBossHealth();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -397,7 +398,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, Flintjaw.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 800;
+        type.health = 2000;
         type.size = 2.0;
         type.speed = 1.1;
         type.sight = 32;
@@ -419,7 +420,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, Claymother.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 1200;
+        type.health = 3000;
         type.size = 2.5;
         type.speed = 0.8;
         type.sight = 32;
@@ -441,7 +442,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, TinTinker.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 1600;
+        type.health = 4000;
         type.size = 2.5;
         type.speed = 0.9;
         type.sight = 32;
@@ -463,7 +464,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, Gritmaw.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 2000;
+        type.health = 5000;
         type.size = 2.7;
         type.speed = 0.85;
         type.sight = 32;
@@ -485,7 +486,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, IronForeman.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 2400;
+        type.health = 6000;
         type.size = 2.5;
         type.speed = 0.85;
         type.sight = 32;
@@ -507,7 +508,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, PaleSpire.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 2800;
+        type.health = 7000;
         type.size = 2.5;
         type.speed = 0.7;
         type.sight = 32;
@@ -529,7 +530,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, Dripfang.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 3000;
+        type.health = 7500;
         type.size = 2.0;
         type.speed = 0.8;
         type.sight = 32;
@@ -551,7 +552,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, RedcoreEngine.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 3500;
+        type.health = 8750;
         type.size = 5.0;
         type.speed = 0.7;
         type.sight = 40;
@@ -573,7 +574,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, NightglassKnight.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 4000;
+        type.health = 10000;
         type.size = 3.0;
         type.speed = 1.0;
         type.sight = 36;
@@ -595,7 +596,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, EmeraldHoarder.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 4500;
+        type.health = 11250;
         type.size = 3.0;
         type.speed = 0.7;
         type.sight = 36;
@@ -617,7 +618,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, CrimsonDuelist.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 5000;
+        type.health = 12500;
         type.size = 2.8;
         type.speed = 1.15;
         type.sight = 36;
@@ -639,7 +640,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, CinderBrute.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 5500;
+        type.health = 13750;
         type.size = 3.5;
         type.speed = 0.8;
         type.sight = 36;
@@ -661,7 +662,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, AshenWarlord.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 6000;
+        type.health = 15000;
         type.size = 3.9;
         type.speed = 0.75;
         type.sight = 36;
@@ -683,7 +684,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, HollowQueen.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 6500;
+        type.health = 16250;
         type.size = 4.0;
         type.speed = 0.7;
         type.sight = 40;
@@ -698,6 +699,34 @@ public final class SummonersPlugin extends JavaPlugin {
         store.save();
     }
 
+    /** Gives bosses set up by an older version their new health, leaving any an admin has changed. */
+    private void raiseBossHealth() {
+        raiseHealth(MossGolem.NAME, 400, 1000);
+        raiseHealth(Flintjaw.NAME, 800, 2000);
+        raiseHealth(Claymother.NAME, 1200, 3000);
+        raiseHealth(TinTinker.NAME, 1600, 4000);
+        raiseHealth(Gritmaw.NAME, 2000, 5000);
+        raiseHealth(IronForeman.NAME, 2400, 6000);
+        raiseHealth(PaleSpire.NAME, 2800, 7000);
+        raiseHealth(Dripfang.NAME, 3000, 7500);
+        raiseHealth(RedcoreEngine.NAME, 3500, 8750);
+        raiseHealth(NightglassKnight.NAME, 4000, 10000);
+        raiseHealth(EmeraldHoarder.NAME, 4500, 11250);
+        raiseHealth(CrimsonDuelist.NAME, 5000, 12500);
+        raiseHealth(CinderBrute.NAME, 5500, 13750);
+        raiseHealth(AshenWarlord.NAME, 6000, 15000);
+        raiseHealth(HollowQueen.NAME, 6500, 16250);
+        raiseHealth(MountainHeart.NAME, 8000, 20000);
+    }
+
+    private void raiseHealth(String name, int old, int raised) {
+        SummonerType type = store.byName(true, name);
+        if (type != null && type.health == old) {
+            type.health = raised;
+            store.save();
+        }
+    }
+
     /** Sets up the last boss's spawner the first time, like the golem's. */
     private void createHeart() {
         if (store.byName(true, MountainHeart.NAME) != null) {
@@ -705,7 +734,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, MountainHeart.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 8000;
+        type.health = 20000;
         type.size = 5.5;
         type.speed = 0.65;
         type.sight = 48;
@@ -727,7 +756,7 @@ public final class SummonersPlugin extends JavaPlugin {
         }
         SummonerType type = store.create(true, MossGolem.NAME);
         type.mob = org.bukkit.entity.EntityType.HUSK;
-        type.health = 400;
+        type.health = 1000;
         type.size = 2.2;
         type.speed = 0.9;
         type.sight = 32;
