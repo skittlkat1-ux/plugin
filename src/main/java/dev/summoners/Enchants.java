@@ -45,6 +45,8 @@ final class Enchants implements Listener, Runnable {
     private static final String SPEAR = "spear";
     private static final String BOW = "bow";
     private static final List<String> ALL = List.of(SWORD, AXE, HAMMER, SPEAR, BOW);
+    /** The first part of the ids of the pickaxes and drills. */
+    private static final List<String> MINING = List.of("pickaxe", "drill", "newpick", "newdrill");
 
     private static final int[] PROSPERITY_COINS = {0, 2, 5, 10, 18, 30};
 
@@ -79,7 +81,11 @@ final class Enchants implements Listener, Runnable {
         FLEET("Fleet", List.of("boots")),
         FOCUS("Focus", List.of("helmet")),
         LAST_STAND("Last Stand", List.of("chestplate")),
-        PROSPECTOR("Prospector", List.of("helmet"));
+        PROSPECTOR("Prospector", List.of("helmet")),
+        // Pickaxes and drills.
+        FORTUNE("Fortune", MINING),
+        EFFICIENCY("Efficiency", MINING),
+        PROSPECTING("Prospecting", MINING);
 
         final String label;
         private final List<String> weapons;
@@ -130,8 +136,20 @@ final class Enchants implements Listener, Runnable {
                 case FOCUS -> 3 * level + "% shorter armour ability cooldowns";
                 case LAST_STAND -> 5 * level + "% less damage below 30% health";
                 case PROSPECTOR -> 2 * level + "% chance of 40 coins when mining";
+                case FORTUNE -> "+" + 20 * level + "% chance of double drops";
+                case EFFICIENCY -> "Mine " + 20 * level + "% faster";
+                case PROSPECTING -> level + "% chance when mining of " + FIND_COINS + " coins, rarely a shard";
             };
         }
+    }
+
+    private static final int FIND_COINS = 50;
+
+    /** Whether this is one of the pickaxes or drills, which have our own Fortune and Efficiency. */
+    static boolean miningTool(ItemStack stack) {
+        String id = idOf(stack);
+        int cut = id.indexOf('_');
+        return cut > 0 && MINING.contains(id.substring(0, cut));
     }
 
     private static String trim(double value) {
@@ -291,6 +309,7 @@ final class Enchants implements Listener, Runnable {
     private static final NamespacedKey VITALITY_KEY = new NamespacedKey("summoners", "vitality");
     private static final NamespacedKey FLEET_KEY = new NamespacedKey("summoners", "fleet");
     private static final NamespacedKey ANCHORED_KEY = new NamespacedKey("summoners", "anchored");
+    private static final NamespacedKey EFFICIENCY_KEY = new NamespacedKey("summoners", "efficiency");
     private static final int PROSPECT_COINS = 40;
 
     private final Map<UUID, Integer> hurtAt = new HashMap<>();
@@ -303,6 +322,8 @@ final class Enchants implements Listener, Runnable {
         int now = Bukkit.getCurrentTick();
         for (Player player : Bukkit.getOnlinePlayers()) {
             convertProtection(player);
+            boost(player, Attribute.BLOCK_BREAK_SPEED, EFFICIENCY_KEY, 0.2 * level(player, Type.EFFICIENCY),
+                    AttributeModifier.Operation.MULTIPLY_SCALAR_1);
             boost(player, Attribute.MAX_HEALTH, VITALITY_KEY, 0.8 * worn(player, Type.VITALITY),
                     AttributeModifier.Operation.ADD_NUMBER);
             boost(player, Attribute.MOVEMENT_SPEED, FLEET_KEY, 0.02 * worn(player, Type.FLEET),
@@ -424,10 +445,24 @@ final class Enchants implements Listener, Runnable {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onProspect(BlockBreakEvent event) {
         Player player = event.getPlayer();
-        if (player.getGameMode() != GameMode.CREATIVE && store.generated.containsKey(BlockKey.of(event.getBlock()))
-                && chance(2 * worn(player, Type.PROSPECTOR))) {
+        if (player.getGameMode() == GameMode.CREATIVE
+                || !store.generated.containsKey(BlockKey.of(event.getBlock()))) {
+            return;
+        }
+        if (chance(2 * worn(player, Type.PROSPECTOR))) {
             economy.add(player.getUniqueId(), PROSPECT_COINS);
             player.sendActionBar(Component.text("+" + PROSPECT_COINS + " coins", NamedTextColor.GOLD));
+        }
+        if (chance(level(player, Type.PROSPECTING))) {
+            // One find in 25 is a shard.
+            if (chance(4)) {
+                player.getInventory().addItem(Shards.create(1)).values()
+                        .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+                player.sendActionBar(Component.text("You prospected an enchant shard!", NamedTextColor.AQUA));
+            } else {
+                economy.add(player.getUniqueId(), FIND_COINS);
+                player.sendActionBar(Component.text("Prospected +" + FIND_COINS + " coins", NamedTextColor.GOLD));
+            }
         }
     }
 

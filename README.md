@@ -380,6 +380,19 @@ tall and 3 deep, and is saved in `blacksmith.yml`.
 Only the Owner and Mod ranks, and whichever rank is second in `/ranks` (unless that is Member), can break and
 place blocks.
 
+## Pickaxe and drill enchants
+
+Bought in `/etable` with shards, levels 1 to 5, on top of whatever the tool already has:
+
+| Enchant | Per level | At level 5 |
+|---|---|---|
+| Fortune | +20% chance of double drops | always double |
+| Efficiency | 20% faster mining | twice as fast |
+| Prospecting | 1% chance of a find when mining | 5% |
+
+A Prospecting find is 50 coins, or one time in 25 a tier 1 shard. Fortune and Prospecting work on blocks
+that summoners made.
+
 ## Menu
 
 Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for

@@ -198,7 +198,8 @@ final class MiningGear implements Listener, Runnable {
         ArmourSpec set = ARMOUR.get(worn);
         ToolSpec tool = held(player);
         double fortune = (set == null ? 0 : set.fortune()) + (tool == null ? 0 : tool.fortune());
-        double percent = fortune * 5;
+        // Each level of the Fortune enchant is another 20% chance of a second drop.
+        double percent = fortune * 5 + 20 * Enchants.level(player, Enchants.Type.FORTUNE);
         int times = 1 + (int) (percent / 100) + (chance(percent % 100) ? 1 : 0);
         if (record.original != null) {
             times = Math.max(times, 2);

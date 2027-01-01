@@ -58,7 +58,10 @@ final class EtableMenu extends Menu {
                 // The particle weapons ignore the game's own enchantments, and armour uses only ours, so
                 // neither is offered any.
                 if (!particleWeapon(item) && enchant.getKey().getNamespace().equals("minecraft")
-                        && enchant.canEnchantItem(item) && Enchants.armour(item) == null) {
+                        && enchant.canEnchantItem(item) && Enchants.armour(item) == null
+                        // The pickaxes and drills have our own in place of these two.
+                        && !(Enchants.miningTool(item) && (enchant.equals(Enchantment.FORTUNE)
+                                || enchant.equals(Enchantment.EFFICIENCY)))) {
                     found.add(enchant);
                 }
             });
