@@ -78,6 +78,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createHoarder();
         createDuelist();
         createBrute();
+        createWarlord();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -95,6 +96,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.hoarder, this);
         Bukkit.getPluginManager().registerEvents(mobs.duelist, this);
         Bukkit.getPluginManager().registerEvents(mobs.brute, this);
+        Bukkit.getPluginManager().registerEvents(mobs.warlord, this);
         Vitals vitals = new Vitals(economy);
         Bukkit.getPluginManager().registerEvents(vitals, this);
         Bukkit.getScheduler().runTaskTimer(this, vitals, 5L, 5L);
@@ -115,6 +117,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.hoarder, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.duelist, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.brute, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.warlord, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -373,6 +376,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.hoarder.shutdown();
             mobSpawning.duelist.shutdown();
             mobSpawning.brute.shutdown();
+            mobSpawning.warlord.shutdown();
         }
         economy.save();
         store.save();
@@ -636,6 +640,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.MAGMA_BLOCK;
         type.customName = "The Cinder Brute";
         type.colour = "#FF6A1F";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the fourteenth boss's spawner the first time, like the golem's. */
+    private void createWarlord() {
+        if (store.byName(true, AshenWarlord.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, AshenWarlord.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 6000;
+        type.size = 3.9;
+        type.speed = 0.75;
+        type.sight = 36;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.CHISELED_DEEPSLATE;
+        type.customName = "The Ashen Warlord";
+        type.colour = "#D6452C";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

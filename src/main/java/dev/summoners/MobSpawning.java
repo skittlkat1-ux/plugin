@@ -63,6 +63,7 @@ public final class MobSpawning implements Listener {
     final EmeraldHoarder hoarder = new EmeraldHoarder();
     final CrimsonDuelist duelist = new CrimsonDuelist();
     final CinderBrute brute = new CinderBrute();
+    final AshenWarlord warlord = new AshenWarlord();
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
@@ -99,7 +100,8 @@ public final class MobSpawning implements Listener {
                     || type.name.equalsIgnoreCase(NightglassKnight.NAME)
                     || type.name.equalsIgnoreCase(EmeraldHoarder.NAME)
                     || type.name.equalsIgnoreCase(CrimsonDuelist.NAME)
-                    || type.name.equalsIgnoreCase(CinderBrute.NAME);
+                    || type.name.equalsIgnoreCase(CinderBrute.NAME)
+                    || type.name.equalsIgnoreCase(AshenWarlord.NAME);
             Mob spawned = block.getWorld().spawn(scatter(target, isGolem ? 5 : 2), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
@@ -191,6 +193,8 @@ public final class MobSpawning implements Listener {
             duelist.attach(mob);
         } else if (type != null && type.spawner && type.name.equalsIgnoreCase(CinderBrute.NAME)) {
             brute.attach(mob);
+        } else if (type != null && type.spawner && type.name.equalsIgnoreCase(AshenWarlord.NAME)) {
+            warlord.attach(mob);
         }
     }
 

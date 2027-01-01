@@ -679,3 +679,8 @@ progress of whichever of combat, mining or crafting you trained last.
 
 The thirteenth boss, spawned by the `brute` spawner (5500 health): a hulking ape of charred rock with molten
 seams. It hurls fireballs, pounds the ground into a shockwave and charges.
+
+## The Ashen Warlord
+
+The fourteenth boss, spawned by the `warlord` spawner (6000 health): a towering crowned suit of dark armour
+hung with chains. It whips with its chains, hooks players in and throws them, and stomps a shockwave.
