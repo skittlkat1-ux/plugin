@@ -393,6 +393,20 @@ Bought in `/etable` with shards, levels 1 to 5, on top of whatever the tool alre
 A Prospecting find is 50 coins, or one time in 25 a tier 1 shard. Fortune and Prospecting work on blocks
 that summoners made.
 
+## Ruby ores
+
+`/ore small`, `/ore medium` or `/ore large` (admins) places a ruby crystal ore on the floor block you look at:
+1, 2 or 3 blocks each way. `/ore remove` takes away the nearest. Saved in `ores.yml`.
+
+| Size | Rubies | Mining XP | Grows back after |
+|---|---|---|---|
+| Small | 2 | 10 | 1 minute |
+| Medium | 8 | 35 | 2 minutes |
+| Large | 24 | 100 | 3 minutes |
+
+Mine with a pickaxe (hold left click) or a drill (hold right click). A ruby sells for 25 coins. Fortune,
+Efficiency and Prospecting apply. Mining set abilities that break blocks round about do not.
+
 ## Menu
 
 Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for

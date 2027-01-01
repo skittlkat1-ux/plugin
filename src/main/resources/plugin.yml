@@ -94,6 +94,10 @@ commands:
     description: Place or remove the blacksmith golem and his forge.
     usage: "/blacksmith [remove]"
     permission: summoners.admin
+  ore:
+    description: Place or remove ruby ores.
+    usage: "/ore <small|medium|large|remove>"
+    permission: summoners.admin
   goblin:
     description: Place or remove the goblin trader and his stall.
     usage: "/goblin [remove]"

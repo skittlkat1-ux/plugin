@@ -192,6 +192,15 @@ final class MiningGear implements Listener, Runnable {
                 : player.getInventory().getItemInMainHand();
     }
 
+    /** How many times over a custom ore drops, by the same Fortune as ordinary mining. */
+    int fortuneTimes(Player player) {
+        ArmourSpec set = ARMOUR.get(Abilities.worn(player));
+        ToolSpec tool = held(player);
+        double percent = ((set == null ? 0 : set.fortune()) + (tool == null ? 0 : tool.fortune())) * 5
+                + 20 * Enchants.level(player, Enchants.Type.FORTUNE);
+        return 1 + (int) (percent / 100) + (chance(percent % 100) ? 1 : 0);
+    }
+
     /** Called for each summoner-placed block a survival player mines. Returns how many times it drops. */
     int mined(Player player, Block block, PlacedSummoner record) {
         String worn = Abilities.worn(player);

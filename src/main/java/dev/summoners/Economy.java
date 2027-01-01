@@ -142,6 +142,15 @@ public final class Economy implements Listener {
         gained(player, "Combat", NamedTextColor.LIGHT_PURPLE, before, before + xp);
     }
 
+    /** Blocks mined by some other way than breaking them, such as a custom ore. Call before adding their XP. */
+    void countBlocks(UUID player, int blocks) {
+        // Read first: someone with no mining XP yet starts from their block count.
+        long xp = miningXp(player);
+        yaml.set("miningxp." + player, xp);
+        yaml.set("blocks." + player, blocksMined(player) + blocks);
+        unsaved = true;
+    }
+
     void addMiningXp(UUID player, long xp) {
         long before = miningXp(player);
         yaml.set("miningxp." + player, before + xp);

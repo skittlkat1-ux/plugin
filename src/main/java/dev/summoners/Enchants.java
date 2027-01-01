@@ -453,6 +453,11 @@ final class Enchants implements Listener, Runnable {
             economy.add(player.getUniqueId(), PROSPECT_COINS);
             player.sendActionBar(Component.text("+" + PROSPECT_COINS + " coins", NamedTextColor.GOLD));
         }
+        prospect(player);
+    }
+
+    /** A chance of a find from the Prospecting enchant, for each thing mined. */
+    void prospect(Player player) {
         if (chance(level(player, Type.PROSPECTING))) {
             // One find in 25 is a shard.
             if (chance(4)) {

@@ -19,6 +19,7 @@ public final class SummonersPlugin extends JavaPlugin {
     private SummonerEngine engine;
     private ChatInput input;
     private Economy economy;
+    private RubyOre rubyOre;
     private GearStore gearStore;
     private RankStore rankStore;
     private ArenaManager arenaManager;
@@ -290,6 +291,15 @@ public final class SummonersPlugin extends JavaPlugin {
 
         Bukkit.getPluginManager().registerEvents(new Shards(), this);
         Enchants enchants = new Enchants(economy, store);
+        rubyOre = new RubyOre(this, economy, mining, enchants);
+        getCommand("ore").setExecutor((sender, cmd, label, args) -> {
+            if (sender instanceof Player player) {
+                rubyOre.command(player, args);
+            }
+            return true;
+        });
+        Bukkit.getPluginManager().registerEvents(rubyOre, this);
+        Bukkit.getScheduler().runTaskTimer(this, rubyOre, RubyOre.STEP, RubyOre.STEP);
         Bukkit.getPluginManager().registerEvents(enchants, this);
         Bukkit.getScheduler().runTaskTimer(this, enchants, 10L, 10L);
         Bukkit.getPluginManager().registerEvents(new Healing(this), this);
@@ -350,6 +360,9 @@ public final class SummonersPlugin extends JavaPlugin {
             }
         });
         engine.shutdown();
+        if (rubyOre != null) {
+            rubyOre.shutdown();
+        }
         if (tankSets != null) {
             tankSets.shutdown();
         }
