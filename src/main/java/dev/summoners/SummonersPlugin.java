@@ -93,6 +93,9 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.knight, this);
         Bukkit.getPluginManager().registerEvents(mobs.hoarder, this);
         Bukkit.getPluginManager().registerEvents(mobs.duelist, this);
+        Vitals vitals = new Vitals(economy);
+        Bukkit.getPluginManager().registerEvents(vitals, this);
+        Bukkit.getScheduler().runTaskTimer(this, vitals, 5L, 5L);
         VisibleCommand visible = new VisibleCommand(store);
         getCommand("visible").setExecutor(visible);
         Bukkit.getPluginManager().registerEvents(visible, this);

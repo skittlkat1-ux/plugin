@@ -668,3 +668,9 @@ The set tables above show the base figures. In game, damage, tank and speed armo
 armour points (30 at most), 1.5 times the toughness (20 at most) and 1.5 times the extra hearts. Armour set
 abilities deal twice the listed damage, and damage sets give twice the listed damage boost. Pieces players
 already have are updated when they join or close their inventory.
+
+## Health, hunger and the XP bar
+
+Hearts always show as one row, with the real health as a number above the hotbar. Health does not come back
+on its own or from a full hunger bar; use healing items, potions or abilities. The XP bar shows the level and
+progress of whichever of combat, mining or crafting you trained last.

@@ -8,13 +8,15 @@ import org.bukkit.entity.Player;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** Shares the line above the hotbar between XP progress and ability cooldowns. */
+/** Shares the line above the hotbar between health, XP progress and ability cooldowns. */
 final class Hud {
 
     private static final class Line {
         Component xp;
         int xpUntil;
         Component cooldown;
+        Component health;
+        int sentAt;
     }
 
     /** Keyed by the player object, so entries go when the player leaves. */
@@ -39,12 +41,28 @@ final class Hud {
         }
     }
 
+    /** Always on show. Sent again when it changes, and often enough that it does not fade. */
+    static void health(Player player, Component text) {
+        Line line = LINES.computeIfAbsent(player, p -> new Line());
+        boolean changed = !text.equals(line.health);
+        line.health = text;
+        if (changed || Bukkit.getCurrentTick() - line.sentAt >= 20) {
+            send(player, line);
+        }
+    }
+
     private static void send(Player player, Line line) {
         Component xp = Bukkit.getCurrentTick() < line.xpUntil ? line.xp : null;
-        if (xp != null && line.cooldown != null) {
-            player.sendActionBar(xp.append(Component.text("  |  ", NamedTextColor.DARK_GRAY)).append(line.cooldown));
-        } else if (xp != null || line.cooldown != null) {
-            player.sendActionBar(xp != null ? xp : line.cooldown);
+        Component shown = line.health == null ? null : Component.empty().append(line.health);
+        for (Component part : new Component[] {xp, line.cooldown}) {
+            if (part != null) {
+                shown = shown == null ? part : shown.append(Component.text("  |  ", NamedTextColor.DARK_GRAY))
+                        .append(part);
+            }
+        }
+        if (shown != null) {
+            line.sentAt = Bukkit.getCurrentTick();
+            player.sendActionBar(shown);
         }
     }
 }

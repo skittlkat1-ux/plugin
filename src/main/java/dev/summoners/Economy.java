@@ -149,12 +149,34 @@ public final class Economy implements Listener {
         gained(player, "Mining", NamedTextColor.AQUA, before, before + xp);
     }
 
+    private void trained(UUID id, String skill) {
+        yaml.set("lastskill." + id, skill);
+        unsaved = true;
+    }
+
+    /** Fills the experience bar with the skill the player trained last. */
+    void showBar(Player player) {
+        UUID id = player.getUniqueId();
+        String skill = yaml.getString("lastskill." + id, "Combat");
+        long xp = skill.equals("Mining") ? miningXp(id) : skill.equals("Crafting") ? craftingXp(id) : combatXp(id);
+        long level = level(xp);
+        float done = (float) (xp - xpForLevel(level)) / (xpForLevel(level + 1) - xpForLevel(level));
+        done = Math.clamp(done, 0f, 0.999f);
+        if (player.getLevel() != (int) level) {
+            player.setLevel((int) level);
+        }
+        if (Math.abs(player.getExp() - done) > 0.001f) {
+            player.setExp(done);
+        }
+    }
+
     /** Shows progress above the hotbar, and celebrates a new level. */
     private void gained(UUID id, String skill, NamedTextColor colour, long before, long after) {
         Player player = Bukkit.getPlayer(id);
         if (player == null || after <= before) {
             return;
         }
+        trained(id, skill);
         long level = level(after);
         int filled = (int) ((after - xpForLevel(level)) * 10 / (xpForLevel(level + 1) - xpForLevel(level)));
         Hud.xp(player, Component.text(skill + " Lv " + level + " ", colour)
