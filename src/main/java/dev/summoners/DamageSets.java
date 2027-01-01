@@ -89,56 +89,56 @@ final class DamageSets implements Listener, Runnable {
         set("rustblade", Trigger.PASSIVE, 0, "", "2% chance to poison for 10 seconds on hit");
         set("grub_hunter", Trigger.PASSIVE, 0, "", "1% chance of double drops from spawner mobs");
         set("cave_spider", Trigger.CLICK, 90, "Poison Cloud",
-                "Sneak + right-click: a 4 block poison cloud for 8s, 13 damage a second");
+                "Sneak + right-click: a 4 block poison cloud for 8s, 26 damage a second");
         set("goblin_raider", Trigger.PASSIVE, 0, "", "5% chance of 100 coins when you kill a mob");
         set("skeleton_marauder", Trigger.CLICK, 60, "Marauder's Arrow",
-                "Sneak + right-click: a great arrow for 130 damage");
+                "Sneak + right-click: a great arrow for 260 damage");
         set("fang", Trigger.CLICK, 90, "Blood Swipe",
-                "Sneak + right-click: Strength II for 10s and a sweeping 140 damage swipe");
+                "Sneak + right-click: Strength II for 10s and a sweeping 280 damage swipe");
         set("ember_bat", Trigger.CLICK, 60, "Ember Blast",
-                "Sneak + right-click: a fireball for 150 damage in 3 blocks");
+                "Sneak + right-click: a fireball for 300 damage in 3 blocks");
         set("venom_matriarch", Trigger.CLICK, 60, "Venom Arrow",
-                "Sneak + right-click: a homing arrow for 170 damage, then 5 a second for 10s");
+                "Sneak + right-click: a homing arrow for 340 damage, then 10 a second for 10s");
         set("ghoul_reaver", Trigger.CLICK, 180, "Wither Guard",
                 "Sneak + right-click: summon 2-4 wither skeletons for 15s");
         set("ogre_slayer", Trigger.AIR, 90, "Ground Slam",
-                "Sneak in the air: slam down for 260 damage in 6 blocks");
+                "Sneak in the air: slam down for 520 damage in 6 blocks");
         set("blood_fang", Trigger.CLICK, 90, "Blood Feast",
-                "Sneak + right-click: Strength II, a 280 damage swipe and a heart back per mob hit");
+                "Sneak + right-click: Strength II, a 560 damage swipe and a heart back per mob hit");
         set("cinder_brute", Trigger.FALLING, 90, "Flame Wave",
-                "Sneak while falling: a flame wave for 220 damage, then 8 a second for 10s");
+                "Sneak while falling: a flame wave for 440 damage, then 16 a second for 10s");
         set("minotaur", Trigger.HOLD, 90, "Bull Charge",
-                "Sneak for 2s: charge 10 blocks for 360 damage, 420 head on");
+                "Sneak for 2s: charge 10 blocks for 720 damage, 840 head on");
         set("basilisk", Trigger.CLICK, 60, "Serpent Lunge",
-                "Sneak + right-click: lunge and snap back for 240 damage, then 20 a second for 10s");
+                "Sneak + right-click: lunge and snap back for 480 damage, then 40 a second for 10s");
         set("flame_warden", Trigger.CLICK, 90, "Inferno Ring",
-                "Sneak + right-click: a ring of fire for 360 damage that throws mobs back");
+                "Sneak + right-click: a ring of fire for 720 damage that throws mobs back");
         set("soul_reaper", Trigger.CLICK, 180, "Soul Legion",
                 "Sneak + right-click: summon 4-5 strong wither skeletons for 15s");
         set("broodmother", Trigger.CLICK, 90, "Brood Call",
                 "Sneak + right-click: summon 6 poisonous spiders for 10s");
         set("magma_tyrant", Trigger.CLICK, 90, "Fire Hand",
-                "Sneak + right-click: a hand of fire for 600 damage, then 15 a second for 10s");
+                "Sneak + right-click: a hand of fire for 1200 damage, then 30 a second for 10s");
         set("lich_king", Trigger.HOLD, 90, "Frozen Realm",
                 "Sneak for 2s: freeze mobs within 20 blocks, then frostbite them");
         set("hydra", Trigger.CLICK, 90, "Water Column",
-                "Sneak + right-click: a water blast for 820 damage. Also an extra life every 10 minutes");
+                "Sneak + right-click: a water blast for 1640 damage. Also an extra life every 10 minutes");
         set("behemoth", Trigger.AIR, 90, "Titan Slam",
-                "+15% damage. Sneak in the air: two slams for 580 and 280 damage");
+                "+15% damage. Sneak in the air: two slams for 1160 and 560 damage");
         set("dread_knight", Trigger.CLICK, 150, "Twin Reapers",
-                "Sneak + right-click: twin swipes for 750 damage that pull mobs in front");
+                "Sneak + right-click: twin swipes for 1500 damage that pull mobs in front");
         set("ancient_wyrm", Trigger.CHANNEL, 90, "Wyrm Breath",
-                "Sneak + hold right-click: breathe fire for up to 10s, 115 damage a second");
+                "Sneak + hold right-click: breathe fire for up to 10s, 230 damage a second");
         set("void_devourer", Trigger.HOLD, 80, "Void Spikes",
-                "Sneak for 2s: ten spikes seek out mobs for 135 damage each");
+                "Sneak for 2s: ten spikes seek out mobs for 270 damage each");
         set("infernal_overlord", Trigger.HOLD, 90, "Hellstorm",
-                "Sneak for 2s and keep sneaking: flames all round, 135 damage a second");
+                "Sneak for 2s and keep sneaking: flames all round, 270 damage a second");
         set("abyss_executioner", Trigger.CLICK, 90, "Abyssal Execution",
-                "Sneak + right-click: a 1000 damage sweep that heals you");
+                "Sneak + right-click: a 2000 damage sweep that heals you");
         set("titanbane", Trigger.AIR, 180, "Titan's Wrath",
-                "+15% damage. Sneak in the air: three slams for 600, 400 and 600 damage");
+                "+15% damage. Sneak in the air: three slams for 1200, 800 and 1200 damage");
         set("ragnarok", Trigger.HOLD, 90, "Cataclysm",
-                "Sneak for 2s and keep sneaking: flames and lightning, 240 damage a second");
+                "Sneak for 2s and keep sneaking: flames and lightning, 480 damage a second");
     }
 
     static String describe(String id) {
@@ -221,6 +221,9 @@ final class DamageSets implements Listener, Runnable {
 
     // Targets and damage.
 
+    /** Every armour set ability deals this many times its base figure. */
+    static final double ABILITY_SCALE = 2;
+
     boolean isTarget(Entity entity) {
         return entity instanceof Mob mob && !mob.isDead() && mob.isValid()
                 && !mob.getPersistentDataContainer().has(MINION)
@@ -263,7 +266,7 @@ final class DamageSets implements Listener, Runnable {
 
     /** Damage from an armour set ability, which Overcharge adds to. */
     void hurt(Player player, LivingEntity target, double amount) {
-        strike(player, target, amount * Enchants.overcharge(player));
+        strike(player, target, amount * ABILITY_SCALE * Enchants.overcharge(player));
     }
 
     /** Extra damage that is not an ability, such as a weapon's own effects. */

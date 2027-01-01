@@ -798,7 +798,7 @@ final class Abilities implements Listener, Runnable {
                 target.setNoDamageTicks(0);
                 dealing = true;
                 try {
-                    target.damage(amount * Enchants.overcharge(player), player);
+                    target.damage(amount * DamageSets.ABILITY_SCALE * Enchants.overcharge(player), player);
                 } finally {
                     dealing = false;
                 }

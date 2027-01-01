@@ -96,51 +96,51 @@ final class SpeedSets implements Listener, Runnable {
         set("skitter", Trigger.CLICK, 60, 0, "Skitter",
                 "Sneak + right-click: 40% smaller, +15% speed and +10% attack speed for 10s");
         set("gloom_runner", Trigger.LEFT, 60, 0, "Froglight Shot",
-                "Sneak + left-click: froglight particles for 80 damage");
+                "Sneak + left-click: froglight particles for 160 damage");
         set("tunnel_stalker", Trigger.HOLD, 90, 30, "Stalker's Shield",
-                "Sneak for 1.5s: a 3s shield and 5 homing particles for 18 damage each");
+                "Sneak for 1.5s: a 3s shield and 5 homing particles for 36 damage each");
         set("quickfang", Trigger.CLICK, 60, 0, "Quickfang",
                 "Sneak + right-click: +15% attack speed for 10s and two double shots");
         set("shadow_crawler", Trigger.CLICK, 60, 0, "Shadow Barrage",
-                "Sneak + right-click: 10 shadow arrows for 17 damage each");
+                "Sneak + right-click: 10 shadow arrows for 34 damage each");
         set("echo_hunter", Trigger.PRESS, 90, 0, "Echo Arrows",
-                "Press sneak: for 15s your arrows echo where they land for 15 damage");
+                "Press sneak: for 15s your arrows echo where they land for 30 damage");
         set("viper", Trigger.CLICK, 90, 0, "Viper Snap",
-                "Sneak + right-click: snap 10 blocks ahead for 190 damage");
+                "Sneak + right-click: snap 10 blocks ahead for 380 damage");
         set("frost_wisp", Trigger.HOLD, 90, 40, "Frost Vexes",
-                "Sneak for 2s: 3 vexes for 10s that hit for 7 and freeze for 5s");
+                "Sneak for 2s: 3 vexes for 10s that hit for 14 and freeze for 5s");
         set("nightglider", Trigger.HOLD, 60, 30, "Night Glide",
                 "Sneak for 1.5s: leap and make a long glide, +15% damage while gliding");
         set("phantom", Trigger.CLICK, 90, 0, "Phantom Step",
                 "Sneak + right-click: unseen for 10s, +20% speed and bow damage, and a sweep that knocks back");
         set("storm_harpy", Trigger.HOLD, 90, 40, "Harpy Dive",
-                "Sneak for 2s: leap, dive at a mob with lightning for 300 damage, leap away");
+                "Sneak for 2s: leap, dive at a mob with lightning for 600 damage, leap away");
         set("widow_silk", Trigger.CLICK, 90, 0, "Widow Silk",
-                "Sneak + right-click: speed and wall climbing for 5s while firing 5 balls for 64 each");
+                "Sneak + right-click: speed and wall climbing for 5s while firing 5 balls for 128 each");
         set("spectre_step", Trigger.JUMP, 90, 0, "Spectre Step",
                 "Jump up to 4 times in mid-air. Sneaking as you do hides you from mobs and heals 10%");
         set("shade_assassin", Trigger.HOLD, 90, 30, "Shade Strike",
-                "Sneak for 1.5s: strike behind the closest mob for 340 damage and return");
+                "Sneak for 1.5s: strike behind the closest mob for 680 damage and return");
         set("thunder_drake", Trigger.HOLD, 90, 30, "Drake Crash",
-                "Sneak for 1.5s: leap and smash onto the closest mob, lightning for 500 in 5 blocks");
+                "Sneak for 1.5s: leap and smash onto the closest mob, lightning for 1000 in 5 blocks");
         set("wraith_lord", Trigger.HOLD, 90, 30, "Wraith Strike",
-                "Sneak for 1.5s: strike behind the closest mob for 520 damage, freeze it and return");
+                "Sneak for 1.5s: strike behind the closest mob for 1040 damage, freeze it and return");
         set("mirage_serpent", Trigger.CLICK, 90, 0, "Mirage",
-                "Sneak + right-click: a decoy that explodes after 4s for 540 damage");
+                "Sneak + right-click: a decoy that explodes after 4s for 1080 damage");
         set("tempest", Trigger.HOLD, 90, 30, "Tornado",
-                "Sneak for 1.5s: a tornado lifts mobs within 10 blocks for 5s, 112 damage a second");
+                "Sneak for 1.5s: a tornado lifts mobs within 10 blocks for 5s, 224 damage a second");
         set("eclipse_stalker", Trigger.HOLD, 90, 30, "Eclipse Beam",
-                "Sneak for 1.5s: dash back and fire a laser for 5s, 116 damage a second");
+                "Sneak for 1.5s: dash back and fire a laser for 5s, 232 damage a second");
         set("void_dancer", Trigger.HOLD, 90, 30, "Void Crack",
-                "Sneak for 1.5s: smash down and send 5 void shots for 180 damage each");
+                "Sneak for 1.5s: smash down and send 5 void shots for 360 damage each");
         set("astral_wyvern", Trigger.CLICK, 90, 0, "Astral Fire",
-                "Sneak + right-click: purple fire for 5s, 190 damage a second");
+                "Sneak + right-click: purple fire for 5s, 380 damage a second");
         set("riftwalker", Trigger.HOLD, 90, 30, "Rift Shard",
-                "Sneak for 1.5s: leap, crack the sky and loose a shard for 1000 damage");
+                "Sneak for 1.5s: leap, crack the sky and loose a shard for 2000 damage");
         set("umbral_monarch", Trigger.HOLD, 90, 30, "Umbral Shards",
-                "Sneak for 1.5s: 20 shards for 52 damage each");
+                "Sneak for 1.5s: 20 shards for 104 damage each");
         set("phoenix", Trigger.HOLD, 90, 30, "Phoenix Dive",
-                "Sneak for 1.5s: fire wings, dive at a mob and burst for 1800 damage");
+                "Sneak for 1.5s: fire wings, dive at a mob and burst for 3600 damage");
     }
 
     static void speed(String id, int percent) {

@@ -66,63 +66,63 @@ final class TankSets implements Listener, Runnable {
     static {
         set("mossback", Trigger.PASSIVE, 0, "Mossy Back", "Take 10% less damage");
         set("shellhide", Trigger.CLICK, 60, "Woodlouse Roll",
-                "Sneak + right-click: a woodlouse rolls 10 blocks for 15 damage");
+                "Sneak + right-click: a woodlouse rolls 10 blocks for 30 damage");
         set("mudguard", Trigger.HOLD, 60, "Mud Shield",
                 "Sneak for 1.5s: a 5s shield keeps mobs off and heals a heart a second, but you cannot move");
         set("stonehide", Trigger.CLICK, 60, "Stone Lob",
-                "Sneak + right-click: a homing stone ball for 30 damage");
+                "Sneak + right-click: a homing stone ball for 60 damage");
         set("cave_crab", Trigger.HOLD, 90, "Crab Snap",
-                "Sneak for 1.5s: dash back, leap, slam and fire a wide arrow for 45 damage");
+                "Sneak for 1.5s: dash back, leap, slam and fire a wide arrow for 90 damage");
         set("boulder", Trigger.HOLD, 90, "Boulder Dash",
-                "Sneak for 1.5s: roll into the closest mob for 30, then 5 shards for 4 each");
+                "Sneak for 1.5s: roll into the closest mob for 60, then 5 shards for 8 each");
         set("grotto_guard", Trigger.CLICK, 90, "Grotto Spear",
-                "Sneak + right-click: a spear at the closest mob for 55 damage");
+                "Sneak + right-click: a spear at the closest mob for 110 damage");
         set("thick_hide", Trigger.HOLD, 90, "Shield Bash",
-                "Sneak for 1.5s: push a shield into the closest mob for 60 and stop it for 5s");
+                "Sneak for 1.5s: push a shield into the closest mob for 120 and stop it for 5s");
         set("burrower", Trigger.AIR, 90, "Burrow Burst",
-                "Sneak in mid-air: boost up, then 5 dirt shards burst up for 13 damage each");
+                "Sneak in mid-air: boost up, then 5 dirt shards burst up for 26 damage each");
         set("troll_skin", Trigger.HOLD, 90, "Troll Ram",
                 "Sneak for 1.5s: ram the closest mob up, stopped for 5s and taking 30% more damage");
         set("iron_golem", Trigger.CLICK, 90, "Golem Arms",
-                "Sneak + right-click: golem arms swing up for 100 damage and launch mobs");
+                "Sneak + right-click: golem arms swing up for 200 damage and launch mobs");
         set("rock_tortoise", Trigger.CLICK, 90, "Shell Discs",
-                "Sneak + right-click: 2 discs at the closest mob for 55 damage each");
+                "Sneak + right-click: 2 discs at the closest mob for 110 damage each");
         set("crypt_sentinel", Trigger.HOLD, 90, "Crypt Spikes",
-                "Sneak for 1.5s: leap, slam and raise spikes in front for 120 damage");
+                "Sneak for 1.5s: leap, slam and raise spikes in front for 240 damage");
         set("frostshell", Trigger.CLICK, 90, "Ice Spikes",
-                "Sneak + right-click: 10 ice spikes for 13 each that freeze for 3s");
+                "Sneak + right-click: 10 ice spikes for 26 each that freeze for 3s");
         set("obsidian_guardian", Trigger.HOLD, 90, "Obsidian Pillars",
-                "Sneak for 1.5s: pillars burst under mobs within 10 blocks for 180 damage");
+                "Sneak for 1.5s: pillars burst under mobs within 10 blocks for 360 damage");
         set("cyclops", Trigger.HOLD, 90, "Cyclops Gaze",
-                "Sneak for 1.5s: a beam for 10s where you look, 19 damage a second");
+                "Sneak for 1.5s: a beam for 10s where you look, 38 damage a second");
         set("magma_carapace", Trigger.HOLD, 90, "Magma Wave",
-                "Sneak for 1.5s: a fire shockwave, 8 blocks, 200 damage");
+                "Sneak for 1.5s: a fire shockwave, 8 blocks, 400 damage");
         set("tomb_colossus", Trigger.HOLD, 90, "Tomb Rocks",
-                "Sneak for 1.5s: 3 massive rocks drop on the closest mob for 70 each");
+                "Sneak for 1.5s: 3 massive rocks drop on the closest mob for 140 each");
         set("runebound", Trigger.CLICK, 90, "Rune Beams",
-                "Sneak + right-click: 10 curving beams for 22 damage each");
+                "Sneak + right-click: 10 curving beams for 44 damage each");
         set("ancient_bulwark", Trigger.HOLD, 90, "Bulwark",
-                "Sneak for 1.5s: heal half your health, then burst for 330 damage");
+                "Sneak for 1.5s: heal half your health, then burst for 660 damage");
         set("deep_warden", Trigger.CLICK, 90, "Warden's Call",
-                "Sneak + right-click: a sculk beam for 230, then a sonic boom for 120");
+                "Sneak + right-click: a sculk beam for 460, then a sonic boom for 240");
         set("granite_titan", Trigger.HOLD, 90, "Granite Crush",
-                "Sneak for 1.5s: slabs slam together on nearby mobs for 370 damage");
+                "Sneak for 1.5s: slabs slam together on nearby mobs for 740 damage");
         set("dragonscale", Trigger.HOLD, 90, "Dragon Breath",
-                "Sneak for 1.5s: breathe fire for 10s, 10 blocks, 39 damage a second");
+                "Sneak for 1.5s: breathe fire for 10s, 10 blocks, 78 damage a second");
         set("crystal_behemoth", Trigger.CHARGE, 90, "Crystal Crash",
-                "Hold sneak up to 5s and let go: a bigger smash the longer you charge, up to 400 damage");
+                "Hold sneak up to 5s and let go: a bigger smash the longer you charge, up to 800 damage");
         set("abyssal_fortress", Trigger.HOLD, 90, "Black Hole",
-                "Sneak for 1.5s: a black hole pulls mobs in, 48 damage a second for 12.5s");
+                "Sneak for 1.5s: a black hole pulls mobs in, 96 damage a second for 12.5s");
         set("molten_juggernaut", Trigger.HOLD, 90, "Molten Charge",
-                "Sneak for 1.5s: dash into a wall or mob for 500, leaving fire that deals 26 a second");
+                "Sneak for 1.5s: dash into a wall or mob for 1000, leaving fire that deals 52 a second");
         set("void_colossus", Trigger.HOLD, 90, "Void Slam",
-                "Sneak for 1.5s: leap 10 blocks and slam for 660 damage, blinding mobs");
+                "Sneak for 1.5s: leap 10 blocks and slam for 1320 damage, blinding mobs");
         set("eternal_sentinel", Trigger.CLICK, 90, "Eternal Blade",
-                "Sneak + right-click: a huge swipe for 69, ten swipes before it recharges");
+                "Sneak + right-click: a huge swipe for 138, ten swipes before it recharges");
         set("world_turtle", Trigger.HOLD, 90, "Island Stomp",
-                "Sneak for 1.5s: a giant foot stomps the closest mob for 720 and slows mobs");
+                "Sneak for 1.5s: a giant foot stomps the closest mob for 1440 and slows mobs");
         set("mountain_king", Trigger.HOLD, 90, "Elemental Storm",
-                "Sneak for 1.5s: a storm for 10s, 10 blocks, 120 damage a second");
+                "Sneak for 1.5s: a storm for 10s, 10 blocks, 240 damage a second");
     }
 
     static String describe(String id) {

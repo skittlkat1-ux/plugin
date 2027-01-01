@@ -661,3 +661,10 @@ It slashes four times with its twin blades, stomps a line of crystals out of the
 ## Boss menu
 
 `/boss` (or Bosses in the menu) opens a list of bosses. Those above your combat level show as barriers.
+
+## Armour balance
+
+The set tables above show the base figures. In game, damage, tank and speed armour gives 1.25 times the
+armour points (30 at most), 1.5 times the toughness (20 at most) and 1.5 times the extra hearts. Armour set
+abilities deal twice the listed damage, and damage sets give twice the listed damage boost. Pieces players
+already have are updated when they join or close their inventory.

@@ -274,10 +274,10 @@ final class Catalogue {
             String[] parts = entries[i].split(":");
             int tier = i < 4 ? 1 : i == 29 ? 7 : 2 + (i - 4) / 5;
             // Totals for the full set.
-            int points = Math.min(30, 12 + 2 * i);
-            int toughness = i < 14 ? 0 : i - 13;
-            int hearts = i < 9 ? 0 : i == 29 ? 22 : i - 8;
-            int boost = 4 + 2 * i;
+            int points = points(12 + 2 * i);
+            int toughness = toughness(i < 14 ? 0 : i - 13);
+            int hearts = hearts(i < 9 ? 0 : i == 29 ? 22 : i - 8);
+            int boost = 2 * (4 + 2 * i);
             int[] armourSplit = new int[4];
             armourSplit[0] = (int) Math.round(points * 0.15);
             armourSplit[1] = (int) Math.round(points * 0.4);
@@ -316,6 +316,22 @@ final class Catalogue {
         }
     }
 
+    // Armour stats are raised from the base figures so that armour keeps up with upgraded weapons.
+
+    private static int points(int base) {
+        // The game counts no more than 30.
+        return (int) Math.min(30, Math.round(base * 1.25));
+    }
+
+    private static int toughness(int base) {
+        // The game counts no more than 20.
+        return (int) Math.min(20, Math.round(base * 1.5));
+    }
+
+    private static int hearts(int base) {
+        return (int) Math.round(base * 1.5);
+    }
+
     private static void tankSets(String data) {
         String[] entries = Arrays.stream(data.split("[;\n]")).map(String::trim).filter(e -> !e.isEmpty())
                 .toArray(String[]::new);
@@ -327,9 +343,9 @@ final class Catalogue {
         for (int i = 0; i < entries.length; i++) {
             String[] parts = entries[i].split(":");
             int tier = i < 4 ? 1 : i == entries.length - 1 ? 7 : 2 + (i - 4) / 5;
-            int points = Integer.parseInt(parts[4]);
-            int toughness = Integer.parseInt(parts[5]);
-            int hearts = Integer.parseInt(parts[6]);
+            int points = points(Integer.parseInt(parts[4]));
+            int toughness = toughness(Integer.parseInt(parts[5]));
+            int hearts = hearts(Integer.parseInt(parts[6]));
             int[] armourSplit = new int[4];
             armourSplit[0] = (int) Math.round(points * 0.15);
             armourSplit[1] = (int) Math.round(points * 0.4);
@@ -372,9 +388,9 @@ final class Catalogue {
         for (int i = 0; i < entries.length; i++) {
             String[] parts = entries[i].split(":");
             int tier = i < 4 ? 1 : i == entries.length - 1 ? 7 : 2 + (i - 4) / 5;
-            int points = Integer.parseInt(parts[4]);
-            int toughness = Integer.parseInt(parts[5]);
-            int hearts = Integer.parseInt(parts[6]);
+            int points = points(Integer.parseInt(parts[4]));
+            int toughness = toughness(Integer.parseInt(parts[5]));
+            int hearts = hearts(Integer.parseInt(parts[6]));
             int speed = Integer.parseInt(parts[7]);
             int[] armourSplit = new int[4];
             armourSplit[0] = (int) Math.round(points * 0.15);
