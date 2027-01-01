@@ -689,3 +689,9 @@ hung with chains. It whips with its chains, hooks players in and throws them, an
 
 The fifteenth boss, spawned by the `queen` spawner (6500 health): a floating crystal queen in a gown of
 shards. She calls down shards, slices anyone who comes close and fires a beam of light.
+
+## Heart of the Mountain
+
+The final boss, spawned by the `heart` spawner (8000 health): a colossus of stone, about 11 blocks tall, with a
+teal core. Its core fires a beam that bursts into a sphere, and it leaps, hurls boulders and raises spikes.
+Give its arena at least 16 blocks of headroom.

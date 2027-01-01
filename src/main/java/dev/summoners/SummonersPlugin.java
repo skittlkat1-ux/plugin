@@ -80,6 +80,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createBrute();
         createWarlord();
         createQueen();
+        createHeart();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -99,6 +100,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.brute, this);
         Bukkit.getPluginManager().registerEvents(mobs.warlord, this);
         Bukkit.getPluginManager().registerEvents(mobs.queen, this);
+        Bukkit.getPluginManager().registerEvents(mobs.heart, this);
         Vitals vitals = new Vitals(economy);
         Bukkit.getPluginManager().registerEvents(vitals, this);
         Bukkit.getScheduler().runTaskTimer(this, vitals, 5L, 5L);
@@ -121,6 +123,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.brute, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.warlord, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.queen, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.heart, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -381,6 +384,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.brute.shutdown();
             mobSpawning.warlord.shutdown();
             mobSpawning.queen.shutdown();
+            mobSpawning.heart.shutdown();
         }
         economy.save();
         store.save();
@@ -688,6 +692,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.AMETHYST_BLOCK;
         type.customName = "Queen of the Hollow";
         type.colour = "#E04BD8";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the last boss's spawner the first time, like the golem's. */
+    private void createHeart() {
+        if (store.byName(true, MountainHeart.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, MountainHeart.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 8000;
+        type.size = 5.5;
+        type.speed = 0.65;
+        type.sight = 48;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.DIAMOND_BLOCK;
+        type.customName = "Heart of the Mountain";
+        type.colour = "#2FE0D0";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

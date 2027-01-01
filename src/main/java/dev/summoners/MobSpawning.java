@@ -65,6 +65,7 @@ public final class MobSpawning implements Listener {
     final CinderBrute brute = new CinderBrute();
     final AshenWarlord warlord = new AshenWarlord();
     final HollowQueen queen = new HollowQueen();
+    final MountainHeart heart = new MountainHeart();
     /** How close a player must be to see a mob's boss bar. */
     private static final double BAR_RANGE = 64;
     private final Map<Mob, BossBar> bars = new HashMap<>();
@@ -103,7 +104,8 @@ public final class MobSpawning implements Listener {
                     || type.name.equalsIgnoreCase(CrimsonDuelist.NAME)
                     || type.name.equalsIgnoreCase(CinderBrute.NAME)
                     || type.name.equalsIgnoreCase(AshenWarlord.NAME)
-                    || type.name.equalsIgnoreCase(HollowQueen.NAME);
+                    || type.name.equalsIgnoreCase(HollowQueen.NAME)
+                    || type.name.equalsIgnoreCase(MountainHeart.NAME);
             Mob spawned = block.getWorld().spawn(scatter(target, isGolem ? 5 : 2), mobClass, false, mob -> {
                 mob.getPersistentDataContainer().set(sourceKey, PersistentDataType.STRING, source);
                 prepare(mob, type);
@@ -199,6 +201,8 @@ public final class MobSpawning implements Listener {
             warlord.attach(mob);
         } else if (type != null && type.spawner && type.name.equalsIgnoreCase(HollowQueen.NAME)) {
             queen.attach(mob);
+        } else if (type != null && type.spawner && type.name.equalsIgnoreCase(MountainHeart.NAME)) {
+            heart.attach(mob);
         }
     }
 
