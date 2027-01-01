@@ -51,7 +51,7 @@ final class MoleGuide implements Listener, Runnable {
     private static final String NAME = "Old Digby";
     private static final float SCALE = 0.9f;
     /** How often the model moves, and how long each movement takes. */
-    static final int STEP = 4;
+    static final int STEP = 2;
     private static final int LINE_TICKS = 140;
 
     /** Which parts move together. */
@@ -105,6 +105,8 @@ final class MoleGuide implements Listener, Runnable {
     private final Set<UUID> hunting = new HashSet<>();
     private int time;
     private int talkUntil;
+    /** 0 at rest and 1 talking, eased between so that nothing jumps. */
+    private float chat;
 
     MoleGuide(SummonersPlugin plugin) {
         this.plugin = plugin;
@@ -310,12 +312,12 @@ final class MoleGuide implements Listener, Runnable {
             spawn(home);
             return;
         }
-        boolean talking = now < talkUntil;
+        chat = Math.clamp(chat + (now < talkUntil ? 0.08f : -0.08f), 0, 1);
         for (int i = 0; i < PARTS.size(); i++) {
             Part part = PARTS.get(i);
             if (part.group() != Group.ROCK) {
                 blocks.get(i).setInterpolationDelay(0);
-                blocks.get(i).setTransformation(pose(part, talking));
+                blocks.get(i).setTransformation(pose(part));
             }
         }
     }
@@ -327,8 +329,8 @@ final class MoleGuide implements Listener, Runnable {
             blocks.add(world.spawn(home, BlockDisplay.class, display -> {
                 display.setPersistent(false);
                 display.setBlock(part.block().createBlockData());
-                display.setInterpolationDuration(STEP);
-                display.setTransformation(pose(part, false));
+                display.setInterpolationDuration(STEP + 1);
+                display.setTransformation(pose(part));
                 if (part.lit()) {
                     display.setBrightness(new Display.Brightness(15, 15));
                 }
@@ -361,29 +363,30 @@ final class MoleGuide implements Listener, Runnable {
     }
 
     /** One block as it is just now: breathing and looking about, or nodding and gesturing as he talks. */
-    private Transformation pose(Part part, boolean talking) {
+    private Transformation pose(Part part) {
         Quaternionf turn = new Quaternionf()
                 .rotateX((float) Math.toRadians(part.tiltX()))
                 .rotateZ((float) Math.toRadians(part.tiltZ()));
         Vector3f size = new Vector3f(part.wide(), part.tall(), part.deep());
         // He blinks every few seconds.
-        if (part.group() == Group.EYE && time % 96 < STEP) {
+        if (part.group() == Group.EYE && time % 96 < 4) {
             size.y *= 0.15f;
         }
         Vector3f corner = turn.transform(new Vector3f(size).mul(-0.5f)).add(part.x(), part.y(), part.z());
         float breath = (float) Math.sin(time * 0.07);
         Group group = part.group();
         boolean head = group == Group.HEAD || group == Group.EYE || group == Group.NOSE || group == Group.JAW;
-        if (group == Group.NOSE && time % 60 < 20) {
+        if (group == Group.NOSE) {
             // A sniff.
-            corner.y += (time % 8 < STEP ? 0.06f : -0.02f);
+            corner.y += swell(time % 60, 20) * (float) Math.sin(time * 0.6) * 0.05f;
         }
-        if (group == Group.JAW && talking && time % 8 < STEP) {
-            turn = turned(corner, turn, new Vector3f(0, 1.35f, 1.5f), new Quaternionf().rotateX(0.35f));
+        if (group == Group.JAW) {
+            float open = chat * (float) Math.abs(Math.sin(time * 0.3)) * 0.35f;
+            turn = turned(corner, turn, new Vector3f(0, 1.35f, 1.5f), new Quaternionf().rotateX(open));
         }
         if (head) {
-            float nod = talking ? (float) Math.sin(time * 0.35) * 0.09f : breath * 0.025f;
-            float look = (float) Math.sin(time * (talking ? 0.09 : 0.025)) * (talking ? 0.08f : 0.2f);
+            float nod = mix(breath * 0.025f, (float) Math.sin(time * 0.2) * 0.08f);
+            float look = mix((float) Math.sin(time * 0.025) * 0.2f, (float) Math.sin(time * 0.06) * 0.08f);
             turn = turned(corner, turn, new Vector3f(0, 1.6f, 0.4f),
                     new Quaternionf().rotateY(look).rotateX(nod));
             corner.y += breath * 0.04f;
@@ -391,16 +394,26 @@ final class MoleGuide implements Listener, Runnable {
         if (group == Group.BODY) {
             corner.y += breath * 0.03f;
         }
-        if (group == Group.RIGHT_PAW && talking) {
-            // He waves a paw about as he explains.
-            float lift = -0.28f - (float) Math.sin(time * 0.22) * 0.18f;
+        if (group == Group.RIGHT_PAW) {
+            // Rises and falls gently with his breathing, and waves slowly as he explains.
+            float lift = mix(-0.035f - breath * 0.035f, -0.26f - (float) Math.sin(time * 0.11) * 0.16f);
             turn = turned(corner, turn, new Vector3f(-1.5f, 1.1f, 0.9f), new Quaternionf().rotateX(lift));
         }
-        if (group == Group.LEFT_PAW && !talking && time % 160 < 32 && time % 16 < 8) {
-            // Now and then he taps his claws.
-            turn = turned(corner, turn, new Vector3f(1.75f, 1.0f, 1.4f), new Quaternionf().rotateX(-0.2f));
+        if (group == Group.LEFT_PAW) {
+            // Now and then he raises it a little and sets it down again.
+            float lift = -0.035f - breath * 0.035f - (1 - chat) * swell(time % 200, 48) * 0.16f;
+            turn = turned(corner, turn, new Vector3f(1.5f, 1.1f, 0.9f), new Quaternionf().rotateX(lift));
         }
         return new Transformation(corner.mul(SCALE), turn, size.mul(SCALE), new Quaternionf());
+    }
+
+    private float mix(float rest, float talking) {
+        return rest + (talking - rest) * chat;
+    }
+
+    /** Rises smoothly from nothing to one and back over this many ticks, then stays at nothing. */
+    private static float swell(int at, int length) {
+        return at >= length ? 0 : (float) (0.5 - 0.5 * Math.cos(2 * Math.PI * at / length));
     }
 
     private static Quaternionf turned(Vector3f corner, Quaternionf turn, Vector3f pivot, Quaternionf by) {
