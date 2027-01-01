@@ -204,8 +204,8 @@ final class PaleSpire extends BlockBoss {
     Body newBody(Mob mob) {
         Spire spire = new Spire(mob);
         int now = Bukkit.getCurrentTick();
-        spire.nextPull = now + 120;
-        spire.nextShield = now + 200;
+        spire.nextPull = now + 90;
+        spire.nextShield = now + 150;
         spires.add(spire);
         return spire;
     }
@@ -269,7 +269,7 @@ final class PaleSpire extends BlockBoss {
             ARROW_PROOF.remove(mob.getUniqueId());
             if (now >= spire.nextShield && mob.getTarget() instanceof Player) {
                 spire.shieldEnds = now + SHIELD;
-                spire.nextShield = now + SHIELD + 400;
+                spire.nextShield = now + SHIELD + 300;
                 ARROW_PROOF.add(mob.getUniqueId());
                 world.playSound(mob.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 3, 1.4f);
             }
@@ -343,7 +343,7 @@ final class PaleSpire extends BlockBoss {
             shoot(spire, from, aim, spire.shot++);
         }
         if (tick >= 58) {
-            spire.nextSplinters = Bukkit.getCurrentTick() + 70;
+            spire.nextSplinters = Bukkit.getCurrentTick() + 52;
             finish(spire);
         }
     }
@@ -468,7 +468,7 @@ final class PaleSpire extends BlockBoss {
             spire.held.clear();
         }
         if (tick >= 70) {
-            spire.nextPull = Bukkit.getCurrentTick() + 240;
+            spire.nextPull = Bukkit.getCurrentTick() + 180;
             finish(spire);
         }
     }
@@ -524,7 +524,7 @@ final class PaleSpire extends BlockBoss {
         }
         if (tick >= 52) {
             spire.lift = 0;
-            spire.nextSmash = Bukkit.getCurrentTick() + 140;
+            spire.nextSmash = Bukkit.getCurrentTick() + 105;
             finish(spire);
         }
     }

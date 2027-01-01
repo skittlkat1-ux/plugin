@@ -303,9 +303,9 @@ final class RedcoreEngine extends BlockBoss {
     Body newBody(Mob mob) {
         Engine engine = new Engine(mob);
         int now = Bukkit.getCurrentTick();
-        engine.nextBeam = now + 60;
-        engine.nextPulse = now + 100;
-        engine.nextCharge = now + 110;
+        engine.nextBeam = now + 45;
+        engine.nextPulse = now + 75;
+        engine.nextCharge = now + 82;
         engines.add(engine);
         return engine;
     }
@@ -346,7 +346,7 @@ final class RedcoreEngine extends BlockBoss {
     }
 
     private void done(Engine engine) {
-        engine.rest = Bukkit.getCurrentTick() + 30;
+        engine.rest = Bukkit.getCurrentTick() + 22;
         finish(engine);
     }
 
@@ -468,7 +468,7 @@ final class RedcoreEngine extends BlockBoss {
             clear(engine);
         }
         if (tick >= 78) {
-            engine.nextBeam = Bukkit.getCurrentTick() + 160;
+            engine.nextBeam = Bukkit.getCurrentTick() + 120;
             done(engine);
         }
     }
@@ -540,7 +540,7 @@ final class RedcoreEngine extends BlockBoss {
             }
         }
         if (tick >= 68) {
-            engine.nextPulse = Bukkit.getCurrentTick() + 220;
+            engine.nextPulse = Bukkit.getCurrentTick() + 165;
             done(engine);
         }
     }
@@ -611,7 +611,7 @@ final class RedcoreEngine extends BlockBoss {
             mob.setVelocity(new Vector());
         }
         if (tick >= 70) {
-            engine.nextCharge = Bukkit.getCurrentTick() + 200;
+            engine.nextCharge = Bukkit.getCurrentTick() + 150;
             done(engine);
         }
     }

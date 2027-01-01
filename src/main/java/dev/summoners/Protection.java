@@ -33,8 +33,8 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.Set;
 
 /**
- * Server-wide rules: no PvP, breaking or placing, except for the Owner and Mod ranks. Blocks that a
- * summoner placed can be mined by anyone. Mobs and bosses are untouched.
+ * Server-wide rules: no PvP, breaking or placing, except for the Owner and Mod ranks. The rank second in the
+ * list may build too. Blocks that a summoner placed can be mined by anyone. Mobs and bosses are untouched.
  */
 final class Protection implements Listener {
 
@@ -55,8 +55,19 @@ final class Protection implements Listener {
         return rank != null && (rank.name.equalsIgnoreCase("Owner") || rank.name.equalsIgnoreCase("Mod"));
     }
 
+    /** Whether they may break and place: Owner, Mod, or whichever rank is second in the list. */
+    boolean builder(Player player) {
+        if (exempt(player)) {
+            return true;
+        }
+        Rank rank = ranks.of(player.getUniqueId());
+        // Never Member, which every new player is given.
+        return rank != null && ranks.ranks().size() > 1 && ranks.ranks().get(1) == rank
+                && !rank.name.equalsIgnoreCase("Member");
+    }
+
     private void refuse(Cancellable event, Player player, String what) {
-        if (player != null && !exempt(player)) {
+        if (player != null && !builder(player)) {
             event.setCancelled(true);
             player.sendActionBar(Component.text("You cannot " + what + " here.", NamedTextColor.RED));
         }
@@ -118,7 +129,7 @@ final class Protection implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onTrample(PlayerInteractEvent event) {
         if (event.getAction() == Action.PHYSICAL && event.getClickedBlock() != null
-                && event.getClickedBlock().getType() == Material.FARMLAND && !exempt(event.getPlayer())) {
+                && event.getClickedBlock().getType() == Material.FARMLAND && !builder(event.getPlayer())) {
             event.setCancelled(true);
         }
     }

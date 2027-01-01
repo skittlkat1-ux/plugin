@@ -219,7 +219,7 @@ final class IronForeman extends BlockBoss {
     @Override
     Body newBody(Mob mob) {
         Foreman foreman = new Foreman(mob);
-        foreman.nextLeap = Bukkit.getCurrentTick() + 120;
+        foreman.nextLeap = Bukkit.getCurrentTick() + 90;
         foremen.add(foreman);
         return foreman;
     }
@@ -319,7 +319,7 @@ final class IronForeman extends BlockBoss {
             shockwave(foreman, tick - 26, SMASH_WAVE, DAMAGE);
         }
         if (tick >= 48) {
-            foreman.nextSmash = Bukkit.getCurrentTick() + 90;
+            foreman.nextSmash = Bukkit.getCurrentTick() + 68;
             finish(foreman);
         }
     }
@@ -380,7 +380,7 @@ final class IronForeman extends BlockBoss {
             }
         }
         if (tick >= 38) {
-            foreman.nextSwipe = Bukkit.getCurrentTick() + 60;
+            foreman.nextSwipe = Bukkit.getCurrentTick() + 45;
             finish(foreman);
         }
     }
@@ -428,7 +428,7 @@ final class IronForeman extends BlockBoss {
         int after = tick - foreman.landed;
         shockwave(foreman, after, LEAP_WAVE, DAMAGE);
         if (after >= 32) {
-            foreman.nextLeap = Bukkit.getCurrentTick() + 260;
+            foreman.nextLeap = Bukkit.getCurrentTick() + 195;
             finish(foreman);
         }
     }

@@ -472,8 +472,8 @@ final class Abilities implements Listener, Runnable {
             case "diamondcore" -> bonus(block, natural, 0.5, Material.DIAMOND);
             case "ancient_relic" -> bonus(block, natural, 0.2, Material.ANCIENT_DEBRIS);
             case "frostbite" -> {
-                // Turning lava to stone changes the world, which only Owner and Mod may do.
-                if (plugin.protection().exempt(player)) {
+                // Turning lava to stone changes the world, which only builders may do.
+                if (plugin.protection().builder(player)) {
                     freezeLava(block);
                 }
             }

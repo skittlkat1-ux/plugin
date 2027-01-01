@@ -246,8 +246,8 @@ final class Gritmaw extends BlockBoss {
     @Override
     Body newBody(Mob mob) {
         Maw maw = new Maw(mob);
-        maw.nextFire = Bukkit.getCurrentTick() + 50;
-        maw.nextLeap = Bukkit.getCurrentTick() + 100;
+        maw.nextFire = Bukkit.getCurrentTick() + 38;
+        maw.nextLeap = Bukkit.getCurrentTick() + 75;
         return maw;
     }
 
@@ -373,7 +373,7 @@ final class Gritmaw extends BlockBoss {
             move(maw, 0, STAND, 10);
         }
         if (maw.landed > 0 && tick >= maw.landed + 16) {
-            maw.nextFire = Bukkit.getCurrentTick() + 120;
+            maw.nextFire = Bukkit.getCurrentTick() + 90;
             maw.jaw = 0;
             finish(maw);
         }
@@ -482,7 +482,7 @@ final class Gritmaw extends BlockBoss {
             move(maw, 0, STAND, 10);
         }
         if (after >= 28) {
-            maw.nextLeap = Bukkit.getCurrentTick() + 180;
+            maw.nextLeap = Bukkit.getCurrentTick() + 135;
             maw.jaw = 0;
             finish(maw);
         }
@@ -544,7 +544,7 @@ final class Gritmaw extends BlockBoss {
             move(maw, 0, STAND, 8);
         }
         if (tick >= 36) {
-            maw.nextBite = Bukkit.getCurrentTick() + 50;
+            maw.nextBite = Bukkit.getCurrentTick() + 38;
             maw.jaw = 0;
             finish(maw);
         }

@@ -221,8 +221,8 @@ final class TinTinker extends BlockBoss {
     @Override
     Body newBody(Mob mob) {
         Tinker tinker = new Tinker(mob);
-        tinker.nextSmash = Bukkit.getCurrentTick() + 60;
-        tinker.nextSummon = Bukkit.getCurrentTick() + 160;
+        tinker.nextSmash = Bukkit.getCurrentTick() + 45;
+        tinker.nextSummon = Bukkit.getCurrentTick() + 120;
         tinkers.add(tinker);
         return tinker;
     }
@@ -340,7 +340,7 @@ final class TinTinker extends BlockBoss {
             }
         }
         if (tick >= 55) {
-            tinker.nextSmash = Bukkit.getCurrentTick() + 140;
+            tinker.nextSmash = Bukkit.getCurrentTick() + 105;
             finish(tinker);
         }
     }
@@ -387,7 +387,7 @@ final class TinTinker extends BlockBoss {
             }
         }
         if (tick >= 36) {
-            tinker.nextPunch = Bukkit.getCurrentTick() + 60;
+            tinker.nextPunch = Bukkit.getCurrentTick() + 45;
             finish(tinker);
         }
     }
@@ -424,7 +424,7 @@ final class TinTinker extends BlockBoss {
             }
         }
         if (tick >= 48) {
-            tinker.nextSummon = Bukkit.getCurrentTick() + 300;
+            tinker.nextSummon = Bukkit.getCurrentTick() + 225;
             finish(tinker);
         }
     }

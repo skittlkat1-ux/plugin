@@ -138,8 +138,8 @@ final class Flintjaw extends BlockBoss {
     @Override
     Body newBody(Mob mob) {
         Beast beast = new Beast(mob);
-        beast.nextClap = Bukkit.getCurrentTick() + 60;
-        beast.nextRam = Bukkit.getCurrentTick() + 40;
+        beast.nextClap = Bukkit.getCurrentTick() + 45;
+        beast.nextRam = Bukkit.getCurrentTick() + 30;
         return beast;
     }
 
@@ -188,7 +188,7 @@ final class Flintjaw extends BlockBoss {
             frame(beast, LEFT_SWIPE, 4);
             sweep(beast, -1);
         } else if (tick >= 56) {
-            beast.nextSwipe = Bukkit.getCurrentTick() + 50;
+            beast.nextSwipe = Bukkit.getCurrentTick() + 38;
             finish(beast);
         }
         if ((tick < 18 || tick >= 26 && tick < 42) && tick % 3 == 0) {
@@ -281,7 +281,7 @@ final class Flintjaw extends BlockBoss {
             wave(beast, far);
         }
         if (tick >= 55) {
-            beast.nextClap = Bukkit.getCurrentTick() + 140;
+            beast.nextClap = Bukkit.getCurrentTick() + 105;
             finish(beast);
         }
     }
@@ -395,7 +395,7 @@ final class Flintjaw extends BlockBoss {
             }
         }
         if (tick >= 80) {
-            beast.nextRam = Bukkit.getCurrentTick() + 180;
+            beast.nextRam = Bukkit.getCurrentTick() + 135;
             finish(beast);
         }
     }

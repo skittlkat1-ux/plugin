@@ -20,6 +20,7 @@ final class Features {
     MoleGuide mole;
     private Enchanter enchanter;
     private GoblinTrader goblin;
+    private Blacksmith blacksmith;
 
     Features(SummonersPlugin plugin) {
         pouchFile = new YamlFile(plugin.getDataFolder(), "pouch.yml", plugin.getLogger());
@@ -52,6 +53,10 @@ final class Features {
         register(plugin, "goblin", goblin::command);
         Bukkit.getPluginManager().registerEvents(goblin, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, goblin, Stall.STEP, Stall.STEP);
+        blacksmith = new Blacksmith(plugin);
+        register(plugin, "blacksmith", blacksmith::command);
+        Bukkit.getPluginManager().registerEvents(blacksmith, plugin);
+        Bukkit.getScheduler().runTaskTimer(plugin, blacksmith, Stall.STEP, Stall.STEP);
         Bukkit.getPluginManager().registerEvents(mole, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, mole, MoleGuide.STEP, MoleGuide.STEP);
         register(plugin, "menu", (player, args) -> hub.open(player));
@@ -109,6 +114,7 @@ final class Features {
             mole.shutdown();
             enchanter.shutdown();
             goblin.shutdown();
+            blacksmith.shutdown();
             save();
         }
     }

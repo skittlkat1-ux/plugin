@@ -369,6 +369,17 @@ A goblin trader behind a yellow-roofed stall of cave goods. Admins: look at the 
 `/goblin` (`/goblin remove` takes him away). Right-clicking him opens the shop. The stall is about 6 wide, 4 tall
 and 2.5 deep, and is saved in `goblin.yml`.
 
+## Brannoc Ironhand
+
+A deep slate golem blacksmith hammering at his anvil. Admins: look at the floor or a wall and use `/blacksmith`
+(`/blacksmith remove` takes him away). Right-clicking him opens the reforge menu. The forge is about 7 wide, 5
+tall and 3 deep, and is saved in `blacksmith.yml`.
+
+## Building
+
+Only the Owner and Mod ranks, and whichever rank is second in `/ranks` (unless that is Member), can break and
+place blocks.
+
 ## Menu
 
 Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for

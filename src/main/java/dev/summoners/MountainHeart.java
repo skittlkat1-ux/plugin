@@ -288,10 +288,10 @@ final class MountainHeart extends BlockBoss {
     Body newBody(Mob mob) {
         Colossus colossus = new Colossus(mob);
         int now = Bukkit.getCurrentTick();
-        colossus.nextRocks = now + 40;
-        colossus.nextBeam = now + 110;
-        colossus.nextSpikes = now + 180;
-        colossus.nextLeap = now + 250;
+        colossus.nextRocks = now + 30;
+        colossus.nextBeam = now + 82;
+        colossus.nextSpikes = now + 135;
+        colossus.nextLeap = now + 188;
         colossi.add(colossus);
         return colossus;
     }
@@ -336,7 +336,7 @@ final class MountainHeart extends BlockBoss {
 
     private void done(Colossus colossus) {
         clearHeld(colossus);
-        colossus.rest = Bukkit.getCurrentTick() + 30;
+        colossus.rest = Bukkit.getCurrentTick() + 22;
         finish(colossus);
     }
 
@@ -469,7 +469,7 @@ final class MountainHeart extends BlockBoss {
             }
         }
         if (tick >= 70) {
-            colossus.nextBeam = Bukkit.getCurrentTick() + 200;
+            colossus.nextBeam = Bukkit.getCurrentTick() + 150;
             done(colossus);
         }
     }
@@ -552,7 +552,7 @@ final class MountainHeart extends BlockBoss {
             }
         }
         if (after >= 34) {
-            colossus.nextLeap = Bukkit.getCurrentTick() + 240;
+            colossus.nextLeap = Bukkit.getCurrentTick() + 180;
             done(colossus);
         }
     }
@@ -591,7 +591,7 @@ final class MountainHeart extends BlockBoss {
             }
         }
         if (tick >= ROCKS * 24 + FLIGHT) {
-            colossus.nextRocks = Bukkit.getCurrentTick() + 100;
+            colossus.nextRocks = Bukkit.getCurrentTick() + 75;
             done(colossus);
         }
     }
@@ -655,7 +655,7 @@ final class MountainHeart extends BlockBoss {
             }
         }
         if (tick >= 16 + 3 * 22 + 10) {
-            colossus.nextSpikes = Bukkit.getCurrentTick() + 180;
+            colossus.nextSpikes = Bukkit.getCurrentTick() + 135;
             done(colossus);
         }
     }

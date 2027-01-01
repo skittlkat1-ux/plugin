@@ -332,8 +332,8 @@ final class CrimsonDuelist extends BlockBoss {
     Body newBody(Mob mob) {
         Duelist duelist = new Duelist(mob);
         int now = Bukkit.getCurrentTick();
-        duelist.nextDash = now + 50;
-        duelist.nextStomp = now + 90;
+        duelist.nextDash = now + 38;
+        duelist.nextStomp = now + 68;
         duelists.add(duelist);
         return duelist;
     }
@@ -499,8 +499,8 @@ final class CrimsonDuelist extends BlockBoss {
             cone(duelist, damage(mob, DAMAGE) * 0.55);
         }
         if (tick >= 66) {
-            duelist.nextSlash = Bukkit.getCurrentTick() + 70;
-            done(duelist, 20);
+            duelist.nextSlash = Bukkit.getCurrentTick() + 52;
+            done(duelist, 15);
         }
     }
 
@@ -641,8 +641,8 @@ final class CrimsonDuelist extends BlockBoss {
             move(duelist, READY, false, 10);
         }
         if (tick >= 52) {
-            duelist.nextStomp = Bukkit.getCurrentTick() + 140;
-            done(duelist, 20);
+            duelist.nextStomp = Bukkit.getCurrentTick() + 105;
+            done(duelist, 15);
         }
     }
 
@@ -716,9 +716,9 @@ final class CrimsonDuelist extends BlockBoss {
             mob.setVelocity(new Vector());
         }
         if (tick >= 38) {
-            duelist.nextDash = Bukkit.getCurrentTick() + 80;
+            duelist.nextDash = Bukkit.getCurrentTick() + 60;
             // Ready to cut straight away if it has ended beside someone.
-            done(duelist, 8);
+            done(duelist, 6);
         }
     }
 
@@ -744,8 +744,8 @@ final class CrimsonDuelist extends BlockBoss {
             track(duelist);
         }
         if (tick >= 12) {
-            duelist.nextStep = Bukkit.getCurrentTick() + 60;
-            done(duelist, 4);
+            duelist.nextStep = Bukkit.getCurrentTick() + 45;
+            done(duelist, 3);
         }
     }
 

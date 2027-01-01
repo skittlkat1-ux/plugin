@@ -246,9 +246,9 @@ final class AshenWarlord extends BlockBoss {
     Body newBody(Mob mob) {
         Warlord warlord = new Warlord(mob);
         int now = Bukkit.getCurrentTick();
-        warlord.nextWhip = now + 30;
-        warlord.nextGrab = now + 70;
-        warlord.nextStomp = now + 120;
+        warlord.nextWhip = now + 22;
+        warlord.nextGrab = now + 52;
+        warlord.nextStomp = now + 90;
         warlords.add(warlord);
         return warlord;
     }
@@ -292,7 +292,7 @@ final class AshenWarlord extends BlockBoss {
         putAway(warlord);
         warlord.raised = 0;
         warlord.caught = null;
-        warlord.rest = Bukkit.getCurrentTick() + 25;
+        warlord.rest = Bukkit.getCurrentTick() + 19;
         finish(warlord);
     }
 
@@ -415,7 +415,7 @@ final class AshenWarlord extends BlockBoss {
             lash(warlord, 1, tick - 44);
         }
         if (tick >= 62) {
-            warlord.nextWhip = Bukkit.getCurrentTick() + 60;
+            warlord.nextWhip = Bukkit.getCurrentTick() + 45;
             done(warlord);
         }
     }
@@ -509,7 +509,7 @@ final class AshenWarlord extends BlockBoss {
                         warlord.from.clone().add(warlord.way.clone().multiply(GRAB * (40 - tick) / 8.0)), 0.8);
             }
             if (tick >= 46) {
-                warlord.nextGrab = Bukkit.getCurrentTick() + 110;
+                warlord.nextGrab = Bukkit.getCurrentTick() + 82;
                 done(warlord);
             }
             return;
@@ -517,7 +517,7 @@ final class AshenWarlord extends BlockBoss {
         int held = tick - warlord.caughtAt;
         boolean gone = !caught.isOnline() || !canHit(caught) || caught.getWorld() != world;
         if (gone && held < 30) {
-            warlord.nextGrab = Bukkit.getCurrentTick() + 110;
+            warlord.nextGrab = Bukkit.getCurrentTick() + 82;
             done(warlord);
             return;
         }
@@ -551,7 +551,7 @@ final class AshenWarlord extends BlockBoss {
             }
             world.playSound(mob.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 3, 0.5f);
         } else if (held >= 48) {
-            warlord.nextGrab = Bukkit.getCurrentTick() + 160;
+            warlord.nextGrab = Bukkit.getCurrentTick() + 120;
             done(warlord);
         }
     }
@@ -606,7 +606,7 @@ final class AshenWarlord extends BlockBoss {
             }
         }
         if (tick >= 58) {
-            warlord.nextStomp = Bukkit.getCurrentTick() + 130;
+            warlord.nextStomp = Bukkit.getCurrentTick() + 98;
             done(warlord);
         }
     }

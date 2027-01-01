@@ -210,9 +210,9 @@ final class CinderBrute extends BlockBoss {
     Body newBody(Mob mob) {
         Brute brute = new Brute(mob);
         int now = Bukkit.getCurrentTick();
-        brute.nextFireball = now + 40;
-        brute.nextCharge = now + 100;
-        brute.nextPound = now + 60;
+        brute.nextFireball = now + 30;
+        brute.nextCharge = now + 75;
+        brute.nextPound = now + 45;
         brutes.add(brute);
         return brute;
     }
@@ -253,7 +253,7 @@ final class CinderBrute extends BlockBoss {
     }
 
     private void done(Brute brute) {
-        brute.rest = Bukkit.getCurrentTick() + 30;
+        brute.rest = Bukkit.getCurrentTick() + 22;
         finish(brute);
     }
 
@@ -358,7 +358,7 @@ final class CinderBrute extends BlockBoss {
             }
         }
         if (tick >= 30 + FLIGHT + 14) {
-            brute.nextFireball = Bukkit.getCurrentTick() + 90;
+            brute.nextFireball = Bukkit.getCurrentTick() + 68;
             done(brute);
         }
     }
@@ -436,7 +436,7 @@ final class CinderBrute extends BlockBoss {
             }
         }
         if (tick >= 58) {
-            brute.nextPound = Bukkit.getCurrentTick() + 130;
+            brute.nextPound = Bukkit.getCurrentTick() + 98;
             done(brute);
         }
     }
@@ -518,7 +518,7 @@ final class CinderBrute extends BlockBoss {
         }
         // A moment to recover, and for players to hit back.
         if (brute.landed > 0 && tick >= brute.landed + 24) {
-            brute.nextCharge = Bukkit.getCurrentTick() + 140;
+            brute.nextCharge = Bukkit.getCurrentTick() + 105;
             done(brute);
         }
     }

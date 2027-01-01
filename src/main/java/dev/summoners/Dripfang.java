@@ -222,8 +222,8 @@ final class Dripfang extends BlockBoss {
     Body newBody(Mob mob) {
         Spider spider = new Spider(mob);
         int now = Bukkit.getCurrentTick();
-        spider.nextBoulder = now + 160;
-        spider.nextSpikes = now + 80;
+        spider.nextBoulder = now + 120;
+        spider.nextSpikes = now + 60;
         spiders.add(spider);
         mob.setGravity(false);
         mob.setAware(false);
@@ -375,7 +375,7 @@ final class Dripfang extends BlockBoss {
         spider.wanted = 0;
         spider.spikes.forEach(spike -> spike.display.remove());
         spider.spikes.clear();
-        spider.rest = Bukkit.getCurrentTick() + 30;
+        spider.rest = Bukkit.getCurrentTick() + 22;
         finish(spider);
     }
 
@@ -427,7 +427,7 @@ final class Dripfang extends BlockBoss {
             }
         }
         if (spider.dropped >= DROPS && spider.spikes.isEmpty() || tick >= 110) {
-            spider.nextStalactites = Bukkit.getCurrentTick() + 80;
+            spider.nextStalactites = Bukkit.getCurrentTick() + 60;
             done(spider);
         }
     }
@@ -487,7 +487,7 @@ final class Dripfang extends BlockBoss {
             }
         }
         if (tick >= 62) {
-            spider.nextSpikes = Bukkit.getCurrentTick() + 170;
+            spider.nextSpikes = Bukkit.getCurrentTick() + 128;
             done(spider);
         }
     }
@@ -557,7 +557,7 @@ final class Dripfang extends BlockBoss {
                     0.7));
         }
         if (tick >= 56) {
-            spider.nextBoulder = Bukkit.getCurrentTick() + 260;
+            spider.nextBoulder = Bukkit.getCurrentTick() + 195;
             done(spider);
         }
     }

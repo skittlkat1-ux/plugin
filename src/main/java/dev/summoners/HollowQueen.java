@@ -258,8 +258,8 @@ final class HollowQueen extends BlockBoss {
     Body newBody(Mob mob) {
         Queen queen = new Queen(mob);
         int now = Bukkit.getCurrentTick();
-        queen.nextShards = now + 40;
-        queen.nextBeam = now + 130;
+        queen.nextShards = now + 30;
+        queen.nextBeam = now + 98;
         queens.add(queen);
         return queen;
     }
@@ -300,7 +300,7 @@ final class HollowQueen extends BlockBoss {
 
     private void done(Queen queen) {
         clearBeam(queen);
-        queen.rest = Bukkit.getCurrentTick() + 25;
+        queen.rest = Bukkit.getCurrentTick() + 19;
         finish(queen);
     }
 
@@ -392,7 +392,7 @@ final class HollowQueen extends BlockBoss {
             frame(queen, CAST, 6);
         }
         if (tick >= 16 + SHARDS * 6 + 10) {
-            queen.nextShards = Bukkit.getCurrentTick() + 90;
+            queen.nextShards = Bukkit.getCurrentTick() + 68;
             done(queen);
         }
     }
@@ -496,7 +496,7 @@ final class HollowQueen extends BlockBoss {
             }
         }
         if (tick >= 40) {
-            queen.nextSlice = Bukkit.getCurrentTick() + 60;
+            queen.nextSlice = Bukkit.getCurrentTick() + 45;
             done(queen);
         }
     }
@@ -563,7 +563,7 @@ final class HollowQueen extends BlockBoss {
             frame(queen, REGAL, 10);
         }
         if (tick >= 80) {
-            queen.nextBeam = Bukkit.getCurrentTick() + 160;
+            queen.nextBeam = Bukkit.getCurrentTick() + 120;
             done(queen);
         }
     }

@@ -319,9 +319,9 @@ final class EmeraldHoarder extends BlockBoss {
     Body newBody(Mob mob) {
         Hoarder hoarder = new Hoarder(mob);
         int now = Bukkit.getCurrentTick();
-        hoarder.nextThrow = now + 40;
-        hoarder.nextRoll = now + 110;
-        hoarder.nextLeap = now + 180;
+        hoarder.nextThrow = now + 30;
+        hoarder.nextRoll = now + 82;
+        hoarder.nextLeap = now + 135;
         hoarders.add(hoarder);
         return hoarder;
     }
@@ -365,7 +365,7 @@ final class EmeraldHoarder extends BlockBoss {
     private void done(Hoarder hoarder) {
         hoarder.tuck = 0;
         hoarder.roll = 0;
-        hoarder.rest = Bukkit.getCurrentTick() + 25;
+        hoarder.rest = Bukkit.getCurrentTick() + 19;
         finish(hoarder);
     }
 
@@ -447,7 +447,7 @@ final class EmeraldHoarder extends BlockBoss {
             }
         }
         if (tick >= GEMS * 12 + 10) {
-            hoarder.nextThrow = Bukkit.getCurrentTick() + 90;
+            hoarder.nextThrow = Bukkit.getCurrentTick() + 68;
             done(hoarder);
         }
     }
@@ -581,7 +581,7 @@ final class EmeraldHoarder extends BlockBoss {
             clearCrystals(hoarder);
         }
         if (after >= 32) {
-            hoarder.nextLeap = Bukkit.getCurrentTick() + 200;
+            hoarder.nextLeap = Bukkit.getCurrentTick() + 150;
             done(hoarder);
         }
     }
@@ -679,7 +679,7 @@ final class EmeraldHoarder extends BlockBoss {
             frame(hoarder, CURL, 2);
         }
         if (hoarder.landed > 0 && tick >= hoarder.landed + 20 && hoarder.roll == 0) {
-            hoarder.nextRoll = Bukkit.getCurrentTick() + 180;
+            hoarder.nextRoll = Bukkit.getCurrentTick() + 135;
             done(hoarder);
         }
     }

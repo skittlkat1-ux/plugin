@@ -180,8 +180,8 @@ final class Claymother extends BlockBoss {
     @Override
     Body newBody(Mob mob) {
         Mother mother = new Mother(mob);
-        mother.nextMud = Bukkit.getCurrentTick() + 40;
-        mother.nextPillar = Bukkit.getCurrentTick() + 90;
+        mother.nextMud = Bukkit.getCurrentTick() + 30;
+        mother.nextPillar = Bukkit.getCurrentTick() + 68;
         mothers.add(mother);
         return mother;
     }
@@ -275,7 +275,7 @@ final class Claymother extends BlockBoss {
             frame(mother, (tick - 10) / 8 % 2 == 0 ? RIGHT_FLING : LEFT_FLING, 4);
         }
         if (tick >= 58) {
-            mother.nextMud = Bukkit.getCurrentTick() + 100;
+            mother.nextMud = Bukkit.getCurrentTick() + 75;
             finish(mother);
         }
     }
@@ -391,7 +391,7 @@ final class Claymother extends BlockBoss {
             mother.pillar.clear();
         }
         if (tick >= 60) {
-            mother.nextPillar = Bukkit.getCurrentTick() + 150;
+            mother.nextPillar = Bukkit.getCurrentTick() + 112;
             finish(mother);
         }
     }

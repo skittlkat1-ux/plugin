@@ -310,9 +310,9 @@ final class NightglassKnight extends BlockBoss {
     Body newBody(Mob mob) {
         Knight knight = new Knight(mob);
         int now = Bukkit.getCurrentTick();
-        knight.nextDash = now + 60;
-        knight.nextShards = now + 40;
-        knight.nextRuin = now + 180;
+        knight.nextDash = now + 45;
+        knight.nextShards = now + 30;
+        knight.nextRuin = now + 135;
         knights.add(knight);
         return knight;
     }
@@ -356,7 +356,7 @@ final class NightglassKnight extends BlockBoss {
 
     private void done(Knight knight) {
         knight.grip = 0;
-        knight.rest = Bukkit.getCurrentTick() + 25;
+        knight.rest = Bukkit.getCurrentTick() + 19;
         finish(knight);
     }
 
@@ -476,7 +476,7 @@ final class NightglassKnight extends BlockBoss {
             cone(knight, SLASH_REACH, 95, damage(mob, DAMAGE));
         }
         if (tick >= 40) {
-            knight.nextSlash = Bukkit.getCurrentTick() + 50;
+            knight.nextSlash = Bukkit.getCurrentTick() + 38;
             done(knight);
         }
     }
@@ -532,7 +532,7 @@ final class NightglassKnight extends BlockBoss {
             move(knight, 0, AIM, 6);
         }
         if (tick >= 46) {
-            knight.nextShards = Bukkit.getCurrentTick() + 90;
+            knight.nextShards = Bukkit.getCurrentTick() + 68;
             done(knight);
         }
     }
@@ -642,7 +642,7 @@ final class NightglassKnight extends BlockBoss {
             world.playSound(middle, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 3, 0.6f);
         }
         if (tick >= 50) {
-            knight.nextDash = Bukkit.getCurrentTick() + 140;
+            knight.nextDash = Bukkit.getCurrentTick() + 105;
             done(knight);
         }
     }
@@ -701,7 +701,7 @@ final class NightglassKnight extends BlockBoss {
             clearCrystals(knight);
         }
         if (tick >= 58) {
-            knight.nextRuin = Bukkit.getCurrentTick() + 360;
+            knight.nextRuin = Bukkit.getCurrentTick() + 270;
             done(knight);
         }
     }
