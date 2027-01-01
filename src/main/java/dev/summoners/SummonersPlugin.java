@@ -77,6 +77,7 @@ public final class SummonersPlugin extends JavaPlugin {
         createNightglass();
         createHoarder();
         createDuelist();
+        createBrute();
         blocks = new SummonerBlocks(this);
         MobSpawning mobs = new MobSpawning(this, store);
         engine = new SummonerEngine(this, store, mobs);
@@ -93,6 +94,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(mobs.knight, this);
         Bukkit.getPluginManager().registerEvents(mobs.hoarder, this);
         Bukkit.getPluginManager().registerEvents(mobs.duelist, this);
+        Bukkit.getPluginManager().registerEvents(mobs.brute, this);
         Vitals vitals = new Vitals(economy);
         Bukkit.getPluginManager().registerEvents(vitals, this);
         Bukkit.getScheduler().runTaskTimer(this, vitals, 5L, 5L);
@@ -112,6 +114,7 @@ public final class SummonersPlugin extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, mobs.knight, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.hoarder, 1L, 1L);
         Bukkit.getScheduler().runTaskTimer(this, mobs.duelist, 1L, 1L);
+        Bukkit.getScheduler().runTaskTimer(this, mobs.brute, 1L, 1L);
         input = new ChatInput(this);
 
         Bukkit.getPluginManager().registerEvents(engine, this);
@@ -369,6 +372,7 @@ public final class SummonersPlugin extends JavaPlugin {
             mobSpawning.knight.shutdown();
             mobSpawning.hoarder.shutdown();
             mobSpawning.duelist.shutdown();
+            mobSpawning.brute.shutdown();
         }
         economy.save();
         store.save();
@@ -610,6 +614,28 @@ public final class SummonersPlugin extends JavaPlugin {
         type.block = org.bukkit.Material.REDSTONE_BLOCK;
         type.customName = "The Crimson Duelist";
         type.colour = "#FF1F5A";
+        type.bold = true;
+        type.bossBar = true;
+        type.aggressive = true;
+        store.save();
+    }
+
+    /** Sets up the thirteenth boss's spawner the first time, like the golem's. */
+    private void createBrute() {
+        if (store.byName(true, CinderBrute.NAME) != null) {
+            return;
+        }
+        SummonerType type = store.create(true, CinderBrute.NAME);
+        type.mob = org.bukkit.entity.EntityType.HUSK;
+        type.health = 5500;
+        type.size = 3.5;
+        type.speed = 0.8;
+        type.sight = 36;
+        type.maxMobs = 1;
+        type.interval = 30;
+        type.block = org.bukkit.Material.MAGMA_BLOCK;
+        type.customName = "The Cinder Brute";
+        type.colour = "#FF6A1F";
         type.bold = true;
         type.bossBar = true;
         type.aggressive = true;

@@ -674,3 +674,8 @@ already have are updated when they join or close their inventory.
 Hearts always show as one row, with the real health as a number above the hotbar. Health does not come back
 on its own or from a full hunger bar; use healing items, potions or abilities. The XP bar shows the level and
 progress of whichever of combat, mining or crafting you trained last.
+
+## The Cinder Brute
+
+The thirteenth boss, spawned by the `brute` spawner (5500 health): a hulking ape of charred rock with molten
+seams. It hurls fireballs, pounds the ground into a shockwave and charges.
