@@ -90,6 +90,10 @@ commands:
     description: Your settings.
     usage: "/settings"
     permission: summoners.settings
+  enchanter:
+    description: Place or remove the enchanter and his stall.
+    usage: "/enchanter [remove]"
+    permission: summoners.admin
   tutorial:
     description: Take the tutorial, or place the mole who gives it.
     usage: "/tutorial [skip|mole [remove]]"

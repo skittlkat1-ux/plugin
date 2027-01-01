@@ -357,6 +357,12 @@ boss. Admins: look at a wall and use `/tutorial mole` to set the giant mole agai
 takes him away). Right-clicking him opens the quests. He needs a space about 7 wide and 5 tall, and is saved in
 `mole.yml`.
 
+## Quillby the Enchanter
+
+A tiny pillager with a book on his head, floating over the enchanting table in his stall. Admins: look at the
+floor or a wall and use `/enchanter` (`/enchanter remove` takes him away). Right-clicking him opens the enchant
+table. The stall is about 8 wide, 6 tall and 3 deep, and is saved in `enchanter.yml`.
+
 ## Menu
 
 Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for

@@ -18,6 +18,7 @@ final class Features {
     Quests quests;
     private Trading trading;
     MoleGuide mole;
+    private Enchanter enchanter;
 
     Features(SummonersPlugin plugin) {
         pouchFile = new YamlFile(plugin.getDataFolder(), "pouch.yml", plugin.getLogger());
@@ -42,6 +43,10 @@ final class Features {
         Hub hub = new Hub(plugin);
         mole = new MoleGuide(plugin);
         register(plugin, "tutorial", mole::command);
+        enchanter = new Enchanter(plugin);
+        register(plugin, "enchanter", enchanter::command);
+        Bukkit.getPluginManager().registerEvents(enchanter, plugin);
+        Bukkit.getScheduler().runTaskTimer(plugin, enchanter, Enchanter.STEP, Enchanter.STEP);
         Bukkit.getPluginManager().registerEvents(mole, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, mole, MoleGuide.STEP, MoleGuide.STEP);
         register(plugin, "menu", (player, args) -> hub.open(player));
@@ -97,6 +102,7 @@ final class Features {
         if (trading != null) {
             trading.shutdown();
             mole.shutdown();
+            enchanter.shutdown();
             save();
         }
     }
