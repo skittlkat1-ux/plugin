@@ -549,6 +549,15 @@ public final class MobSpawning implements Listener {
     /** Marks a mob with more health than the cap, holding how much of each hit it takes. */
     private static final NamespacedKey DAMAGE_SCALE = NamespacedKey.fromString("summoners:damage_scale");
 
+    /**
+     * Gives a mob this many times the health, by having it take that much less of each hit. Its health bar reads
+     * the same, and the cap on real health does not matter.
+     */
+    static void multiplyHealth(Mob mob, double times) {
+        double scale = mob.getPersistentDataContainer().getOrDefault(DAMAGE_SCALE, PersistentDataType.DOUBLE, 1.0);
+        mob.getPersistentDataContainer().set(DAMAGE_SCALE, PersistentDataType.DOUBLE, scale / times);
+    }
+
     /** Mobs above the cap get the capped health and take proportionally less damage. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onToughDamage(EntityDamageEvent event) {

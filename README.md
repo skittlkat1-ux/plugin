@@ -409,6 +409,11 @@ To add another ore, add a line to `OreKind.java`. A new kind of shape also needs
 Mine with a pickaxe (hold left click) or a drill (hold right click). A ruby sells for 25 coins. Fortune,
 Efficiency and Prospecting apply. Mining set abilities that break blocks round about do not.
 
+## Bosses and parties
+
+A boss fought by a party has 75% more health for each player after the first, counted as the fight starts:
+175% for two, 250% for three, 325% for four and 400% for five. Its damage does not change.
+
 ## Menu
 
 Every player carries a **Menu** nether star, fixed in the ninth hotbar slot. Right-click it, or type `/menu`, for

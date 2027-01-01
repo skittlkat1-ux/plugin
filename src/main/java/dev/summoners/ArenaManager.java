@@ -241,6 +241,23 @@ final class ArenaManager implements Listener, Runnable {
                 error(player, member.getName() + " could not join.");
             }
         }
+        scaleToParty(fight);
+    }
+
+    /** How much more health a boss has for each player after the first. */
+    private static final double EXTRA_PLAYER = 0.75;
+
+    /** Set once, from everyone who got in, so that the boss does not weaken as players fall. */
+    private void scaleToParty(Fight fight) {
+        int players = fight.members.size();
+        if (players < 2) {
+            return;
+        }
+        double times = 1 + EXTRA_PLAYER * (players - 1);
+        fight.bosses.forEach(boss -> MobSpawning.multiplyHealth(boss, times));
+        fight.members.stream().map(Bukkit::getPlayer).filter(member -> member != null).forEach(member ->
+                member.sendMessage(Component.text("The boss has " + Math.round(times * 100) + "% health for "
+                        + players + " players.", NamedTextColor.YELLOW)));
     }
 
     /** Why this player may not fight in this arena yet, or null if they may. */
