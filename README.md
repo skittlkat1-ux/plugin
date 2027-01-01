@@ -764,5 +764,5 @@ Give its arena at least 16 blocks of headroom.
 ## Health display
 
 Players are offered a small resource pack on joining (`pack/depthfall-hud.zip`, downloaded from this
-repository) which hides the hearts and hunger icons and draws the health number, in bold, where the hearts were.
+repository) which hides the hearts and hunger icons and draws a health bar and number, such as `HP ████░░ 75/100`, where the hearts were.
 Anyone who declines it sees one row of hearts and the number above the hotbar.

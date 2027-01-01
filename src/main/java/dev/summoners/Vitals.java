@@ -24,8 +24,8 @@ final class Vitals implements Listener, Runnable {
     /** A small resource pack of see-through hearts and hunger icons, so that only the number is left. */
     private static final UUID PACK_ID = UUID.fromString("6b0f3c2e-8f0a-4d55-9a1e-2d6c7a51b9e4");
     private static final String PACK_URL = "https://raw.githubusercontent.com/skittlkat1-ux/plugin/"
-            + "39d5dd1f983089a42bc853dd9dcf8da8ac742362/pack/depthfall-hud.zip";
-    private static final byte[] PACK_HASH = HexFormat.of().parseHex("9fd94e4a8b35c77d3765f0c16e8f00487b6f6749");
+            + "829d16edcdcced07ac1b8a15a5e956f9a48319ed/pack/depthfall-hud.zip";
+    private static final byte[] PACK_HASH = HexFormat.of().parseHex("1470c7d12bb2b8cc40f0d34e5dd47d3a12878185");
 
     private final Economy economy;
 
@@ -41,11 +41,7 @@ final class Vitals implements Listener, Runnable {
             }
             AttributeInstance max = player.getAttribute(Attribute.MAX_HEALTH);
             if (max != null) {
-                String text = "\u2665 " + (int) Math.ceil(player.getHealth()) + "/" + (int) Math.ceil(max.getValue());
-                if (player.getAbsorptionAmount() > 0) {
-                    text += " +" + (int) Math.ceil(player.getAbsorptionAmount());
-                }
-                Hud.health(player, text);
+                Hud.health(player, player.getHealth(), max.getValue(), player.getAbsorptionAmount());
             }
             economy.showBar(player);
         }

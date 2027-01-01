@@ -18,7 +18,7 @@ final class Hud {
         Component xp;
         int xpUntil;
         Component cooldown;
-        String health;
+        Health health;
         /** Whether they have the resource pack, and so the font that draws health where the hearts were. */
         boolean pack;
         int sentAt;
@@ -31,6 +31,13 @@ final class Hud {
     private static final Key FONT = Key.key("depthfall", "health");
     /** Where the hearts start, left of the middle of the screen. */
     private static final int HEARTS_LEFT = -91;
+
+    /** What the health bar and number show. */
+    private record Health(int now, int max, int extra) {
+    }
+
+    /** How many pieces the health bar is cut into. */
+    private static final int PIECES = 20;
 
     private Hud() {
     }
@@ -52,10 +59,11 @@ final class Hud {
     }
 
     /** Always on show. Sent again when it changes, and often enough that it does not fade. */
-    static void health(Player player, String text) {
+    static void health(Player player, double now, double max, double extra) {
         Line line = LINES.computeIfAbsent(player, p -> new Line());
-        boolean changed = !text.equals(line.health);
-        line.health = text;
+        Health health = new Health((int) Math.ceil(now), (int) Math.ceil(max), (int) Math.ceil(extra));
+        boolean changed = !health.equals(line.health);
+        line.health = health;
         if (changed || Bukkit.getCurrentTick() - line.sentAt >= 20) {
             send(player, line);
         }
@@ -77,7 +85,7 @@ final class Hud {
         if (line.health != null && line.pack) {
             shown = withHealth(shown, line.health);
         } else if (line.health != null) {
-            Component plain = Component.text(line.health, NamedTextColor.RED, TextDecoration.BOLD);
+            Component plain = plain(line.health);
             shown = shown == null ? plain : Component.empty().append(plain)
                     .append(Component.text("  |  ", NamedTextColor.DARK_GRAY)).append(shown);
         }
@@ -87,20 +95,47 @@ final class Hud {
         }
     }
 
+    private static int filled(Health health) {
+        return Math.clamp((int) Math.ceil((double) PIECES * health.now() / Math.max(1, health.max())), 0, PIECES);
+    }
+
+    /** For anyone without the resource pack: drawn with the game's own font, in the usual place. */
+    private static Component plain(Health health) {
+        int full = filled(health);
+        Component drawn = Component.text("HP ", NamedTextColor.WHITE, TextDecoration.BOLD)
+                .append(Component.text("\u2588".repeat(full / 2), NamedTextColor.RED))
+                .append(Component.text("\u2591".repeat(PIECES / 2 - full / 2), NamedTextColor.DARK_GRAY))
+                .append(Component.text(" " + health.now() + "/" + health.max(), NamedTextColor.WHITE));
+        return health.extra() > 0
+                ? drawn.append(Component.text(" +" + health.extra(), NamedTextColor.GOLD)) : drawn;
+    }
+
     /**
      * The action bar is centred, so after the other text the cursor is moved to where the hearts start, the
      * health drawn, and the cursor put back. That leaves the other text exactly in the middle.
      */
-    private static Component withHealth(Component other, String health) {
+    private static Component withHealth(Component other, Health health) {
         int otherWidth = other == null ? 0 : width(other, false);
-        int healthWidth = 0;
-        for (char c : health.toCharArray()) {
-            healthWidth += c == ' ' ? 4 : c == '\u2665' ? 9 : 7;
-        }
+        int full = filled(health);
+        // Each piece of bar is drawn a pixel wide of the next, so step back to join them up.
+        String joined = shift(-1);
+        String number = " " + health.now() + "/" + health.max();
+        String extra = health.extra() > 0 ? " +" + health.extra() : "";
+        int healthWidth = width("HP ") + PIECES * 4 + width(number) + width(extra);
         int there = HEARTS_LEFT - otherWidth / 2;
-        Component drawn = Component.text(shift(there) + health + shift(-(there + healthWidth)), NamedTextColor.RED)
-                .font(FONT);
+        Component drawn = Component.empty().font(FONT)
+                .append(Component.text(shift(there) + "HP ", NamedTextColor.WHITE))
+                .append(Component.text(("\u2588" + joined).repeat(full), NamedTextColor.RED))
+                .append(Component.text(("\u2591" + joined).repeat(PIECES - full), NamedTextColor.DARK_GRAY))
+                .append(Component.text(number, NamedTextColor.WHITE))
+                .append(Component.text(extra, NamedTextColor.GOLD))
+                .append(Component.text(shift(-(there + healthWidth))));
         return other == null ? drawn : Component.empty().append(other).append(drawn);
+    }
+
+    /** How wide the pack's font draws these digits and letters. */
+    private static int width(String text) {
+        return text.chars().map(c -> c == ' ' ? 4 : 7).sum();
     }
 
     /** Blank characters that together move the cursor this many pixels. */
