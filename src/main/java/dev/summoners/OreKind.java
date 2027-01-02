@@ -22,6 +22,8 @@ enum OreKind {
             Shape.CLAY, new double[] {1.8, 2, 2.2}, 0.9),
     COPPER("Copper", "Copper ore", NamedTextColor.GOLD, 0xC06C50, Material.RAW_COPPER, 10, Material.COPPER_BLOCK, null,
             null, Shape.COPPER, new double[] {2.4, 2.6, 2.8}, 1),
+    TIN("Tin", "Tin ore", NamedTextColor.WHITE, 0xC8D0C4, Material.IRON_NUGGET, 12, Material.IRON_BLOCK, null,
+            null, Shape.TIN, new double[] {2.6, 2.8, 3}, 1.1),
     RUBY("Ruby", "Ruby ore", NamedTextColor.RED, 0xFF1E50, Material.RED_DYE, 25, Material.REDSTONE_BLOCK,
             Material.RED_CONCRETE, Material.RED_CONCRETE_POWDER, Shape.CRYSTALS, new double[] {1, 1, 1}, 1);
 
@@ -32,7 +34,8 @@ enum OreKind {
         FLINT,
         COAL,
         CLAY,
-        COPPER
+        COPPER,
+        TIN
     }
 
     /** What the item it drops is called, and what the ore in the world is called. */
