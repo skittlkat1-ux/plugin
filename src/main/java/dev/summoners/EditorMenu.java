@@ -10,6 +10,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 final class EditorMenu extends Menu {
 
     private static final int DUPLICATE = 18;
+    private static final int ORE = 2;
+    private static final int ORE_SIZES = 6;
     private static final int PRICE = 4;
     private static final int ATTRIBUTES = 20;
     private static final int ORB_XP = 1;
@@ -102,6 +104,12 @@ final class EditorMenu extends Menu {
                 "How many times longer than stone it takes", "Click to change"));
         inventory.setItem(PRICE, icon(Material.GOLD_INGOT,
                 "Sell price: " + (type.price == 0 ? "not sellable" : type.price + " coins each"), "Click to change"));
+        inventory.setItem(ORE, !type.placeBlock ? null : icon(type.ore == null ? Material.GRAY_DYE : type.ore.drop,
+                "Custom ore: " + (type.ore == null ? "none (ordinary blocks)" : type.ore.label),
+                "Grows ores at the offset instead of blocks", "Interval is the regrow time", "Click to change"));
+        inventory.setItem(ORE_SIZES, !type.growsOre() ? null : icon(Material.AMETHYST_CLUSTER,
+                "Sizes: " + type.oreSizes[0] + " small, " + type.oreSizes[1] + " medium, " + type.oreSizes[2]
+                        + " large", "How often each size grows", "Click to change"));
         if (type.item == null) {
             inventory.setItem(ITEM, icon(Material.BARRIER, "Item: not set",
                     "Click to choose from a list,", "or click here holding an item."));
@@ -138,6 +146,20 @@ final class EditorMenu extends Menu {
                     setItem(player, cursor);
                 } else {
                     openNextTick(player, new PickerMenu(plugin, type, false, false, 0));
+                }
+            }
+            case ORE -> {
+                if (!type.spawner && type.placeBlock) {
+                    // None, then each kind of ore in turn.
+                    int next = type.ore == null ? 0 : type.ore.ordinal() + 1;
+                    type.ore = next < OreKind.values().length ? OreKind.values()[next] : null;
+                    plugin.store().save();
+                    render();
+                }
+            }
+            case ORE_SIZES -> {
+                if (type.growsOre()) {
+                    plugin.input().ask(player, type, ChatInput.Field.ORE_SIZES);
                 }
             }
             case BLOCK -> {

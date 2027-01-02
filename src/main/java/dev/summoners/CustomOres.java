@@ -18,6 +18,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -42,6 +43,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 import dev.summoners.OreModels.Piece;
@@ -80,6 +82,12 @@ final class CustomOres implements Listener, Runnable {
         float yaw;
         OreKind kind;
         Size size;
+        /** The summoner block that grew it, or null for one placed with /ore. */
+        BlockKey owner;
+        /** Made to break at once, for double drops, by the Amber set. */
+        boolean crystallised;
+        /** True once a summoner's ore has been mined away. */
+        boolean gone;
         /** When it grows back, or 0 while it is standing. */
         long readyAt;
         double progress;
@@ -92,14 +100,18 @@ final class CustomOres implements Listener, Runnable {
     private record Miner(Ore ore, int until) {
     }
 
+    private final SummonersPlugin plugin;
     private final Economy economy;
     private final MiningGear mining;
     private final Enchants enchants;
     private final YamlFile file;
+    private final Store store;
     private final Map<String, Ore> ores = new HashMap<>();
     private final Map<UUID, Miner> miners = new HashMap<>();
 
-    CustomOres(SummonersPlugin plugin, Economy economy, MiningGear mining, Enchants enchants) {
+    CustomOres(SummonersPlugin plugin, Economy economy, MiningGear mining, Enchants enchants, Store store) {
+        this.plugin = plugin;
+        this.store = store;
         this.economy = economy;
         this.mining = mining;
         this.enchants = enchants;
@@ -124,6 +136,12 @@ final class CustomOres implements Listener, Runnable {
                 ore.kind = OreKind.valueOf(s.getString("kind", "RUBY"));
                 ore.size = Size.valueOf(s.getString("size", "SMALL"));
                 ore.readyAt = s.getLong("ready-at");
+                String owner = s.getString("owner");
+                if (owner != null) {
+                    String[] parts = owner.split(",");
+                    ore.owner = new BlockKey(UUID.fromString(parts[0]), Integer.parseInt(parts[1]),
+                            Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+                }
                 ores.put(id, ore);
             }
         }
@@ -184,6 +202,87 @@ final class CustomOres implements Listener, Runnable {
                 + "away the nearest.", NamedTextColor.GREEN));
     }
 
+    // Summoners.
+
+    boolean has(BlockKey owner) {
+        return ores.values().stream().anyMatch(ore -> owner.equals(ore.owner));
+    }
+
+    /** Grows a summoner's next ore at its offset: a size picked by chance, or a smaller one if that does not fit. */
+    void grow(Block source, SummonerType type) {
+        World world = source.getWorld();
+        int x = source.getX() + type.offsetX;
+        int y = source.getY() + type.offsetY;
+        int z = source.getZ() + type.offsetZ;
+        if (y < world.getMinHeight() || y + 3 >= world.getMaxHeight() || !world.isChunkLoaded(x >> 4, z >> 4)) {
+            return;
+        }
+        int[] weights = type.oreSizes;
+        int roll = ThreadLocalRandom.current().nextInt(Math.max(1, weights[0] + weights[1] + weights[2]));
+        int picked = roll < weights[0] ? 0 : roll < weights[0] + weights[1] ? 1 : 2;
+        for (int i = picked; i >= 0; i--) {
+            Size size = Size.values()[i];
+            Ore ore = new Ore();
+            ore.world = world.getName();
+            int back = size.across == 3 ? 1 : 0;
+            ore.x = x - back;
+            ore.y = y;
+            ore.z = z - back;
+            ore.yaw = ThreadLocalRandom.current().nextInt(4) * 90f;
+            ore.kind = type.ore;
+            ore.size = size;
+            ore.owner = BlockKey.of(source);
+            // Never over a block, and never around a player, who would be stuck inside it.
+            if (blocks(ore).stream().allMatch(block -> block.getType().isAir()) && clear(ore)) {
+                ore.id = Long.toString(System.currentTimeMillis(), 36) + "-" + ore.x + "-" + ore.y + "-" + ore.z;
+                ores.put(ore.id, ore);
+                stand(ore);
+                world.playSound(centre(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
+                save();
+                return;
+            }
+        }
+    }
+
+    /** The settings of the summoner that grew an ore, or null. */
+    private SummonerType type(Ore ore) {
+        PlacedSummoner placed = ore.owner == null ? null : store.placed.get(ore.owner);
+        return placed == null ? null : store.byId(placed.typeId);
+    }
+
+    // For the mining armour sets and drills.
+
+    /** Standing ores within this many blocks of a box of blocks. */
+    private List<Ore> around(String world, int x, int y, int z, int across, int reach) {
+        return ores.values().stream().filter(ore -> ore.readyAt == 0 && ore.world.equals(world)
+                && ore.x <= x + across - 1 + reach && ore.x + ore.size.across - 1 >= x - reach
+                && ore.y <= y + across - 1 + reach && ore.y + ore.size.across - 1 >= y - reach
+                && ore.z <= z + across - 1 + reach && ore.z + ore.size.across - 1 >= z - reach).toList();
+    }
+
+    private List<Ore> around(Block block, int reach) {
+        return around(block.getWorld().getName(), block.getX(), block.getY(), block.getZ(), 1, reach);
+    }
+
+    /** Breaks every ore in reach of a block, for the right-click abilities. */
+    void breakAround(Player player, Block block, int reach, int times, long coins) {
+        breakLater(player, around(block, reach), times, coins);
+    }
+
+    /** Mines ores for the player on the next tick. They set off no further area abilities. */
+    private void breakLater(Player player, List<Ore> found, int times, long coins) {
+        if (found.isEmpty()) {
+            return;
+        }
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            for (Ore ore : found) {
+                if (player.isOnline() && !player.isDead() && ores.get(ore.id) == ore && ore.readyAt == 0) {
+                    mined(player, ore, true, times, coins);
+                }
+            }
+        });
+    }
+
     private void removeNear(Player player) {
         Ore nearest = null;
         double best = 8 * 8;
@@ -208,6 +307,7 @@ final class CustomOres implements Listener, Runnable {
         clearBarriers(ore);
         hide(ore);
         ores.remove(ore.id);
+        ore.gone = true;
         miners.values().removeIf(miner -> miner.ore() == ore);
         save();
     }
@@ -224,6 +324,10 @@ final class CustomOres implements Listener, Runnable {
             file.yaml.set(path + "kind", ore.kind.name());
             file.yaml.set(path + "size", ore.size.name());
             file.yaml.set(path + "ready-at", ore.readyAt);
+            if (ore.owner != null) {
+                file.yaml.set(path + "owner", ore.owner.world() + "," + ore.owner.x() + "," + ore.owner.y() + ","
+                        + ore.owner.z());
+            }
         }
         file.unsaved = true;
         file.save();
@@ -291,6 +395,16 @@ final class CustomOres implements Listener, Runnable {
         }
     }
 
+    /** The middle top of each standing ore within 20 blocks, for the Lantern set. */
+    List<Location> highlights(Location at) {
+        return ores.values().stream()
+                .filter(ore -> ore.readyAt == 0 && ore.world.equals(at.getWorld().getName())
+                        && Math.abs(ore.x - at.getBlockX()) <= 20 && Math.abs(ore.y - at.getBlockY()) <= 20
+                        && Math.abs(ore.z - at.getBlockZ()) <= 20)
+                .map(ore -> centre(ore).add(0, ore.size.across + 0.15, 0))
+                .toList();
+    }
+
     void shutdown() {
         ores.values().forEach(CustomOres::hide);
     }
@@ -336,8 +450,21 @@ final class CustomOres implements Listener, Runnable {
         }
         Ore ore = at(player.getTargetBlockExact(5));
         if (ore != null) {
-            miners.put(player.getUniqueId(), new Miner(ore, Bukkit.getCurrentTick() + HELD));
+            start(player, ore);
         }
+    }
+
+    private void start(Player player, Ore ore) {
+        Miner before = miners.put(player.getUniqueId(), new Miner(ore, Bukkit.getCurrentTick() + HELD));
+        // The Flint set's chance to break at once, rolled each time a new ore is started.
+        if ((before == null || before.ore() != ore) && ore.progress == 0 && mining.instant(player)) {
+            ore.progress = needed(ore);
+        }
+    }
+
+    private double needed(Ore ore) {
+        SummonerType type = type(ore);
+        return ore.size.work * ore.kind.toughness * (type == null ? 1 : type.toughness);
     }
 
     @EventHandler
@@ -347,7 +474,7 @@ final class CustomOres implements Listener, Runnable {
         }
         Ore ore = at(event.getClickedBlock());
         if (ore != null && drill(event.getPlayer().getInventory().getItemInMainHand())) {
-            miners.put(event.getPlayer().getUniqueId(), new Miner(ore, Bukkit.getCurrentTick() + HELD));
+            start(event.getPlayer(), ore);
         }
     }
 
@@ -396,18 +523,24 @@ final class CustomOres implements Listener, Runnable {
     @Override
     public void run() {
         int now = Bukkit.getCurrentTick();
-        miners.entrySet().removeIf(entry -> {
+        // Copies, because mining can remove both ores and miners.
+        for (Map.Entry<UUID, Miner> entry : List.copyOf(miners.entrySet())) {
             Player player = Bukkit.getPlayer(entry.getKey());
             Miner miner = entry.getValue();
-            if (player == null || now > miner.until() || miner.ore().readyAt != 0
+            if (player == null || now > miner.until() || miner.ore().gone || miner.ore().readyAt != 0
                     || player.getGameMode() == GameMode.CREATIVE
                     || !pickaxe(player.getInventory().getItemInMainHand())) {
-                return true;
+                miners.remove(entry.getKey());
+            } else {
+                work(player, miner.ore(), now);
             }
-            work(player, miner.ore(), now);
-            return miner.ore().readyAt != 0;
-        });
-        for (Ore ore : ores.values()) {
+        }
+        for (Ore ore : List.copyOf(ores.values())) {
+            // Its summoner has been broken or deleted.
+            if (ore.owner != null && !store.placed.containsKey(ore.owner)) {
+                delete(ore);
+                continue;
+            }
             World world = Bukkit.getWorld(ore.world);
             if (world == null || !world.isChunkLoaded(ore.x >> 4, ore.z >> 4)) {
                 hide(ore);
@@ -459,17 +592,28 @@ final class CustomOres implements Listener, Runnable {
             shake.add(0.04, 0, 0.03);
         }
         ore.shown.forEach(display -> display.teleport(shake));
-        double done = Math.min(1, ore.progress / (ore.size.work * ore.kind.toughness));
+        double done = ore.crystallised ? 1 : Math.min(1, ore.progress / needed(ore));
         int bars = (int) (done * 10);
         Hud.xp(player, Component.text(ore.kind.label + " ore ", ore.kind.colour)
                 .append(Component.text("|".repeat(bars), NamedTextColor.GREEN))
                 .append(Component.text("|".repeat(10 - bars), NamedTextColor.DARK_GRAY)));
         if (done >= 1) {
-            mined(player, ore);
+            // A drill takes the ores beside the one drilled with it, unless sneaking.
+            int radius = player.isSneaking() ? 0 : mining.drillRadius(player);
+            List<Ore> beside = radius == 0 ? List.of()
+                    : around(ore.world, ore.x, ore.y, ore.z, ore.size.across, radius).stream()
+                    .filter(other -> other != ore).toList();
+            mined(player, ore, false, 1, 0);
+            breakLater(player, beside, 1, 0);
         }
     }
 
-    private void mined(Player player, Ore ore) {
+    /**
+     * @param chained broken by an ability or drill rather than mined, so it sets off no area abilities
+     * @param atLeast the fewest times over it drops
+     * @param coins   paid for each block it counts as
+     */
+    private void mined(Player player, Ore ore, boolean chained, int atLeast, long coins) {
         Location middle = centre(ore).add(0, ore.size.across * 0.5, 0);
         World world = middle.getWorld();
         double spread = ore.size.across * 0.4;
@@ -480,7 +624,20 @@ final class CustomOres implements Listener, Runnable {
         world.playSound(middle, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 2, 0.5f);
         world.playSound(middle, Sound.BLOCK_DEEPSLATE_BREAK, 2, 0.6f);
 
-        int amount = ore.size.drops * mining.fortuneTimes(player);
+        // A bigger ore counts as more blocks for the armour sets' chances and coins.
+        int rolls = Math.max(1, ore.size.drops / 2);
+        SummonerType type = type(ore);
+        if (coins > 0) {
+            economy.add(player.getUniqueId(), coins * rolls);
+        }
+        int times = Math.max(atLeast, mining.fortuneTimes(player));
+        if (ore.crystallised) {
+            times = Math.max(times, 2);
+        }
+        long xp = Math.round(ore.size.xp * ore.kind.xp);
+        MiningGear.OreBonus bonus = mining.oreMined(player, middle, rolls, xp, chained);
+        times = Math.max(times, bonus.times());
+        int amount = ore.size.drops * times;
         for (int left = amount; left > 0; left -= 64) {
             ItemStack found = item(ore.kind, Math.min(64, left));
             if (!Pouch.stash(player, found)) {
@@ -489,14 +646,38 @@ final class CustomOres implements Listener, Runnable {
             }
         }
         economy.countBlocks(player.getUniqueId(), ore.size.counts);
-        economy.addMiningXp(player.getUniqueId(), Math.round(ore.size.xp * ore.kind.xp));
+        economy.addMiningXp(player.getUniqueId(), xp);
         enchants.prospect(player);
+        if (type != null && type.orbXp > 0) {
+            world.spawn(middle, ExperienceOrb.class, orb -> orb.setExperience(type.orbXp));
+        }
 
-        ore.readyAt = System.currentTimeMillis() + ore.size.regrow * 1000L;
+        // Found before this one goes, and broken afterwards.
+        List<Ore> near = bonus.reach() < 0 ? List.of()
+                : around(ore.world, ore.x, ore.y, ore.z, ore.size.across, bonus.reach()).stream()
+                .filter(other -> other != ore && (!bonus.sameKind() || other.kind == ore.kind)).toList();
+
         ore.progress = 0;
-        clearBarriers(ore);
-        hide(ore);
-        save();
+        ore.crystallised = false;
+        if (ore.owner != null) {
+            // Its summoner grows the next one.
+            delete(ore);
+        } else {
+            ore.readyAt = System.currentTimeMillis() + ore.size.regrow * 1000L;
+            clearBarriers(ore);
+            hide(ore);
+            save();
+        }
+        if (bonus.crystallise()) {
+            near.forEach(other -> {
+                other.crystallised = true;
+                Location at = centre(other).add(0, other.size.across * 0.5, 0);
+                world.spawnParticle(Particle.DUST, at, 60, 0.5, 0.5, 0.5, 0,
+                        new Particle.DustOptions(org.bukkit.Color.fromRGB(0xE3880F), 1.6f));
+            });
+        } else {
+            breakLater(player, near, bonus.chainTimes(), 0);
+        }
     }
 
     /** What an ore drops, named after it and priced for /sell. */

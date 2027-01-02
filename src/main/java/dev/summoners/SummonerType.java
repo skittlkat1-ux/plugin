@@ -75,6 +75,10 @@ public final class SummonerType {
     boolean bold;
     /** True to place real blocks in the world, false to drop items. */
     boolean placeBlock;
+    /** The custom ore grown instead of a block, in block mode, or null for ordinary blocks. */
+    OreKind ore;
+    /** How often each size of ore grows: small, medium and large, out of their total. */
+    int[] oreSizes = {60, 30, 10};
     /** How many times longer a placed block takes to mine; 1 is normal. */
     double toughness = 1;
     /** What a placed block gives when mined, or null for its normal drops. */
@@ -86,6 +90,10 @@ public final class SummonerType {
         this.spawner = spawner;
         this.id = id;
         this.name = name;
+    }
+
+    boolean growsOre() {
+        return !spawner && placeBlock && ore != null;
     }
 
     /** "summoner" or "spawner", for messages. */

@@ -108,6 +108,8 @@ public final class Store {
         to.bold = from.bold;
         to.placeBlock = from.placeBlock;
         to.toughness = from.toughness;
+        to.ore = from.ore;
+        to.oreSizes = from.oreSizes.clone();
         to.minedDrop = from.minedDrop == null ? null : from.minedDrop.clone();
         to.price = from.price;
         types.put(key(to.spawner, name), to);
@@ -161,6 +163,14 @@ public final class Store {
                 type.price = s.getInt("price", 0);
                 type.placeBlock = s.getBoolean("place-block");
                 type.toughness = s.getDouble("toughness", 1);
+                String ore = s.getString("ore");
+                if (ore != null) {
+                    type.ore = OreKind.valueOf(ore);
+                }
+                List<Integer> sizes = s.getIntegerList("ore-sizes");
+                if (sizes.size() == 3) {
+                    type.oreSizes = new int[] {sizes.get(0), sizes.get(1), sizes.get(2)};
+                }
                 String drop = s.getString("mined-drop");
                 if (drop != null) {
                     type.minedDrop = ItemStack.deserializeBytes(Base64.getDecoder().decode(drop));
@@ -268,6 +278,10 @@ public final class Store {
             s.set("announce", type.announce);
             s.set("orb-xp", type.orbXp);
             s.set("toughness", type.toughness);
+            if (type.ore != null) {
+                s.set("ore", type.ore.name());
+            }
+            s.set("ore-sizes", List.of(type.oreSizes[0], type.oreSizes[1], type.oreSizes[2]));
             s.set("combat-xp", type.combatXp);
             s.set("damage", type.damage);
             s.set("size", type.size);

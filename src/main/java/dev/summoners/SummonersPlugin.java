@@ -291,7 +291,8 @@ public final class SummonersPlugin extends JavaPlugin {
 
         Bukkit.getPluginManager().registerEvents(new Shards(), this);
         Enchants enchants = new Enchants(economy, store);
-        ores = new CustomOres(this, economy, mining, enchants);
+        ores = new CustomOres(this, economy, mining, enchants, store);
+        mining.ores = ores;
         getCommand("ore").setExecutor((sender, cmd, label, args) -> {
             if (sender instanceof Player player) {
                 ores.command(player, args);
@@ -828,6 +829,10 @@ public final class SummonersPlugin extends JavaPlugin {
 
     Store store() {
         return store;
+    }
+
+    CustomOres ores() {
+        return ores;
     }
 
     SummonerBlocks blocks() {

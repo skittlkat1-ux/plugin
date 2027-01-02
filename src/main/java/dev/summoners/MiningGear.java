@@ -151,6 +151,8 @@ final class MiningGear implements Listener, Runnable {
             "miner_heart_of_the_mountain");
     private static final int VEIN_LIMIT = 64;
 
+    /** Set once the ores exist, which is after this. */
+    CustomOres ores;
     private final SummonersPlugin plugin;
     private final Store store;
     private final Economy economy;
@@ -199,6 +201,131 @@ final class MiningGear implements Listener, Runnable {
         double percent = ((set == null ? 0 : set.fortune()) + (tool == null ? 0 : tool.fortune())) * 5
                 + 20 * Enchants.level(player, Enchants.Type.FORTUNE);
         return 1 + (int) (percent / 100) + (chance(percent % 100) ? 1 : 0);
+    }
+
+    /**
+     * What a set does when a custom ore is mined: how many times over it drops; how far from it other ores are
+     * caught (below 0 for none), whether only of its kind, how many times over those drop, and whether they are
+     * crystallised instead of broken.
+     */
+    record OreBonus(int times, int reach, boolean sameKind, int chainTimes, boolean crystallise) {
+        private static OreBonus drops(int times) {
+            return new OreBonus(times, -1, false, 1, false);
+        }
+    }
+
+    boolean instant(Player player) {
+        return Abilities.worn(player).equals("miner_flint") && chance(5);
+    }
+
+    int drillRadius(Player player) {
+        ToolSpec tool = held(player);
+        return tool == null ? 0 : tool.radius();
+    }
+
+    /**
+     * The set bonuses for a custom ore. rolls is how many blocks it counts as; chained means an ability or drill
+     * broke it, which sets off no further area abilities.
+     */
+    OreBonus oreMined(Player player, Location at, int rolls, long xp, boolean chained) {
+        UUID id = player.getUniqueId();
+        String worn = Abilities.worn(player);
+        switch (worn) {
+            case "miner_coal" -> oreXp(player, xp, 0.05);
+            case "miner_lapis" -> oreXp(player, xp, 0.15);
+            case "miner_quartz" -> oreXp(player, xp, 0.20);
+            case "miner_redstone" -> oreXp(player, xp, 0.30);
+            case "miner_gold" -> coins(player, rolls, 20, 40);
+            case "miner_emerald" -> coins(player, rolls, 5, 200);
+            case "miner_diamond" -> coins(player, rolls, 10, 300);
+            case "miner_tin" -> {
+                if (chance(5)) {
+                    return OreBonus.drops(2);
+                }
+            }
+            case "miner_sapphire" -> {
+                if (chance(5 * rolls)) {
+                    effect(player, PotionEffectType.HASTE, 200, 2);
+                }
+            }
+            case "miner_starmetal" -> {
+                if (chance(5 * rolls)) {
+                    effect(player, PotionEffectType.HASTE, 200, 3);
+                }
+            }
+            case "miner_crystal_hollow" -> {
+                economy.add(id, 40L * rolls);
+                return OreBonus.drops(3);
+            }
+            case "miner_heart_of_the_mountain" -> {
+                economy.add(id, 50L * rolls);
+                oreXp(player, xp, 0.75);
+                return OreBonus.drops(3);
+            }
+            case "miner_copper" -> {
+                if (!chained && chance(5 * rolls)) {
+                    at.getWorld().strikeLightningEffect(at);
+                    return new OreBonus(1, 3, true, 1, false);
+                }
+            }
+            case "miner_limestone" -> {
+                if (!chained && chance(5 * rolls)) {
+                    return new OreBonus(1, 2, false, 1, false);
+                }
+            }
+            case "miner_obsidian" -> {
+                if (!chained && chance(5 * rolls)) {
+                    return oreBlast(at, Color.fromRGB(0x0B0710), 2);
+                }
+            }
+            case "miner_geode" -> {
+                oreXp(player, xp, 0.15);
+                if (!chained && chance(5 * rolls)) {
+                    return oreBlast(at, Color.fromRGB(0xC08CF0), 2);
+                }
+            }
+            case "miner_deepslate_sovereign" -> {
+                oreXp(player, xp, 0.60);
+                if (!chained && chance(5 * rolls)) {
+                    return oreBlast(at, Color.fromRGB(0x2F2F36), 4);
+                }
+            }
+            case "miner_amber" -> {
+                if (!chained && chance(30)) {
+                    return new OreBonus(1, 3, true, 1, true);
+                }
+            }
+            case "miner_netherite" -> {
+                if (!chained && ready(player, 5)) {
+                    at.getWorld().spawnParticle(Particle.EXPLOSION, at, 25, 3, 3, 3);
+                    at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 0.6f);
+                    return new OreBonus(1, 4, false, 1, false);
+                }
+            }
+            default -> {
+            }
+        }
+        return OreBonus.drops(1);
+    }
+
+    private static OreBonus oreBlast(Location at, Color colour, int times) {
+        at.getWorld().spawnParticle(Particle.DUST, at, 120, 1.2, 1.2, 1.2, 0, new Particle.DustOptions(colour, 2f));
+        at.getWorld().playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
+        return new OreBonus(times, 3, true, times, false);
+    }
+
+    private void coins(Player player, int rolls, double percent, long amount) {
+        for (int i = 0; i < rolls; i++) {
+            coins(player, percent, amount);
+        }
+    }
+
+    private void oreXp(Player player, long xp, double share) {
+        double extra = xp * share;
+        long whole = (long) extra + (chance(100 * (extra % 1)) ? 1 : 0);
+        if (whole > 0) {
+            economy.addMiningXp(player.getUniqueId(), whole);
+        }
     }
 
     /** Called for each summoner-placed block a survival player mines. Returns how many times it drops. */
@@ -470,6 +597,7 @@ final class MiningGear implements Listener, Runnable {
                 player.getWorld().spawnParticle(Particle.LAVA, player.getLocation(), 80, 3, 1, 3);
                 player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.8f);
                 breakLater(player, sphere(feet, 5), new Chain(1, 0));
+                ores.breakAround(player, feet, 5, 1, 0);
             }
             case "miner_starmetal" -> {
                 Block target = player.getTargetBlockExact(20);
@@ -486,6 +614,7 @@ final class MiningGear implements Listener, Runnable {
                         hit.add(target);
                     }
                     breakLater(player, hit, new Chain(1, 150));
+                    ores.breakAround(player, target, 2, 1, 150);
                 }
             }
             default -> {
@@ -498,6 +627,7 @@ final class MiningGear implements Listener, Runnable {
                 }
                 player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.7f, 0.8f);
                 breakLater(player, sphere(feet, 6), new Chain(4, 0));
+                ores.breakAround(player, feet, 6, 4, 0);
             }
         }
     }
@@ -534,6 +664,11 @@ final class MiningGear implements Listener, Runnable {
     private void highlight(Player player) {
         Location at = player.getLocation();
         UUID world = player.getWorld().getUID();
+        if (ores != null) {
+            for (Location top : ores.highlights(at)) {
+                player.spawnParticle(Particle.END_ROD, top, 2, 0.25, 0.05, 0.25, 0);
+            }
+        }
         int shown = 0;
         for (BlockKey key : store.generated.keySet()) {
             if (key.world().equals(world) && Math.abs(key.x() - at.getBlockX()) <= 20

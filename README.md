@@ -82,6 +82,15 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - Name, colour, bold and sell price apply to the custom drop. Amount applies only to item mode.
 - The custom drop appears with any tool, and not in creative mode. Explosions, pistons and water leave placed blocks alone.
 
+## Custom ores from summoners
+
+- In a summoner set to *place blocks*, click **Custom ore** (top row) to choose an ore. It grows ores instead of blocks.
+- **Sizes** sets how often small, medium and large grow (default 60 30 10). If a size does not fit, a smaller one grows.
+- The ore grows at the summoner's offset. Large ones are centred on it and need 3x3x3 of air.
+- **Interval** is how long after an ore is mined before the next grows. Breaking the summoner removes its ore.
+- **Block toughness** multiplies how long the ore takes. **XP when mined** drops orbs if set.
+- Fortune, the mining armour sets and drills work on ores. A small, medium and large ore count as 1, 4 and 12 blocks for set chances and coins.
+
 ## Boss announcements
 
 In a spawner's editor, turn on **Boss announcement** (top row). Each spawn sends everyone `BOSS SPAWNED <name>`, using the custom mob name if set.

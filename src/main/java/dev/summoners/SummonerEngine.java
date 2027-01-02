@@ -70,7 +70,10 @@ public final class SummonerEngine implements Listener, Runnable {
                 placed.material = type.block;
                 changed = true;
             }
-            if (++placed.elapsed >= type.interval * 20) {
+            // An ore summoner waits until its ore has been mined before counting down to the next.
+            if (type.growsOre() && plugin.ores().has(key)) {
+                placed.elapsed = 0;
+            } else if (++placed.elapsed >= type.interval * 20) {
                 placed.elapsed = 0;
                 spawn(block, type);
             }
@@ -82,6 +85,10 @@ public final class SummonerEngine implements Listener, Runnable {
 
     private void spawn(Block block, SummonerType type) {
         // A drop list stands in for the single item, except that block mode still needs a block to place.
+        if (type.growsOre()) {
+            plugin.ores().grow(block, type);
+            return;
+        }
         if (type.spawner ? type.mob == null : type.item == null && (type.placeBlock || type.loot.isEmpty())) {
             return;
         }

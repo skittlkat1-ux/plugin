@@ -36,6 +36,7 @@ public final class ChatInput implements Listener {
         HEALTH("the health from 1 to 50000 (20 is 10 hearts), or 'none' for normal"),
         CHANCE("the drop chance as a percentage, 0.01 to 100"),
         TOUGHNESS("the block toughness from 1 to 1000 (1 mines like stone, 3 takes three times as long), or 'none' for stone"),
+        ORE_SIZES("how often each ore size grows, as three numbers: small medium large (for example 60 30 10)"),
         NAME("the name, or 'none' for the default"),
         COLOUR("a hex colour such as #FF8800, or 'none' for the default");
 
@@ -176,11 +177,27 @@ public final class ChatInput implements Listener {
             case SIZE -> type.size = none ? 0 : InputParser.parseDecimal(text, 0.1, 16, "Size");
             case SPEED -> type.speed = none ? 0 : InputParser.parseDecimal(text, 0.1, 5, "Speed");
             case TOUGHNESS -> type.toughness = none ? 1 : InputParser.parseDecimal(text, 1, 1000, "Toughness");
+            case ORE_SIZES -> type.oreSizes = oreSizes(text);
             case HEALTH -> type.health = none ? 0 : InputParser.parseHealth(text);
             case SIGHT -> type.sight = none ? 0
                     : (int) Math.round(InputParser.parseDecimal(text, 1, 128, "View distance"));
             case CHANCE -> throw new IllegalStateException("Chances are handled by the caller");
         }
+    }
+
+    private static int[] oreSizes(String text) {
+        String[] parts = text.trim().split("[ ,]+");
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Type three numbers, such as 60 30 10.");
+        }
+        int[] sizes = new int[3];
+        for (int i = 0; i < 3; i++) {
+            sizes[i] = (int) InputParser.parseDecimal(parts[i], 0, 1000, "Each size");
+        }
+        if (sizes[0] + sizes[1] + sizes[2] == 0) {
+            throw new IllegalArgumentException("At least one size must be above 0.");
+        }
+        return sizes;
     }
 
     /** Opening another inventory abandons the pending question. */
