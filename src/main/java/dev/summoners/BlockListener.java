@@ -87,7 +87,13 @@ public final class BlockListener implements Listener {
         UUID id = blocks.typeId(event.getItemInHand());
         if (id != null) {
             Block block = event.getBlockPlaced();
-            store.placed.put(BlockKey.of(block), new PlacedSummoner(id, block.getType()));
+            PlacedSummoner placed = new PlacedSummoner(id, block.getType());
+            SummonerType type = store.byId(id);
+            if (type != null && type.growsOre()) {
+                // The first ore grows straight away rather than after the wait.
+                placed.elapsed = type.interval * 20;
+            }
+            store.placed.put(BlockKey.of(block), placed);
             store.save();
         }
     }

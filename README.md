@@ -91,6 +91,10 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - **Block toughness** multiplies how long the ore takes. **XP when mined** drops orbs if set.
 - Fortune, the mining armour sets and drills work on ores. A small, medium and large ore count as 1, 4 and 12 blocks for set chances and coins.
 
+## Ore spawn blocks
+
+`/summoner give <ore> <1|2|3> [player]` gives a block that grows that ore in that size (1 small, 2 medium, 3 large). Place it where you want the ore: it grows on top straight away, and 5 minutes after being mined. It needs clear air above (1x1x1, 2x2x2 or 3x3x3). Each ore and size is a summoner of its own, such as `coal_2`, editable in `/summoner gui`.
+
 ## Kinds of ore
 
 | Ore | Drops, sell price | Toughness small / medium / large |

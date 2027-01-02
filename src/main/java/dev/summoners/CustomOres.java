@@ -209,18 +209,21 @@ final class CustomOres implements Listener, Runnable {
     }
 
     /** Grows a summoner's next ore at its offset: a size picked by chance, or a smaller one if that does not fit. */
-    void grow(Block source, SummonerType type) {
+    boolean grow(Block source, SummonerType type) {
         World world = source.getWorld();
         int x = source.getX() + type.offsetX;
         int y = source.getY() + type.offsetY;
         int z = source.getZ() + type.offsetZ;
         if (y < world.getMinHeight() || y + 3 >= world.getMaxHeight() || !world.isChunkLoaded(x >> 4, z >> 4)) {
-            return;
+            return false;
         }
         int[] weights = type.oreSizes;
         int roll = ThreadLocalRandom.current().nextInt(Math.max(1, weights[0] + weights[1] + weights[2]));
         int picked = roll < weights[0] ? 0 : roll < weights[0] + weights[1] ? 1 : 2;
         for (int i = picked; i >= 0; i--) {
+            if (weights[i] == 0) {
+                continue;
+            }
             Size size = Size.values()[i];
             Ore ore = new Ore();
             ore.world = world.getName();
@@ -239,9 +242,10 @@ final class CustomOres implements Listener, Runnable {
                 stand(ore);
                 world.playSound(centre(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
                 save();
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /** The settings of the summoner that grew an ore, or null. */
