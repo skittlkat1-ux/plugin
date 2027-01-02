@@ -17,7 +17,7 @@ enum OreKind {
     FLINT("Flint", "Flint", NamedTextColor.GRAY, 0x8A8A99, Material.FLINT, 4, Material.DEEPSLATE_TILES, null, null,
             Shape.FLINT, new double[] {2, 2.2, 2.4}, 0.6),
     COAL("Coal", "Coal ore", NamedTextColor.DARK_GRAY, 0x3A3A42, Material.COAL, 6, Material.COAL_BLOCK, null, null,
-            Shape.COAL, new double[] {2.8, 3, 3.2}, 0.8),
+            Shape.COAL, new double[] {1.4, 1.5, 1.6}, 0.8),
     RUBY("Ruby", "Ruby ore", NamedTextColor.RED, 0xFF1E50, Material.RED_DYE, 25, Material.REDSTONE_BLOCK,
             Material.RED_CONCRETE, Material.RED_CONCRETE_POWDER, Shape.CRYSTALS, new double[] {1, 1, 1}, 1);
 

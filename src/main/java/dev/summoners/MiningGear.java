@@ -133,13 +133,13 @@ final class MiningGear implements Listener, Runnable {
         int[] pickTiers = {1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7};
         for (int i = 0; i < picks.length; i++) {
             int tier = pickTiers[i];
-            tool(picks[i], tier, 10 * (i + 1), Math.max(0, tier - 4), 0);
+            tool(picks[i], tier, 10 + 13 * i, Math.max(0, tier - 4), 0);
         }
         String[] drills = {"Sapphire Surge", "Amber Turbine", "Magma Core Drill", "Diamond Devastator",
                 "Netherite Maw", "Crystal Cataclysm", "Worldcore Drill", "The Deep Engine"};
         for (int i = 0; i < drills.length; i++) {
             int tier = i < 3 ? 5 : i < 6 ? 6 : 7;
-            tool(drills[i], tier, 200 + 10 * i, tier == 7 ? 3 : 2, 1);
+            tool(drills[i], tier, 260 + 20 * i, tier == 7 ? 3 : 2, 1);
         }
     }
 
