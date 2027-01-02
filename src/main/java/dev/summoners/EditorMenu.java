@@ -152,7 +152,14 @@ final class EditorMenu extends Menu {
                 if (!type.spawner && type.placeBlock) {
                     // None, then each kind of ore in turn.
                     int next = type.ore == null ? 0 : type.ore.ordinal() + 1;
+                    boolean wasOre = type.ore != null;
                     type.ore = next < OreKind.values().length ? OreKind.values()[next] : null;
+                    // Ores take 5 minutes to grow back unless the interval has been changed.
+                    if (!wasOre && type.interval == 5) {
+                        type.interval = 300;
+                    } else if (type.ore == null && type.interval == 300) {
+                        type.interval = 5;
+                    }
                     plugin.store().save();
                     render();
                 }
