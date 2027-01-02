@@ -193,9 +193,9 @@ final class GoblinTrader extends Stall {
         }
     }
 
-    /** A peaked roof of yellow cloth with a ragged front, and the cloth over the counter. */
+    /** A peaked roof of yellow wool with a ragged front, and the cloth over the counter. */
     private static void roof(List<Part> parts) {
-        Material cloth = Material.YELLOW_TERRACOTTA;
+        Material cloth = Material.YELLOW_WOOL;
         for (int side : new int[] {1, -1}) {
             add(parts, Group.STALL, cloth, side * 1.2, 3.58, -0.1, 2.55, 0.1, 2.35, 0, side * -14, false);
         }
@@ -221,7 +221,7 @@ final class GoblinTrader extends Stall {
     private static void emblem(List<Part> parts, double x, double y, double z, double size) {
         Material brown = Material.BROWN_CONCRETE;
         add(parts, Group.STALL, brown, x, y, z, size, size, 0.03, 0, 45, false);
-        add(parts, Group.STALL, Material.YELLOW_TERRACOTTA, x, y, z + 0.01, size * 0.4, size * 0.4, 0.03, 0, 45,
+        add(parts, Group.STALL, Material.YELLOW_WOOL, x, y, z + 0.01, size * 0.4, size * 0.4, 0.03, 0, 45,
                 false);
         for (int side : new int[] {1, -1}) {
             stall(parts, brown, x + side * size * 0.75, y, z, size * 0.22, size * 0.22, 0.03);

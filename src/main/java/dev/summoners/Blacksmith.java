@@ -195,7 +195,7 @@ final class Blacksmith extends Stall {
     private static void woodwork(List<Part> parts) {
         Material wood = Material.STRIPPED_SPRUCE_LOG;
         Material dark = Material.DARK_OAK_PLANKS;
-        Material cloth = Material.YELLOW_TERRACOTTA;
+        Material cloth = Material.RED_WOOL;
         for (int side : new int[] {1, -1}) {
             stall(parts, wood, side * 2.15, 1.95, 0.6, 0.3, 3.9, 0.3);
             stall(parts, wood, side * 2.15, 1.95, -1.05, 0.3, 3.9, 0.3);
