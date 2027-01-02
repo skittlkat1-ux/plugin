@@ -55,6 +55,7 @@ final class OreModels {
             case FLINT -> pile(OrePiles.FLINT[size.ordinal()]);
             case COAL -> pile(OrePiles.COAL[size.ordinal()]);
             case CLAY -> pile(OrePiles.CLAY[size.ordinal()]);
+            case COPPER -> pile(OrePiles.COPPER[size.ordinal()]);
         }, size.across);
     }
 
