@@ -102,9 +102,10 @@ Set a summoner's **Custom ore** first, then `/summoner give <summoner or ore> <1
 | Pebbles | Pebbles, 2 coins | 1 / 1.2 / 1.4 |
 | Flint | Flint, 4 coins | 2 / 2.2 / 2.4 |
 | Coal ore | Coal, 6 coins | 1.4 / 1.5 / 1.6 |
+| Clay | Clay ball, 8 coins | 1.8 / 2 / 2.2 |
 | Ruby ore | Ruby, 25 coins | 1 / 1 / 1 |
 
-Place one with `/ore <pebbles|flint|coal|ruby> <small|medium|large>`, or pick it in a summoner's editor.
+Place one with `/ore <pebbles|flint|coal|clay|ruby> <small|medium|large>`, or pick it in a summoner's editor.
 
 ## Boss announcements
 
