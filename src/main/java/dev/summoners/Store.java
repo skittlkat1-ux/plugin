@@ -232,6 +232,7 @@ public final class Store {
             if (original != null) {
                 record.original = Material.valueOf(original);
             }
+            record.size = m.get("size") instanceof Integer size ? size : 0;
             into.put(key, record);
         }
     }
@@ -248,6 +249,9 @@ public final class Store {
             m.put("block", p.material.name());
             if (p.original != null) {
                 m.put("original", p.original.name());
+            }
+            if (p.size != 0) {
+                m.put("size", p.size);
             }
             list.add(m);
         });

@@ -12,6 +12,8 @@ public final class PlacedSummoner {
     Material material;
     /** What an ability turned this block from, or null. */
     Material original;
+    /** For an ore summoner, the one size this block grows: 1 small, 2 medium, 3 large, or 0 for the summoner's mix. */
+    int size;
     /** Loaded ticks since the last spawn. Not saved. */
     int elapsed;
 

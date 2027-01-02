@@ -88,6 +88,7 @@ public final class BlockListener implements Listener {
         if (id != null) {
             Block block = event.getBlockPlaced();
             PlacedSummoner placed = new PlacedSummoner(id, block.getType());
+            placed.size = blocks.size(event.getItemInHand());
             SummonerType type = store.byId(id);
             if (type != null && type.growsOre()) {
                 // The first ore grows straight away rather than after the wait.
@@ -112,7 +113,7 @@ public final class BlockListener implements Listener {
         if (type != null) {
             event.setDropItems(false);
             event.setExpToDrop(0);
-            block.getWorld().dropItemNaturally(block.getLocation(), blocks.create(type));
+            block.getWorld().dropItemNaturally(block.getLocation(), blocks.create(type, placed.size));
         }
     }
 

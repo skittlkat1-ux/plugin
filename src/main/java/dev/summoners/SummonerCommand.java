@@ -9,6 +9,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
@@ -78,37 +79,42 @@ final class SummonerCommand implements TabExecutor {
         return null;
     }
 
-    /**
-     * /summoner give <ore> <1-3> [player]: a block that grows that ore in that size. Each pair is its own summoner,
-     * such as coal_2, made the first time it is asked for, so it can be changed in the editor like any other.
-     */
-    private void giveOre(CommandSender sender, OreKind kind, int size, String playerName) {
+    /** The summoner with this name if it grows ores, otherwise one that grows the ore of this name, or null. */
+    private SummonerType oreSummoner(String name) {
+        SummonerType named = plugin.store().byName(false, name);
+        if (named != null && named.growsOre()) {
+            return named;
+        }
+        OreKind kind = ore(name);
+        if (kind == null) {
+            return null;
+        }
+        // An earlier version made summoners such as coal_2; the ones set up by hand come first.
+        return plugin.store().types(false).stream().filter(type -> type.growsOre() && type.ore == kind)
+                .sorted(Comparator.comparing((SummonerType type) -> type.name.matches("(?i).*_[123]")))
+                .findFirst().orElse(null);
+    }
+
+    /** /summoner give <ore summoner> <1-3> [player]: that summoner's block, growing only that size. */
+    private void giveSized(CommandSender sender, SummonerType type, int size, String playerName) {
         Player target = playerName != null ? Bukkit.getPlayerExact(playerName)
                 : sender instanceof Player player ? player : null;
         if (target == null) {
             error(sender, playerName != null ? "That player is not online." : "From the console, name a player.");
             return;
         }
-        String name = kind.name().toLowerCase(Locale.ROOT) + "_" + size;
-        SummonerType type = plugin.store().byName(false, name);
-        if (type == null) {
-            type = plugin.store().create(false, name);
-            type.placeBlock = true;
-            type.ore = kind;
-            type.oreSizes = new int[] {size == 1 ? 1 : 0, size == 2 ? 1 : 0, size == 3 ? 1 : 0};
-            type.interval = 300;
-            plugin.store().save();
-        } else if (!type.growsOre()) {
-            error(sender, "There is already a summoner called " + name + " that does not grow ores.");
-            return;
-        }
-        plugin.blocks().give(target, type);
-        success(sender, "Gave " + name + " to " + target.getName() + ". The ore grows on top of it.");
+        plugin.blocks().give(target, type, size);
+        success(sender, "Gave " + type.name + " (size " + size + ") to " + target.getName() + ".");
     }
 
     private void give(CommandSender sender, String[] args) {
-        if (!spawners && args.length >= 3 && args.length <= 4 && ore(args[1]) != null && args[2].matches("[123]")) {
-            giveOre(sender, ore(args[1]), Integer.parseInt(args[2]), args.length == 4 ? args[3] : null);
+        if (!spawners && args.length >= 3 && args.length <= 4 && args[2].matches("[123]")) {
+            SummonerType type = oreSummoner(args[1]);
+            if (type == null) {
+                error(sender, "No summoner grows that. Set one's Custom ore in /summoner gui first.");
+            } else {
+                giveSized(sender, type, Integer.parseInt(args[2]), args.length == 4 ? args[3] : null);
+            }
             return;
         }
         if (args.length < 2 || args.length > 3) {
@@ -165,7 +171,7 @@ final class SummonerCommand implements TabExecutor {
                 options = Stream.concat(Stream.of(OreKind.values()).map(kind -> kind.name().toLowerCase(Locale.ROOT)),
                         options);
             }
-        } else if (args.length == 3 && sub.equals("give") && !spawners && ore(args[1]) != null) {
+        } else if (args.length == 3 && sub.equals("give") && !spawners && oreSummoner(args[1]) != null) {
             options = Stream.of("1", "2", "3");
         } else if (args.length == 3 && sub.equals("give")) {
             options = Bukkit.getOnlinePlayers().stream().map(HumanEntity::getName);

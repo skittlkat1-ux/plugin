@@ -19,27 +19,51 @@ import java.util.UUID;
 /** Creates and recognises the summoner block item. */
 public final class SummonerBlocks {
 
+    private static final String[] SIZES = {"small", "medium", "large"};
+
     private final NamespacedKey typeKey;
 
+    private final NamespacedKey sizeKey;
+
     SummonerBlocks(SummonersPlugin plugin) {
+        this.sizeKey = new NamespacedKey(plugin, "ore-size");
         this.typeKey = new NamespacedKey(plugin, "type");
     }
 
     ItemStack create(SummonerType type) {
+        return create(type, 0);
+    }
+
+    /** size is the one ore size the block grows (1 to 3), or 0 for the summoner's own mix. */
+    ItemStack create(SummonerType type, int size) {
         ItemStack stack = new ItemStack(type.block);
         ItemMeta meta = stack.getItemMeta();
-        meta.customName(Component.text((type.spawner ? "Spawner: " : "Summoner: ") + type.name, NamedTextColor.GOLD)
+        meta.customName(Component.text((type.spawner ? "Spawner: " : "Summoner: ") + type.name
+                + (size == 0 ? "" : " (" + SIZES[size - 1] + ")"), NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
         meta.lore(List.of(Component.text("Place to start " + (type.spawner ? "spawning." : "summoning."), NamedTextColor.GRAY)));
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(typeKey, PersistentDataType.STRING, type.id.toString());
+        if (size != 0) {
+            meta.getPersistentDataContainer().set(sizeKey, PersistentDataType.INTEGER, size);
+        }
         stack.setItemMeta(meta);
         return stack;
     }
 
     void give(Player player, SummonerType type) {
-        player.getInventory().addItem(create(type)).values()
+        give(player, type, 0);
+    }
+
+    void give(Player player, SummonerType type, int size) {
+        player.getInventory().addItem(create(type, size)).values()
                 .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+    }
+
+    /** The ore size stored on a summoner block item, or 0. */
+    int size(ItemStack stack) {
+        return stack == null || !stack.hasItemMeta() ? 0
+                : stack.getItemMeta().getPersistentDataContainer().getOrDefault(sizeKey, PersistentDataType.INTEGER, 0);
     }
 
     /** The type id stored on a summoner block item, or null for any other item. */

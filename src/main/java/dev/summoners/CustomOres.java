@@ -209,7 +209,7 @@ final class CustomOres implements Listener, Runnable {
     }
 
     /** Grows a summoner's next ore at its offset: a size picked by chance, or a smaller one if that does not fit. */
-    boolean grow(Block source, SummonerType type) {
+    boolean grow(Block source, SummonerType type, int only) {
         World world = source.getWorld();
         int x = source.getX() + type.offsetX;
         int y = source.getY() + type.offsetY;
@@ -217,7 +217,8 @@ final class CustomOres implements Listener, Runnable {
         if (y < world.getMinHeight() || y + 3 >= world.getMaxHeight() || !world.isChunkLoaded(x >> 4, z >> 4)) {
             return false;
         }
-        int[] weights = type.oreSizes;
+        // A block given in one size grows only that; otherwise the summoner's mix decides.
+        int[] weights = only == 0 ? type.oreSizes : new int[] {only == 1 ? 1 : 0, only == 2 ? 1 : 0, only == 3 ? 1 : 0};
         int roll = ThreadLocalRandom.current().nextInt(Math.max(1, weights[0] + weights[1] + weights[2]));
         int picked = roll < weights[0] ? 0 : roll < weights[0] + weights[1] ? 1 : 2;
         for (int i = picked; i >= 0; i--) {

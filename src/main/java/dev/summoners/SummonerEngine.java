@@ -77,7 +77,7 @@ public final class SummonerEngine implements Listener, Runnable {
                 placed.elapsed = 0;
                 if (!type.growsOre()) {
                     spawn(block, type);
-                } else if (!plugin.ores().grow(block, type)) {
+                } else if (!plugin.ores().grow(block, type, placed.size)) {
                     // Something is in the way: try again in a few seconds, not after the whole wait.
                     placed.elapsed = Math.max(0, type.interval * 20 - 100);
                 }
