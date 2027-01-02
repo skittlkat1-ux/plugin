@@ -106,7 +106,7 @@ final class Blacksmith extends Stall {
                     new Quaternionf().rotateX(-raised * 1.5f));
         } else if (group == Group.OTHER_ARM) {
             turn = turned(corner, turn, new Vector3f(1.0f, 2.4f, GOLEM_Z),
-                    new Quaternionf().rotateX(-0.02f - breath * 0.02f));
+                    new Quaternionf().rotateX(-0.02f));
         } else if (group == Group.HEAD) {
             turn = turned(corner, turn, new Vector3f(0, 2.55f, GOLEM_Z),
                     new Quaternionf().rotateY(look * 0.7f).rotateX(0.1f - raised * 0.14f));

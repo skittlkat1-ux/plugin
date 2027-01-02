@@ -216,8 +216,12 @@ abstract class Stall implements Listener, Runnable {
         List<Part> parts = parts();
         for (int i = 0; i < parts.size(); i++) {
             if (parts.get(i).group().ordinal() != 0) {
-                blocks.get(i).setInterpolationDelay(0);
-                blocks.get(i).setTransformation(pose(parts.get(i)));
+                // Only what has moved is sent again: restarting a still part makes it shiver on screen.
+                Transformation next = pose(parts.get(i));
+                if (!next.equals(blocks.get(i).getTransformation())) {
+                    blocks.get(i).setInterpolationDelay(0);
+                    blocks.get(i).setTransformation(next);
+                }
             }
         }
     }
@@ -229,7 +233,7 @@ abstract class Stall implements Listener, Runnable {
             blocks.add(world.spawn(home, BlockDisplay.class, display -> {
                 display.setPersistent(false);
                 display.setBlock(part.block().createBlockData());
-                display.setInterpolationDuration(STEP + 1);
+                display.setInterpolationDuration(STEP);
                 display.setTransformation(pose(part));
                 if (part.lit()) {
                     display.setBrightness(new Display.Brightness(15, 15));

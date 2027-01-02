@@ -109,14 +109,9 @@ final class GoblinTrader extends Stall {
             corner.y += breath * 0.015f;
         } else if (group == Group.OFFER_ARM) {
             // Lies on the counter until someone comes, then is held out, palm up.
-            float lift = -greet * (0.45f + (float) Math.sin(time * 0.1) * 0.1f);
+            float lift = -greet * 0.45f;
             turn = turned(corner, turn, new Vector3f(0.5f, 1.6f, GOBLIN_Z),
                     new Quaternionf().rotateY(greet * 0.25f).rotateX(lift));
-        } else if (group == Group.REST_ARM) {
-            // Drums on the counter.
-            int at = time % 120;
-            float tap = at < 30 ? (float) Math.abs(Math.sin(at * Math.PI / 10)) * 0.09f : 0;
-            turn = turned(corner, turn, new Vector3f(-0.5f, 1.6f, GOBLIN_Z), new Quaternionf().rotateX(-tap));
         }
         return new Transformation(corner, turn, size, new Quaternionf());
     }
