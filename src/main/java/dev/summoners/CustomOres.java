@@ -1,5 +1,13 @@
 package dev.summoners;
 
+import org.bukkit.util.Transformation;
+import org.joml.Vector3f;
+import org.joml.Quaternionf;
+import org.bukkit.util.Vector;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.NamespacedKey;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -80,6 +88,10 @@ final class CustomOres implements Listener, Runnable {
         int y;
         int z;
         float yaw;
+        /** The way the ore grows out: up from a floor, down from a ceiling, or sideways from a wall. */
+        BlockFace face = BlockFace.UP;
+        /** The summoner whose settings it keeps, for one placed from a summoner block. */
+        UUID type;
         OreKind kind;
         Size size;
         /** The summoner block that grew it, or null for one placed with /ore. */
@@ -97,6 +109,19 @@ final class CustomOres implements Listener, Runnable {
         final List<BlockDisplay> shown = new ArrayList<>();
         /** Whether the displays show the whole ore or only the rubble left behind. */
         boolean whole;
+
+        /** How many blocks it takes up along each axis. */
+        int spanX() {
+            return face.getModX() != 0 ? size.high : size.across;
+        }
+
+        int spanY() {
+            return face.getModY() != 0 ? size.high : size.across;
+        }
+
+        int spanZ() {
+            return face.getModZ() != 0 ? size.high : size.across;
+        }
     }
 
     private record Miner(Ore ore, int until) {
@@ -134,6 +159,9 @@ final class CustomOres implements Listener, Runnable {
                 ore.y = s.getInt("y");
                 ore.z = s.getInt("z");
                 ore.yaw = (float) s.getDouble("yaw");
+                ore.face = BlockFace.valueOf(s.getString("face", "UP"));
+                String type = s.getString("type");
+                ore.type = type == null ? null : UUID.fromString(type);
                 // Ores saved before there were kinds are all ruby.
                 ore.kind = OreKind.valueOf(s.getString("kind", "RUBY"));
                 ore.size = Size.valueOf(s.getString("size", "SMALL"));
@@ -154,6 +182,10 @@ final class CustomOres implements Listener, Runnable {
     void command(Player player, String[] args) {
         if (!player.hasPermission(SummonersPlugin.PERMISSION)) {
             error(player, "Only admins can place ores.");
+        } else if (args.length == 1 && args[0].equalsIgnoreCase("wand")) {
+            player.getInventory().addItem(wand()).values()
+                    .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+            player.sendMessage(Component.text("Right-click an ore with the wand to remove it.", NamedTextColor.GREEN));
         } else if (args.length == 1 && args[0].equalsIgnoreCase("remove")) {
             removeNear(player);
         } else {
@@ -168,7 +200,7 @@ final class CustomOres implements Listener, Runnable {
             }
             String kinds = Arrays.stream(OreKind.values()).map(kind -> kind.name().toLowerCase())
                     .collect(Collectors.joining("|"));
-            error(player, "Use /ore <" + kinds + "> <small|medium|large>, or /ore remove.");
+            error(player, "Use /ore <" + kinds + "> <small|medium|large>, /ore wand or /ore remove.");
         }
     }
 
@@ -177,31 +209,156 @@ final class CustomOres implements Listener, Runnable {
     }
 
     private void place(Player player, OreKind kind, Size size) {
-        Block floor = player.getTargetBlockExact(10);
-        if (floor == null || player.getTargetBlockFace(10) != BlockFace.UP) {
-            error(player, "Look at the top of a floor block within 10 blocks.");
-            return;
+        Block target = player.getTargetBlockExact(10);
+        BlockFace face = player.getTargetBlockFace(10);
+        if (target == null || face == null || !face.isCartesian()) {
+            error(player, "Look at a floor, wall or ceiling within 10 blocks.");
+        } else if (!put(player, target.getRelative(face), face, kind, size, null)) {
+            error(player, noRoom(size));
+        } else {
+            player.sendMessage(Component.text("Placed " + kind.title.toLowerCase() + " ("
+                    + size.name().toLowerCase() + ").", NamedTextColor.GREEN));
         }
+    }
+
+    private static String noRoom(Size size) {
+        return "There is not room: it needs " + size.across + "x" + size.across + " of clear surface, "
+                + size.high + " deep, with nobody standing there.";
+    }
+
+    /**
+     * Puts an ore on a surface, starting at the block of air against it and sliding sideways if that is what
+     * it takes to fit. The face is the way out from the surface.
+     */
+    private boolean put(Player player, Block at, BlockFace face, OreKind kind, Size size, SummonerType type) {
         Ore ore = new Ore();
-        ore.id = Long.toString(System.currentTimeMillis(), 36);
-        ore.world = floor.getWorld().getName();
-        int back = size.across == 3 ? 1 : 0;
-        ore.x = floor.getX() - back;
-        ore.y = floor.getY() + 1;
-        ore.z = floor.getZ() - back;
-        ore.yaw = Math.round((player.getLocation().getYaw() + 180) / 90) * 90f;
+        ore.world = at.getWorld().getName();
+        ore.face = face;
         ore.kind = kind;
         ore.size = size;
-        if (blocks(ore).stream().anyMatch(block -> !block.getType().isAir())) {
-            error(player, "There is not room: it needs " + size.across + "x" + size.across + " of air, "
-                    + size.high + " tall.");
+        ore.type = type == null ? null : type.id;
+        ore.yaw = face.getModY() == 0 ? 0 : Math.round((player.getLocation().getYaw() + 180) / 90) * 90f;
+        int[] slides = size.across == 1 ? new int[] {0} : size.across == 2 ? new int[] {0, -1}
+                : new int[] {-1, 0, -2};
+        int deep = size.high - 1;
+        for (int first : slides) {
+            for (int second : slides) {
+                // The two directions along the surface take the slides; the third grows out of it.
+                ore.x = at.getX() + (face.getModX() != 0 ? Math.min(0, face.getModX() * deep) : first);
+                ore.y = at.getY() + (face.getModY() != 0 ? Math.min(0, face.getModY() * deep)
+                        : face.getModX() != 0 ? first : second);
+                ore.z = at.getZ() + (face.getModZ() != 0 ? Math.min(0, face.getModZ() * deep) : second);
+                if (blocks(ore).stream().allMatch(block -> block.getType().isAir()) && clear(ore)) {
+                    ore.id = Long.toString(System.currentTimeMillis(), 36) + "-" + ore.x + "-" + ore.y + "-" + ore.z;
+                    ores.put(ore.id, ore);
+                    stand(ore);
+                    at.getWorld().playSound(middle(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
+                    save();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** An ore summoner block turns into its ore, facing out from whatever it was placed against. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        UUID id = plugin.blocks().typeId(event.getItemInHand());
+        SummonerType type = id == null ? null : store.byId(id);
+        if (type == null || !type.growsOre()) {
             return;
         }
-        ores.put(ore.id, ore);
-        stand(ore);
-        save();
-        player.sendMessage(Component.text("Placed " + kind.title.toLowerCase() + " (" + size.name().toLowerCase() + "). /ore remove takes away "
-                + "the nearest.", NamedTextColor.GREEN));
+        Player player = event.getPlayer();
+        Block block = event.getBlockPlaced();
+        BlockFace clicked = event.getBlockAgainst().getFace(block);
+        BlockFace face = clicked == null || !clicked.isCartesian() ? BlockFace.UP : clicked;
+        int only = plugin.blocks().size(event.getItemInHand());
+        ItemStack back = event.getItemInHand().asOne();
+        Material placed = block.getType();
+        // A tick later, once the server has finished placing the block.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (block.getType() != placed) {
+                return;
+            }
+            block.setType(Material.AIR);
+            Size size = Size.values()[only == 0 ? pick(type.oreSizes) : only - 1];
+            if (!put(player, block, face, type.ore, size, type)) {
+                error(player, noRoom(size));
+                if (player.getGameMode() != GameMode.CREATIVE) {
+                    player.getInventory().addItem(back).values()
+                            .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+                }
+            }
+        });
+    }
+
+    /** A size picked by the summoner's mix: 0 small, 1 medium, 2 large. */
+    private static int pick(int[] weights) {
+        int roll = ThreadLocalRandom.current().nextInt(Math.max(1, weights[0] + weights[1] + weights[2]));
+        return roll < weights[0] ? 0 : roll < weights[0] + weights[1] ? 1 : 2;
+    }
+
+    // The wand.
+
+    private ItemStack wand() {
+        ItemStack stack = new ItemStack(Material.BREEZE_ROD);
+        ItemMeta meta = stack.getItemMeta();
+        meta.customName(Component.text("Ore Wand", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
+                .decoration(TextDecoration.ITALIC, false));
+        meta.lore(List.of(Component.text("Right-click an ore to remove it.", NamedTextColor.GRAY)));
+        meta.setEnchantmentGlintOverride(true);
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "ore-wand"), PersistentDataType.BOOLEAN, true);
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onWand(PlayerInteractEvent event) {
+        ItemStack held = event.getItem();
+        if (event.getHand() != EquipmentSlot.HAND || !event.getAction().isRightClick() || held == null
+                || !held.hasItemMeta() || !held.getItemMeta().getPersistentDataContainer()
+                        .has(new NamespacedKey(plugin, "ore-wand"), PersistentDataType.BOOLEAN)) {
+            return;
+        }
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (!player.hasPermission(SummonersPlugin.PERMISSION)) {
+            return;
+        }
+        // Looked for along the line of sight, so ores still growing back can be removed too.
+        Vector eye = player.getEyeLocation().toVector();
+        Vector way = player.getEyeLocation().getDirection();
+        Ore found = null;
+        double best = Double.MAX_VALUE;
+        for (Ore ore : ores.values()) {
+            if (!ore.world.equals(player.getWorld().getName())) {
+                continue;
+            }
+            RayTraceResult hit = box(ore).rayTrace(eye, way, 8);
+            if (hit != null && hit.getHitPosition().distanceSquared(eye) < best) {
+                best = hit.getHitPosition().distanceSquared(eye);
+                found = ore;
+            }
+        }
+        if (found == null) {
+            return;
+        }
+        // One grown by an old summoner block takes the block with it, or it would only grow again.
+        if (found.owner != null && store.placed.remove(found.owner) != null) {
+            store.save();
+            World world = Bukkit.getWorld(found.owner.world());
+            if (world != null) {
+                world.getBlockAt(found.owner.x(), found.owner.y(), found.owner.z()).setType(Material.AIR);
+            }
+        }
+        delete(found);
+        player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1, 0.8f);
+        player.sendMessage(Component.text("Ore removed.", NamedTextColor.YELLOW));
+    }
+
+    private static BoundingBox box(Ore ore) {
+        return new BoundingBox(ore.x, ore.y, ore.z, ore.x + ore.spanX(), ore.y + ore.spanY(), ore.z + ore.spanZ());
     }
 
     // Summoners.
@@ -221,8 +378,7 @@ final class CustomOres implements Listener, Runnable {
         }
         // A block given in one size grows only that; otherwise the summoner's mix decides.
         int[] weights = only == 0 ? type.oreSizes : new int[] {only == 1 ? 1 : 0, only == 2 ? 1 : 0, only == 3 ? 1 : 0};
-        int roll = ThreadLocalRandom.current().nextInt(Math.max(1, weights[0] + weights[1] + weights[2]));
-        int picked = roll < weights[0] ? 0 : roll < weights[0] + weights[1] ? 1 : 2;
+        int picked = pick(weights);
         for (int i = picked; i >= 0; i--) {
             if (weights[i] == 0) {
                 continue;
@@ -243,7 +399,7 @@ final class CustomOres implements Listener, Runnable {
                 ore.id = Long.toString(System.currentTimeMillis(), 36) + "-" + ore.x + "-" + ore.y + "-" + ore.z;
                 ores.put(ore.id, ore);
                 stand(ore);
-                world.playSound(centre(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
+                world.playSound(middle(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
                 save();
                 return true;
             }
@@ -253,6 +409,9 @@ final class CustomOres implements Listener, Runnable {
 
     /** The settings of the summoner that grew an ore, or null. */
     private SummonerType type(Ore ore) {
+        if (ore.type != null) {
+            return store.byId(ore.type);
+        }
         PlacedSummoner placed = ore.owner == null ? null : store.placed.get(ore.owner);
         return placed == null ? null : store.byId(placed.typeId);
     }
@@ -262,9 +421,9 @@ final class CustomOres implements Listener, Runnable {
     /** Standing ores within this many blocks of a box of blocks. */
     private List<Ore> around(String world, int x, int y, int z, int across, int reach) {
         return ores.values().stream().filter(ore -> ore.readyAt == 0 && ore.world.equals(world)
-                && ore.x <= x + across - 1 + reach && ore.x + ore.size.across - 1 >= x - reach
-                && ore.y <= y + across - 1 + reach && ore.y + ore.size.high - 1 >= y - reach
-                && ore.z <= z + across - 1 + reach && ore.z + ore.size.across - 1 >= z - reach).toList();
+                && ore.x <= x + across - 1 + reach && ore.x + ore.spanX() - 1 >= x - reach
+                && ore.y <= y + across - 1 + reach && ore.y + ore.spanY() - 1 >= y - reach
+                && ore.z <= z + across - 1 + reach && ore.z + ore.spanZ() - 1 >= z - reach).toList();
     }
 
     private List<Ore> around(Block block, int reach) {
@@ -295,7 +454,7 @@ final class CustomOres implements Listener, Runnable {
         double best = 8 * 8;
         for (Ore ore : ores.values()) {
             if (ore.world.equals(player.getWorld().getName())) {
-                double far = centre(ore).distanceSquared(player.getLocation());
+                double far = middle(ore).distanceSquared(player.getLocation());
                 if (far < best) {
                     best = far;
                     nearest = ore;
@@ -328,6 +487,8 @@ final class CustomOres implements Listener, Runnable {
             file.yaml.set(path + "y", ore.y);
             file.yaml.set(path + "z", ore.z);
             file.yaml.set(path + "yaw", (double) ore.yaw);
+            file.yaml.set(path + "face", ore.face.name());
+            file.yaml.set(path + "type", ore.type == null ? null : ore.type.toString());
             file.yaml.set(path + "kind", ore.kind.name());
             file.yaml.set(path + "size", ore.size.name());
             file.yaml.set(path + "ready-at", ore.readyAt);
@@ -346,9 +507,9 @@ final class CustomOres implements Listener, Runnable {
         World world = Bukkit.getWorld(ore.world);
         List<Block> found = new ArrayList<>();
         if (world != null) {
-            for (int x = 0; x < ore.size.across; x++) {
-                for (int y = 0; y < ore.size.high; y++) {
-                    for (int z = 0; z < ore.size.across; z++) {
+            for (int x = 0; x < ore.spanX(); x++) {
+                for (int y = 0; y < ore.spanY(); y++) {
+                    for (int z = 0; z < ore.spanZ(); z++) {
                         found.add(world.getBlockAt(ore.x + x, ore.y + y, ore.z + z));
                     }
                 }
@@ -357,15 +518,24 @@ final class CustomOres implements Listener, Runnable {
         return found;
     }
 
-    private static Location centre(Ore ore) {
-        double half = ore.size.across / 2.0;
-        return new Location(Bukkit.getWorld(ore.world), ore.x + half, ore.y, ore.z + half, ore.yaw, 0);
+    /** The middle of the side against the surface, where the model's displays stand. */
+    private static Location anchor(Ore ore) {
+        double x = ore.x + ore.spanX() / 2.0 - ore.face.getModX() * ore.spanX() / 2.0;
+        double y = ore.y + ore.spanY() / 2.0 - ore.face.getModY() * ore.spanY() / 2.0;
+        double z = ore.z + ore.spanZ() / 2.0 - ore.face.getModZ() * ore.spanZ() / 2.0;
+        return new Location(Bukkit.getWorld(ore.world), x, y, z, ore.yaw, 0);
+    }
+
+    private static Location middle(Ore ore) {
+        return new Location(Bukkit.getWorld(ore.world), ore.x + ore.spanX() / 2.0, ore.y + ore.spanY() / 2.0,
+                ore.z + ore.spanZ() / 2.0);
     }
 
     /** Ores placed by an earlier version had barriers as tall as they were wide. */
     private static void trim(Ore ore) {
         World world = Bukkit.getWorld(ore.world);
-        for (int x = 0; x < ore.size.across; x++) {
+        // Only floor ores are old enough to have them.
+        for (int x = 0; ore.face == BlockFace.UP && x < ore.size.across; x++) {
             for (int y = ore.size.high; y < ore.size.across; y++) {
                 for (int z = 0; z < ore.size.across; z++) {
                     Block block = world.getBlockAt(ore.x + x, ore.y + y, ore.z + z);
@@ -399,7 +569,10 @@ final class CustomOres implements Listener, Runnable {
     private static void show(Ore ore) {
         hide(ore);
         ore.whole = ore.readyAt == 0;
-        Location at = centre(ore);
+        Location at = anchor(ore);
+        // The model is built standing up; this lays it against a wall or hangs it from a ceiling.
+        Quaternionf lay = ore.face == BlockFace.DOWN ? new Quaternionf().rotateX((float) Math.PI)
+                : new Quaternionf().rotationTo(0, 1, 0, ore.face.getModX(), ore.face.getModY(), ore.face.getModZ());
         for (Piece piece : MODELS.get(ore.kind).get(ore.size)) {
             if (!ore.whole && !piece.rock()) {
                 continue;
@@ -407,7 +580,10 @@ final class CustomOres implements Listener, Runnable {
             ore.shown.add(at.getWorld().spawn(at, BlockDisplay.class, display -> {
                 display.setPersistent(false);
                 display.setBlock(piece.block().createBlockData());
-                display.setTransformation(piece.shape());
+                Transformation shape = piece.shape();
+                display.setTransformation(ore.face == BlockFace.UP ? shape : new Transformation(
+                        lay.transform(new Vector3f(shape.getTranslation())),
+                        new Quaternionf(lay).mul(shape.getLeftRotation()), shape.getScale(), shape.getRightRotation()));
                 display.setInterpolationDuration(STEP);
                 display.setTeleportDuration(STEP);
                 if (ore.kind.shape == OreKind.Shape.CRYSTALS && !piece.rock()) {
@@ -424,7 +600,7 @@ final class CustomOres implements Listener, Runnable {
                 .filter(ore -> ore.readyAt == 0 && ore.world.equals(at.getWorld().getName())
                         && Math.abs(ore.x - at.getBlockX()) <= 20 && Math.abs(ore.y - at.getBlockY()) <= 20
                         && Math.abs(ore.z - at.getBlockZ()) <= 20)
-                .map(ore -> centre(ore).add(0, ore.size.across + 0.15, 0))
+                .map(ore -> middle(ore).add(0, ore.spanY() / 2.0 + 0.15, 0))
                 .toList();
     }
 
@@ -442,8 +618,8 @@ final class CustomOres implements Listener, Runnable {
             int dx = block.getX() - ore.x;
             int dy = block.getY() - ore.y;
             int dz = block.getZ() - ore.z;
-            if (ore.world.equals(block.getWorld().getName()) && dx >= 0 && dx < ore.size.across && dy >= 0
-                    && dy < ore.size.high && dz >= 0 && dz < ore.size.across) {
+            if (ore.world.equals(block.getWorld().getName()) && dx >= 0 && dx < ore.spanX() && dy >= 0
+                    && dy < ore.spanY() && dz >= 0 && dz < ore.spanZ()) {
                 return ore;
             }
         }
@@ -574,7 +750,7 @@ final class CustomOres implements Listener, Runnable {
             }
             if (ore.readyAt != 0 && System.currentTimeMillis() >= ore.readyAt && clear(ore)) {
                 stand(ore);
-                world.playSound(centre(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
+                world.playSound(middle(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
                 save();
             }
             if (ore.shown.isEmpty() || ore.whole != (ore.readyAt == 0)
@@ -585,7 +761,7 @@ final class CustomOres implements Listener, Runnable {
                 ore.progress = 0;
             }
             if (ore.readyAt == 0 && ore.kind.shape == OreKind.Shape.CRYSTALS && now % 20 < STEP) {
-                Location middle = centre(ore).add(0, ore.size.across * 0.6, 0);
+                Location middle = middle(ore);
                 double spread = ore.size.across * 0.3;
                 world.spawnParticle(Particle.DUST, middle, 2 * ore.size.across, spread, spread * 1.3, spread, 0,
                         new Particle.DustOptions(ore.kind.glow, 0.7f));
@@ -595,16 +771,14 @@ final class CustomOres implements Listener, Runnable {
 
     /** Whether nobody is standing where the ore would grow back. */
     private static boolean clear(Ore ore) {
-        Location middle = centre(ore).add(0, ore.size.high / 2.0, 0);
-        double reach = ore.size.across / 2.0 + 0.4;
-        return middle.getWorld().getNearbyEntities(middle, reach, reach + 0.5, reach,
-                entity -> entity instanceof Player).isEmpty();
+        World world = Bukkit.getWorld(ore.world);
+        return world.getNearbyEntities(box(ore).expand(0.1), entity -> entity instanceof Player).isEmpty();
     }
 
     private void work(Player player, Ore ore, int now) {
         ore.progress += power(player) * STEP;
         ore.minedAt = now;
-        Location middle = centre(ore).add(0, ore.size.across * 0.5, 0);
+        Location middle = middle(ore);
         World world = middle.getWorld();
         if (now % 6 < STEP) {
             double spread = ore.size.across * 0.25;
@@ -614,7 +788,7 @@ final class CustomOres implements Listener, Runnable {
                     : Sound.BLOCK_STONE_HIT, 1, 0.7f);
         }
         // The crystals shudder as they are struck.
-        Location shake = centre(ore);
+        Location shake = anchor(ore);
         if (now % 4 < STEP) {
             shake.add(0.04, 0, 0.03);
         }
@@ -641,7 +815,7 @@ final class CustomOres implements Listener, Runnable {
      * @param coins   paid for each block it counts as
      */
     private void mined(Player player, Ore ore, boolean chained, int atLeast, long coins) {
-        Location middle = centre(ore).add(0, ore.size.across * 0.5, 0);
+        Location middle = middle(ore);
         World world = middle.getWorld();
         double spread = ore.size.across * 0.4;
         world.spawnParticle(Particle.BLOCK, middle, 60 * ore.size.across, spread, spread, spread,
@@ -699,7 +873,7 @@ final class CustomOres implements Listener, Runnable {
         if (bonus.crystallise()) {
             near.forEach(other -> {
                 other.crystallised = true;
-                Location at = centre(other).add(0, other.size.across * 0.5, 0);
+                Location at = middle(other);
                 world.spawnParticle(Particle.DUST, at, 60, 0.5, 0.5, 0.5, 0,
                         new Particle.DustOptions(org.bukkit.Color.fromRGB(0xE3880F), 1.6f));
             });

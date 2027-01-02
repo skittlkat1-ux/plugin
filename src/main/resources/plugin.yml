@@ -96,7 +96,7 @@ commands:
     permission: summoners.admin
   ore:
     description: Place or remove custom ores.
-    usage: "/ore <ore> <small|medium|large> or /ore remove"
+    usage: "/ore <kind> <size> | wand | remove"
     permission: summoners.admin
   goblin:
     description: Place or remove the goblin trader and his stall.

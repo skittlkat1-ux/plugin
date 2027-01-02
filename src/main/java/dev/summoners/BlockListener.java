@@ -85,15 +85,12 @@ public final class BlockListener implements Listener {
             store.markUnsaved();
         }
         UUID id = blocks.typeId(event.getItemInHand());
-        if (id != null) {
+        SummonerType placedType = id == null ? null : store.byId(id);
+        // An ore summoner block turns straight into its ore: see CustomOres.
+        if (id != null && (placedType == null || !placedType.growsOre())) {
             Block block = event.getBlockPlaced();
             PlacedSummoner placed = new PlacedSummoner(id, block.getType());
             placed.size = blocks.size(event.getItemInHand());
-            SummonerType type = store.byId(id);
-            if (type != null && type.growsOre()) {
-                // The first ore grows straight away rather than after the wait.
-                placed.elapsed = type.interval * 20;
-            }
             store.placed.put(BlockKey.of(block), placed);
             store.save();
         }
