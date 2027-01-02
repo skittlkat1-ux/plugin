@@ -93,7 +93,7 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 
 ## Ore spawn blocks
 
-Set a summoner's **Custom ore** first, then `/summoner give <summoner or ore> <1|2|3> [player]` gives its block in one size (1 small, 2 medium, 3 large). Place it where you want the ore: it grows on top straight away, and again after the summoner's interval. It needs clear air above (1x1x1, 2x2x2 or 3x3x3). No new summoners are made.
+Set a summoner's **Custom ore** first, then `/summoner give <summoner or ore> <1|2|3> [player]` gives its block in one size (1 small, 2 medium, 3 large). Place it where you want the ore: it grows on top straight away, and again after the summoner's interval. It needs clear air above (1x1x1, 2x2x2 or 3x3x3). No new summoners are made. In `/summoner gui`, clicking an ore summoner opens its three sizes (click one to get the block) and its settings. Barriers are 1x1x1, 2x2 and 1 tall, or 3x3 and 2 tall.
 
 ## Kinds of ore
 

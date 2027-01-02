@@ -45,6 +45,7 @@ public final class SummonersPlugin extends JavaPlugin {
         CraftStore craftStore = new CraftStore(getDataFolder(), getLogger());
         try {
             loaded.load();
+            loaded.mergeSizedSummoners();
             economy = new Economy(getDataFolder(), getLogger());
             economy.load();
             gearStore = new GearStore(getDataFolder(), getLogger());

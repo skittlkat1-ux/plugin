@@ -86,6 +86,8 @@ final class CustomOres implements Listener, Runnable {
         BlockKey owner;
         /** Made to break at once, for double drops, by the Amber set. */
         boolean crystallised;
+        /** True once old, taller barriers have been cleared. */
+        boolean trimmed;
         /** True once a summoner's ore has been mined away. */
         boolean gone;
         /** When it grows back, or 0 while it is standing. */
@@ -191,8 +193,8 @@ final class CustomOres implements Listener, Runnable {
         ore.kind = kind;
         ore.size = size;
         if (blocks(ore).stream().anyMatch(block -> !block.getType().isAir())) {
-            error(player, "There is not room: it needs " + size.across + "x" + size.across + "x" + size.across
-                    + " of air.");
+            error(player, "There is not room: it needs " + size.across + "x" + size.across + " of air, "
+                    + size.high + " tall.");
             return;
         }
         ores.put(ore.id, ore);
@@ -261,7 +263,7 @@ final class CustomOres implements Listener, Runnable {
     private List<Ore> around(String world, int x, int y, int z, int across, int reach) {
         return ores.values().stream().filter(ore -> ore.readyAt == 0 && ore.world.equals(world)
                 && ore.x <= x + across - 1 + reach && ore.x + ore.size.across - 1 >= x - reach
-                && ore.y <= y + across - 1 + reach && ore.y + ore.size.across - 1 >= y - reach
+                && ore.y <= y + across - 1 + reach && ore.y + ore.size.high - 1 >= y - reach
                 && ore.z <= z + across - 1 + reach && ore.z + ore.size.across - 1 >= z - reach).toList();
     }
 
@@ -345,7 +347,7 @@ final class CustomOres implements Listener, Runnable {
         List<Block> found = new ArrayList<>();
         if (world != null) {
             for (int x = 0; x < ore.size.across; x++) {
-                for (int y = 0; y < ore.size.across; y++) {
+                for (int y = 0; y < ore.size.high; y++) {
                     for (int z = 0; z < ore.size.across; z++) {
                         found.add(world.getBlockAt(ore.x + x, ore.y + y, ore.z + z));
                     }
@@ -358,6 +360,22 @@ final class CustomOres implements Listener, Runnable {
     private static Location centre(Ore ore) {
         double half = ore.size.across / 2.0;
         return new Location(Bukkit.getWorld(ore.world), ore.x + half, ore.y, ore.z + half, ore.yaw, 0);
+    }
+
+    /** Ores placed by an earlier version had barriers as tall as they were wide. */
+    private static void trim(Ore ore) {
+        World world = Bukkit.getWorld(ore.world);
+        for (int x = 0; x < ore.size.across; x++) {
+            for (int y = ore.size.high; y < ore.size.across; y++) {
+                for (int z = 0; z < ore.size.across; z++) {
+                    Block block = world.getBlockAt(ore.x + x, ore.y + y, ore.z + z);
+                    if (block.getType() == Material.BARRIER) {
+                        block.setType(Material.AIR, false);
+                    }
+                }
+            }
+        }
+        ore.trimmed = true;
     }
 
     private void stand(Ore ore) {
@@ -425,7 +443,7 @@ final class CustomOres implements Listener, Runnable {
             int dy = block.getY() - ore.y;
             int dz = block.getZ() - ore.z;
             if (ore.world.equals(block.getWorld().getName()) && dx >= 0 && dx < ore.size.across && dy >= 0
-                    && dy < ore.size.across && dz >= 0 && dz < ore.size.across) {
+                    && dy < ore.size.high && dz >= 0 && dz < ore.size.across) {
                 return ore;
             }
         }
@@ -551,6 +569,9 @@ final class CustomOres implements Listener, Runnable {
                 hide(ore);
                 continue;
             }
+            if (!ore.trimmed) {
+                trim(ore);
+            }
             if (ore.readyAt != 0 && System.currentTimeMillis() >= ore.readyAt && clear(ore)) {
                 stand(ore);
                 world.playSound(centre(ore), Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 1.5f, 0.6f);
@@ -574,7 +595,7 @@ final class CustomOres implements Listener, Runnable {
 
     /** Whether nobody is standing where the ore would grow back. */
     private static boolean clear(Ore ore) {
-        Location middle = centre(ore).add(0, ore.size.across / 2.0, 0);
+        Location middle = centre(ore).add(0, ore.size.high / 2.0, 0);
         double reach = ore.size.across / 2.0 + 0.4;
         return middle.getWorld().getNearbyEntities(middle, reach, reach + 0.5, reach,
                 entity -> entity instanceof Player).isEmpty();

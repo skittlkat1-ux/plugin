@@ -117,6 +117,41 @@ public final class Store {
         return to;
     }
 
+    /**
+     * An earlier version made a summoner for each ore and size, such as coal_2. Their blocks move to the real
+     * summoner for that ore, keeping the size, and they leave the list.
+     */
+    void mergeSizedSummoners() {
+        String pattern = "(?i)(pebbles|flint|coal|ruby)_[123]";
+        boolean changed = false;
+        for (SummonerType extra : List.copyOf(types(false))) {
+            if (!extra.name.matches(pattern) || !extra.growsOre()) {
+                continue;
+            }
+            SummonerType real = types(false).stream()
+                    .filter(type -> type.growsOre() && type.ore == extra.ore && !type.name.matches(pattern))
+                    .findFirst().orElse(null);
+            if (real == null) {
+                continue;
+            }
+            int size = extra.name.charAt(extra.name.length() - 1) - '0';
+            placed.replaceAll((key, record) -> {
+                if (!record.typeId.equals(extra.id)) {
+                    return record;
+                }
+                PlacedSummoner moved = new PlacedSummoner(real.id, record.material);
+                moved.original = record.original;
+                moved.size = size;
+                return moved;
+            });
+            delete(extra);
+            changed = true;
+        }
+        if (changed) {
+            save();
+        }
+    }
+
     void delete(SummonerType type) {
         types.remove(key(type.spawner, type.name));
         placed.values().removeIf(p -> p.typeId.equals(type.id));

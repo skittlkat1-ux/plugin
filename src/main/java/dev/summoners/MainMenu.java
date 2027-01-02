@@ -29,7 +29,8 @@ final class MainMenu extends Menu {
             String item = spawners ? (type.mob == null ? "no mob yet" : type.mob.name())
                     : (type.item == null ? "no item yet" : type.item.getType().name());
             inventory.setItem(slot, icon(type.block, type.name,
-                    "Spawns: " + item, "Every " + type.interval + "s", "Click to edit"));
+                    "Spawns: " + item, "Every " + type.interval + "s",
+                    type.growsOre() ? "Click for the three ore sizes" : "Click to edit"));
         }
         if (types.isEmpty()) {
             inventory.setItem(22, icon(Material.PAPER, spawners ? "No spawners yet" : "No summoners yet",
@@ -52,7 +53,8 @@ final class MainMenu extends Menu {
         } else if (slot < PER_PAGE && page * PER_PAGE + slot < types.size()) {
             SummonerType type = types.get(page * PER_PAGE + slot);
             if (plugin.store().byId(type.id) != null) {
-                openNextTick(player, new EditorMenu(plugin, type));
+                // An ore summoner has a section of its own for picking the size.
+                openNextTick(player, type.growsOre() ? new OreSizeMenu(plugin, type) : new EditorMenu(plugin, type));
             } else {
                 openNextTick(player, new MainMenu(plugin, spawners, page));
             }

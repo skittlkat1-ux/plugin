@@ -17,11 +17,13 @@ final class OreModels {
 
     enum Size {
         // blocks each way, work to mine it, drops, mining XP, blocks counted, seconds to grow back
-        SMALL(1, 30, 2, 10, 1, 300),
-        MEDIUM(2, 80, 8, 35, 8, 300),
-        LARGE(3, 160, 24, 100, 27, 300);
+        SMALL(1, 1, 30, 2, 10, 1, 300),
+        MEDIUM(2, 1, 80, 8, 35, 8, 300),
+        LARGE(3, 2, 160, 24, 100, 27, 300);
 
         final int across;
+        /** How many blocks of barrier tall it is. */
+        final int high;
         final int work;
         /** How many it drops. */
         final int drops;
@@ -29,8 +31,9 @@ final class OreModels {
         final int counts;
         final int regrow;
 
-        Size(int across, int work, int drops, int xp, int counts, int regrow) {
+        Size(int across, int high, int work, int drops, int xp, int counts, int regrow) {
             this.across = across;
+            this.high = high;
             this.work = work;
             this.drops = drops;
             this.xp = xp;
