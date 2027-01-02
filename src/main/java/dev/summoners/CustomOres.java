@@ -302,7 +302,7 @@ final class CustomOres implements Listener, Runnable {
     // The wand.
 
     private ItemStack wand() {
-        ItemStack stack = new ItemStack(Material.BREEZE_ROD);
+        ItemStack stack = new ItemStack(Material.BRUSH);
         ItemMeta meta = stack.getItemMeta();
         meta.customName(Component.text("Ore Wand", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD)
                 .decoration(TextDecoration.ITALIC, false));
