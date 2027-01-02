@@ -17,9 +17,9 @@ final class OreModels {
 
     enum Size {
         // blocks each way, work to mine it, drops, mining XP, blocks counted, seconds to grow back
-        SMALL(1, 60, 2, 10, 1, 60),
-        MEDIUM(2, 160, 8, 35, 8, 120),
-        LARGE(3, 320, 24, 100, 27, 180);
+        SMALL(1, 30, 2, 10, 1, 60),
+        MEDIUM(2, 80, 8, 35, 8, 120),
+        LARGE(3, 160, 24, 100, 27, 180);
 
         final int across;
         final int work;
