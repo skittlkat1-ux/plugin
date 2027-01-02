@@ -48,7 +48,27 @@ final class OreModels {
     static List<Piece> build(OreKind kind, Size size) {
         return switch (kind.shape) {
             case CRYSTALS -> crystals(kind, size);
+            case PEBBLES -> pile(OrePiles.PEBBLES[size.ordinal()]);
+            case FLINT -> pile(OrePiles.FLINT[size.ordinal()]);
+            case COAL -> pile(OrePiles.COAL[size.ordinal()]);
         };
+    }
+
+    private static List<Piece> pile(OrePiles.Box[] boxes) {
+        // A cube turned so that one corner points straight up.
+        Quaternionf corner = new Quaternionf().rotationTo(new Vector3f(1, 1, 1).normalize(), new Vector3f(0, 1, 0));
+        List<Piece> pieces = new ArrayList<>();
+        for (OrePiles.Box box : boxes) {
+            Quaternionf turn = new Quaternionf().rotateZ((float) Math.toRadians(box.tiltZ()))
+                    .rotateX((float) Math.toRadians(box.tiltX())).rotateY((float) Math.toRadians(box.yaw()));
+            Quaternionf first = box.corner() ? new Quaternionf(corner) : new Quaternionf();
+            Vector3f size = new Vector3f((float) box.w(), (float) box.h(), (float) box.d());
+            // A display starts at a cube's corner, so it is moved back by where its middle ends up.
+            Vector3f half = turn.transform(first.transform(new Vector3f(0.5f)).mul(size));
+            Vector3f from = new Vector3f((float) box.x(), (float) box.y(), (float) box.z()).sub(half);
+            pieces.add(new Piece(box.block(), new Transformation(from, turn, size, first), box.rubble()));
+        }
+        return pieces;
     }
 
     private static List<Piece> crystals(OreKind kind, Size size) {

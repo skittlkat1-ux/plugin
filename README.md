@@ -91,6 +91,17 @@ Data is stored in `plugins/Summoners/data.yml`. Back it up with your world.
 - **Block toughness** multiplies how long the ore takes. **XP when mined** drops orbs if set.
 - Fortune, the mining armour sets and drills work on ores. A small, medium and large ore count as 1, 4 and 12 blocks for set chances and coins.
 
+## Kinds of ore
+
+| Ore | Drops, sell price | Toughness small / medium / large |
+|---|---|---|
+| Pebbles | Pebbles, 2 coins | 1 / 1.2 / 1.4 |
+| Flint | Flint, 4 coins | 2 / 2.2 / 2.4 |
+| Coal ore | Coal, 6 coins | 2.8 / 3 / 3.2 |
+| Ruby ore | Ruby, 25 coins | 1 / 1 / 1 |
+
+Place one with `/ore <pebbles|flint|coal|ruby> <small|medium|large>`, or pick it in a summoner's editor.
+
 ## Boss announcements
 
 In a spawner's editor, turn on **Boss announcement** (top row). Each spawn sends everyone `BOSS SPAWNED <name>`, using the custom mob name if set.

@@ -10,15 +10,28 @@ import org.bukkit.Material;
  */
 enum OreKind {
 
-    //   name     text colour         glow      item dropped      price  shaft                    face                    point                          shape             toughness  XP
-    RUBY("Ruby", NamedTextColor.RED, 0xFF1E50, Material.RED_DYE, 25, Material.REDSTONE_BLOCK, Material.RED_CONCRETE, Material.RED_CONCRETE_POWDER, Shape.CRYSTALS, 1, 1);
+    //  item name, ore name, text colour, glow, item dropped, price, shaft (also the mining particles), face, point,
+    //  shape, toughness of the small, medium and large ore, XP
+    PEBBLES("Pebbles", "Pebbles", NamedTextColor.GOLD, 0xD9906A, Material.BRICK, 2, Material.GRANITE, null, null,
+            Shape.PEBBLES, new double[] {1, 1.2, 1.4}, 0.4),
+    FLINT("Flint", "Flint", NamedTextColor.GRAY, 0x8A8A99, Material.FLINT, 4, Material.DEEPSLATE_TILES, null, null,
+            Shape.FLINT, new double[] {2, 2.2, 2.4}, 0.6),
+    COAL("Coal", "Coal ore", NamedTextColor.DARK_GRAY, 0x3A3A42, Material.COAL, 6, Material.COAL_BLOCK, null, null,
+            Shape.COAL, new double[] {2.8, 3, 3.2}, 0.8),
+    RUBY("Ruby", "Ruby ore", NamedTextColor.RED, 0xFF1E50, Material.RED_DYE, 25, Material.REDSTONE_BLOCK,
+            Material.RED_CONCRETE, Material.RED_CONCRETE_POWDER, Shape.CRYSTALS, new double[] {1, 1, 1}, 1);
 
     /** How an ore is modelled. Each one is built in {@link OreModels}. */
     enum Shape {
-        CRYSTALS
+        CRYSTALS,
+        PEBBLES,
+        FLINT,
+        COAL
     }
 
+    /** What the item it drops is called, and what the ore in the world is called. */
     final String label;
+    final String title;
     final NamedTextColor colour;
     final Color glow;
     final Material drop;
@@ -28,13 +41,17 @@ enum OreKind {
     final Material face;
     final Material point;
     final Shape shape;
-    /** How many times as long as a ruby it takes to mine, and how many times the mining XP it gives. */
-    final double toughness;
+    /**
+     * For each size, how many times as long it takes to mine as a ruby of that size; and how many times the mining
+     * XP of a ruby it gives.
+     */
+    final double[] toughness;
     final double xp;
 
-    OreKind(String label, NamedTextColor colour, int glow, Material drop, int price, Material shaft, Material face,
-            Material point, Shape shape, double toughness, double xp) {
+    OreKind(String label, String title, NamedTextColor colour, int glow, Material drop, int price, Material shaft, Material face,
+            Material point, Shape shape, double[] toughness, double xp) {
         this.label = label;
+        this.title = title;
         this.colour = colour;
         this.glow = Color.fromRGB(glow);
         this.drop = drop;

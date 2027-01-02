@@ -198,8 +198,8 @@ final class CustomOres implements Listener, Runnable {
         ores.put(ore.id, ore);
         stand(ore);
         save();
-        player.sendMessage(Component.text("Placed a " + size.name().toLowerCase() + " " + kind.label.toLowerCase() + " ore. /ore remove takes "
-                + "away the nearest.", NamedTextColor.GREEN));
+        player.sendMessage(Component.text("Placed " + kind.title.toLowerCase() + " (" + size.name().toLowerCase() + "). /ore remove takes away "
+                + "the nearest.", NamedTextColor.GREEN));
     }
 
     // Summoners.
@@ -387,7 +387,7 @@ final class CustomOres implements Listener, Runnable {
                 display.setTransformation(piece.shape());
                 display.setInterpolationDuration(STEP);
                 display.setTeleportDuration(STEP);
-                if (!piece.rock()) {
+                if (ore.kind.shape == OreKind.Shape.CRYSTALS && !piece.rock()) {
                     // Crystals shimmer in the dark.
                     display.setBrightness(new Display.Brightness(13, 15));
                 }
@@ -464,7 +464,7 @@ final class CustomOres implements Listener, Runnable {
 
     private double needed(Ore ore) {
         SummonerType type = type(ore);
-        return ore.size.work * ore.kind.toughness * (type == null ? 1 : type.toughness);
+        return ore.size.work * ore.kind.toughness[ore.size.ordinal()] * (type == null ? 1 : type.toughness);
     }
 
     @EventHandler
@@ -558,7 +558,7 @@ final class CustomOres implements Listener, Runnable {
             if (ore.progress > 0 && now - ore.minedAt > 100) {
                 ore.progress = 0;
             }
-            if (ore.readyAt == 0 && now % 20 < STEP) {
+            if (ore.readyAt == 0 && ore.kind.shape == OreKind.Shape.CRYSTALS && now % 20 < STEP) {
                 Location middle = centre(ore).add(0, ore.size.across * 0.6, 0);
                 double spread = ore.size.across * 0.3;
                 world.spawnParticle(Particle.DUST, middle, 2 * ore.size.across, spread, spread * 1.3, spread, 0,
@@ -584,7 +584,8 @@ final class CustomOres implements Listener, Runnable {
             double spread = ore.size.across * 0.25;
             world.spawnParticle(Particle.BLOCK, middle, 12, spread, spread, spread,
                     ore.kind.shaft.createBlockData());
-            world.playSound(middle, Sound.BLOCK_AMETHYST_BLOCK_HIT, 1, 0.7f);
+            world.playSound(middle, ore.kind.shape == OreKind.Shape.CRYSTALS ? Sound.BLOCK_AMETHYST_BLOCK_HIT
+                    : Sound.BLOCK_STONE_HIT, 1, 0.7f);
         }
         // The crystals shudder as they are struck.
         Location shake = centre(ore);
@@ -594,7 +595,7 @@ final class CustomOres implements Listener, Runnable {
         ore.shown.forEach(display -> display.teleport(shake));
         double done = ore.crystallised ? 1 : Math.min(1, ore.progress / needed(ore));
         int bars = (int) (done * 10);
-        Hud.xp(player, Component.text(ore.kind.label + " ore ", ore.kind.colour)
+        Hud.xp(player, Component.text(ore.kind.title + " ", ore.kind.colour)
                 .append(Component.text("|".repeat(bars), NamedTextColor.GREEN))
                 .append(Component.text("|".repeat(10 - bars), NamedTextColor.DARK_GRAY)));
         if (done >= 1) {
@@ -621,7 +622,8 @@ final class CustomOres implements Listener, Runnable {
                 ore.kind.shaft.createBlockData());
         world.spawnParticle(Particle.DUST, middle, 40 * ore.size.across, spread, spread, spread, 0,
                 new Particle.DustOptions(ore.kind.glow, 1.6f));
-        world.playSound(middle, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 2, 0.5f);
+        world.playSound(middle, ore.kind.shape == OreKind.Shape.CRYSTALS ? Sound.BLOCK_AMETHYST_CLUSTER_BREAK
+                : Sound.BLOCK_STONE_BREAK, 2, 0.5f);
         world.playSound(middle, Sound.BLOCK_DEEPSLATE_BREAK, 2, 0.6f);
 
         // A bigger ore counts as more blocks for the armour sets' chances and coins.
