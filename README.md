@@ -777,7 +777,8 @@ hung with chains. It whips with its chains, hooks players in and throws them, an
 ## Queen of the Hollow
 
 The fifteenth boss, spawned by the `queen` spawner (16250 health): a floating crystal queen in a gown of
-shards. She calls down shards, slices anyone who comes close and fires a beam of light.
+shards. She calls down shards, slices anyone who comes close and summons three orbs that spin around her for
+10 seconds, damaging anyone they hit.
 
 ## Heart of the Mountain
 

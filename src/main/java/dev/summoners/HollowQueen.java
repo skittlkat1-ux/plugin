@@ -29,7 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The fifteenth boss: a tall crystal queen who floats in a gown of shards, with more circling her. She drives
- * shards down on players, slices those close by and burns a beam of light across the hollow.
+ * shards down on players, slices those close by and calls up three orbs that spin around her.
  */
 final class HollowQueen extends BlockBoss {
 
@@ -39,7 +39,10 @@ final class HollowQueen extends BlockBoss {
     private static final double SLICE = 7;
     private static final int SHARDS = 8;
     private static final double STRIKE = 2.5;
-    private static final int BEAM = 28;
+    /** How close a player must be for her to call the orbs, how long they spin and how near one must pass to hit. */
+    private static final int ORB_RANGE = 16;
+    private static final int ORB_TICKS = 200;
+    private static final double ORB_HIT = 1.4;
     private static final float HOVER = 0.5f;
 
     private static final Color AMBER = Color.fromRGB(0xFFB300);
@@ -62,7 +65,11 @@ final class HollowQueen extends BlockBoss {
     private static final Pose CHARGE = new Pose(-8, 0, -80, -25, -80, 25);
     private static final Pose FIRE = new Pose(12, 0, -90, -15, -90, 15);
 
-    private enum Attack { SHARDS, SLICE, BEAM }
+    private enum Attack { SHARDS, SLICE, ORBS }
+
+    /** One spinning orb: a bright core inside a glass shell. */
+    private record Orb(BlockDisplay core, BlockDisplay shell) {
+    }
 
     /** A shard hanging over her head, then flying down to its mark. */
     private static final class Shard {
@@ -78,7 +85,10 @@ final class HollowQueen extends BlockBoss {
         Attack attack;
         int nextShards;
         int nextSlice;
-        int nextBeam;
+        int nextOrbs;
+        /** Ticks the orbs have been out, and when each player they hit may be hit again. */
+        int orbAge;
+        final Map<UUID, Integer> orbHit = new java.util.HashMap<>();
         int rest;
         float lift = HOVER;
         float orbit;
@@ -86,7 +96,7 @@ final class HollowQueen extends BlockBoss {
         Location from;
         Vector way;
         final List<Shard> shards = new ArrayList<>();
-        final List<BlockDisplay> beam = new ArrayList<>();
+        final List<Orb> orbs = new ArrayList<>();
         final Set<UUID> struck = new HashSet<>();
 
         Queen(Mob mob) {
@@ -259,7 +269,7 @@ final class HollowQueen extends BlockBoss {
         Queen queen = new Queen(mob);
         int now = Bukkit.getCurrentTick();
         queen.nextShards = now + 30;
-        queen.nextBeam = now + 98;
+        queen.nextOrbs = now + 98;
         queens.add(queen);
         return queen;
     }
@@ -275,8 +285,8 @@ final class HollowQueen extends BlockBoss {
         }
         if (distance <= SLICE - 0.5 && now >= queen.nextSlice) {
             queen.attack = Attack.SLICE;
-        } else if (distance > 5 && distance <= BEAM && sees && now >= queen.nextBeam) {
-            queen.attack = Attack.BEAM;
+        } else if (distance <= ORB_RANGE && queen.orbs.isEmpty() && now >= queen.nextOrbs) {
+            queen.attack = Attack.ORBS;
         } else if (distance <= 30 && sees && now >= queen.nextShards) {
             queen.attack = Attack.SHARDS;
         } else {
@@ -294,12 +304,11 @@ final class HollowQueen extends BlockBoss {
         switch (queen.attack) {
             case SHARDS -> shardStrike(queen, tick);
             case SLICE -> slice(queen, tick);
-            case BEAM -> beam(queen, tick);
+            case ORBS -> summonOrbs(queen, tick);
         }
     }
 
     private void done(Queen queen) {
-        clearBeam(queen);
         queen.rest = Bukkit.getCurrentTick() + 19;
         finish(queen);
     }
@@ -327,6 +336,9 @@ final class HollowQueen extends BlockBoss {
                 mote(queen.mob.getLocation().add(Math.cos(angle) * 2.7, 6.0, Math.sin(angle) * 2.7), MAGENTA, 0.9f);
                 mote(queen.mob.getLocation().add(Math.cos(-angle) * 3.4, 3.6, Math.sin(-angle) * 3.4), VIOLET, 0.9f);
             }
+        }
+        if (!queen.orbs.isEmpty()) {
+            spinOrbs(queen);
         }
         for (Iterator<Shard> it = queen.shards.iterator(); it.hasNext(); ) {
             Shard shard = it.next();
@@ -502,79 +514,101 @@ final class HollowQueen extends BlockBoss {
     }
 
     /** Gathers light between her hands and burns it down a marked line. */
-    private void beam(Queen queen, int tick) {
+    /** Raises her arms as three orbs appear. They then spin on their own while she carries on fighting. */
+    private void summonOrbs(Queen queen, int tick) {
         Mob mob = queen.mob;
-        World world = mob.getWorld();
         if (tick == 0) {
             frame(queen, CHARGE, 14);
-            world.playSound(mob.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 3, 0.7f);
+            mob.getWorld().playSound(mob.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 3, 1.4f);
         }
-        if (tick <= 28) {
-            track(queen);
-            queen.from = local(queen, 0, 4.8, 2.2);
-            Vector way = queen.aim.clone().add(0, 1, 0).toVector().subtract(queen.from.toVector());
-            queen.way = way.lengthSquared() > 0.01 ? way.normalize() : new Vector(0, 0, 1);
+        if (tick < 24) {
+            for (int i = 0; i < 12; i++) {
+                double angle = i * Math.PI / 6 + tick * 0.25;
+                mote(mob.getLocation().add(Math.cos(angle) * 4, 1.2, Math.sin(angle) * 4),
+                        i % 2 == 0 ? MAGENTA : PALE, 1.5f);
+            }
         }
-        Location end = queen.from.clone().add(queen.way.clone().multiply(BEAM));
-        if (tick < 40) {
-            for (int i = 0; i < 8; i++) {
-                double angle = i * Math.PI / 4 + tick * 0.35;
-                double reach = Math.max(0.5, 2.5 - tick * 0.05);
-                mote(queen.from.clone().add(Math.cos(angle) * reach, Math.sin(angle) * reach, 0),
-                        i % 2 == 0 ? MAGENTA : PALE, 1.8f);
+        if (tick == 24) {
+            frame(queen, FIRE, 4);
+            queen.orbAge = 0;
+            queen.orbHit.clear();
+            for (int i = 0; i < 3; i++) {
+                Location at = orbAt(queen, i);
+                queen.orbs.add(new Orb(cube(at, Material.PEARLESCENT_FROGLIGHT, 0.8f),
+                        cube(at, Material.MAGENTA_STAINED_GLASS, 1.3f)));
+                mob.getWorld().spawnParticle(Particle.END_ROD, at, 30, 0.2, 0.2, 0.2, 0.12);
             }
-            if (tick % 3 == 0) {
-                line(queen.from, end, tick <= 28 ? AMBER : DANGER, 1.2f);
-            }
+            mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, 3, 0.8f);
         }
         if (tick == 40) {
-            frame(queen, FIRE, 2);
-            Location middle = queen.from.clone().add(queen.way.clone().multiply(BEAM / 2.0));
-            middle.setYaw(0);
-            middle.setPitch(0);
-            queen.beam.add(spike(middle, Material.PEARLESCENT_FROGLIGHT, queen.way, 0.8f, BEAM));
-            queen.beam.add(spike(middle, Material.PINK_STAINED_GLASS, queen.way, 1.6f, BEAM));
-            world.playSound(mob.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 3, 1.4f);
-        }
-        if (tick >= 40 && tick < 64) {
-            for (double far = tick % 2; far <= BEAM; far += 2) {
-                Location at = queen.from.clone().add(queen.way.clone().multiply(far));
-                mote(at.clone().add(Math.cos(far + tick), Math.sin(far + tick), Math.sin(far * 0.7 + tick)),
-                        far % 4 < 2 ? MAGENTA : VIOLET, 2.0f);
-            }
-            if (tick % 6 == 4) {
-                world.playSound(queen.from, Sound.BLOCK_BEACON_AMBIENT, 3, 1.8f);
-            }
-            // Hurts up to three times for anyone who stays in it.
-            if ((tick - 40) % 8 == 0) {
-                for (Player player : world.getPlayers()) {
-                    Vector to = player.getLocation().add(0, 0.9, 0).toVector().subtract(queen.from.toVector());
-                    double along = to.dot(queen.way);
-                    if (canHit(player) && along > 0 && along <= BEAM
-                            && to.subtract(queen.way.clone().multiply(along)).length() <= 1.5) {
-                        player.setNoDamageTicks(0);
-                        hit(mob, player, damage(mob, DAMAGE) * 0.5);
-                    }
-                }
-            }
-        }
-        if (tick == 64) {
-            clearBeam(queen);
             frame(queen, REGAL, 10);
         }
-        if (tick >= 80) {
-            queen.nextBeam = Bukkit.getCurrentTick() + 120;
+        if (tick >= 44) {
             done(queen);
         }
     }
 
-    private static void clearBeam(Queen queen) {
-        queen.beam.forEach(BlockDisplay::remove);
-        queen.beam.clear();
+    private static BlockDisplay cube(Location at, Material material, float size) {
+        return at.getWorld().spawn(at, BlockDisplay.class, display -> {
+            display.setPersistent(false);
+            display.setBlock(material.createBlockData());
+            display.setBrightness(new Display.Brightness(15, 15));
+            display.setTeleportDuration(1);
+            display.setTransformation(new Transformation(new Vector3f(-size / 2), new Quaternionf(),
+                    new Vector3f(size), new Quaternionf()));
+        });
+    }
+
+    /** Where an orb is now: a third of a circle from the next, swinging in and out so nowhere near her is safe. */
+    private static Location orbAt(Queen queen, int index) {
+        double angle = queen.orbAge * 0.1 + index * Math.PI * 2 / 3;
+        double reach = 5 + 2.5 * Math.sin(queen.orbAge * 0.05 + index * 2);
+        Location at = queen.mob.getLocation().add(Math.cos(angle) * reach, 1.1, Math.sin(angle) * reach);
+        at.setYaw(0);
+        at.setPitch(0);
+        return at;
+    }
+
+    private void spinOrbs(Queen queen) {
+        queen.orbAge++;
+        int now = Bukkit.getCurrentTick();
+        World world = queen.mob.getWorld();
+        for (int i = 0; i < queen.orbs.size(); i++) {
+            Orb orb = queen.orbs.get(i);
+            Location at = orbAt(queen, i);
+            orb.core().teleport(at);
+            orb.shell().teleport(at);
+            mote(at, queen.orbAge % 4 < 2 ? MAGENTA : VIOLET, 2.0f);
+            for (Player player : world.getPlayers()) {
+                if (canHit(player) && now >= queen.orbHit.getOrDefault(player.getUniqueId(), 0)
+                        && player.getLocation().add(0, 0.9, 0).distanceSquared(at) <= ORB_HIT * ORB_HIT) {
+                    queen.orbHit.put(player.getUniqueId(), now + 20);
+                    player.setNoDamageTicks(0);
+                    hit(queen.mob, player, damage(queen.mob, DAMAGE) * 0.5);
+                    world.spawnParticle(Particle.END_ROD, at, 15, 0.2, 0.2, 0.2, 0.15);
+                    world.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 2, 0.8f);
+                }
+            }
+        }
+        if (queen.orbAge % 20 == 0) {
+            world.playSound(queen.mob.getLocation(), Sound.BLOCK_BEACON_AMBIENT, 2, 1.8f);
+        }
+        if (queen.orbAge >= ORB_TICKS) {
+            clearOrbs(queen);
+            queen.nextOrbs = now + 120;
+        }
+    }
+
+    private static void clearOrbs(Queen queen) {
+        queen.orbs.forEach(orb -> {
+            orb.core().remove();
+            orb.shell().remove();
+        });
+        queen.orbs.clear();
     }
 
     private static void clear(Queen queen) {
-        clearBeam(queen);
+        clearOrbs(queen);
         queen.shards.forEach(shard -> shard.display.remove());
         queen.shards.clear();
     }

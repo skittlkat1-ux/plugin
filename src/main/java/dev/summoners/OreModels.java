@@ -49,12 +49,53 @@ final class OreModels {
     // The model.
 
     static List<Piece> build(OreKind kind, Size size) {
-        return switch (kind.shape) {
+        return allRound(switch (kind.shape) {
             case CRYSTALS -> crystals(kind, size);
             case PEBBLES -> pile(OrePiles.PEBBLES[size.ordinal()]);
             case FLINT -> pile(OrePiles.FLINT[size.ordinal()]);
             case COAL -> pile(OrePiles.COAL[size.ordinal()]);
-        };
+        }, size.across);
+    }
+
+    /**
+     * Makes a model look full from every side: its front half, measured from its tallest piece, and that same half
+     * turned round to make the back.
+     */
+    private static List<Piece> allRound(List<Piece> model, int across) {
+        Quaternionf round = new Quaternionf().rotateY((float) Math.PI);
+        float line = 0;
+        float top = 0;
+        for (Piece piece : model) {
+            Vector3f middle = middle(piece.shape());
+            if (middle.y > top) {
+                top = middle.y;
+                line = middle.z;
+            }
+        }
+        List<Piece> pieces = new ArrayList<>();
+        for (Piece piece : model) {
+            Transformation shape = piece.shape();
+            // Moved so the tallest piece is in the middle, and drawn in a little so the two halves fit.
+            float from = middle(shape).z;
+            float to = (from - line) * 0.85f;
+            if (to < -0.07f * across) {
+                continue;
+            }
+            Vector3f at = new Vector3f(shape.getTranslation()).add(0, 0, to - from);
+            pieces.add(new Piece(piece.block(), new Transformation(at, shape.getLeftRotation(), shape.getScale(),
+                    shape.getRightRotation()), piece.rock()));
+            if (to > 0.07f * across) {
+                Quaternionf turned = new Quaternionf(round).mul(shape.getLeftRotation());
+                pieces.add(new Piece(piece.block(), new Transformation(round.transform(new Vector3f(at)), turned,
+                        shape.getScale(), shape.getRightRotation()), piece.rock()));
+            }
+        }
+        return pieces;
+    }
+
+    private static Vector3f middle(Transformation shape) {
+        Vector3f half = shape.getRightRotation().transform(new Vector3f(0.5f)).mul(shape.getScale());
+        return shape.getLeftRotation().transform(half).add(shape.getTranslation());
     }
 
     private static List<Piece> pile(OrePiles.Box[] boxes) {
